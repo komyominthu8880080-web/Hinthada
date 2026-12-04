@@ -31,10 +31,10 @@ let allCategoriesList = [...BASE_CATEGORIES];
 let currentModule = "directory";
 let currentCategory = "all";
 let searchQuery = "";
-let allListings = {};
-let allProducts = {};
-let allRatings = {};
-let settings = { banner: {}, paywall: { enabled: false, emergencyFreeAmbulanceUntil: 0 } };
+let allListings = JSON.parse(localStorage.getItem("htd_cache_listings") || "{}");
+let allProducts = JSON.parse(localStorage.getItem("htd_cache_products") || "{}");
+let allRatings = JSON.parse(localStorage.getItem("htd_cache_ratings") || "{}");
+let settings = JSON.parse(localStorage.getItem("htd_cache_settings") || '{"banner":{},"paywall":{"enabled":false,"emergencyFreeAmbulanceUntil":0}}');
 let pendingUnlockId = null;
 
 // Guest ID (No account needed)
@@ -65,7 +65,7 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove("show"), 2600);
 }
 
-// HTML Escape helper for Public Reviews & Text
+// HTML Escape helper
 function escapeHtml(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -113,9 +113,12 @@ if (paymentBox) {
   `;
 }
 
-// Listen to Settings (Banner & Paywall)
+// Listen to Settings (Banner & Paywall) with Local Cache Fallback
 onValue(ref(db, "settings"), (snap) => {
-  settings = snap.val() || { banner: {}, paywall: {} };
+  if (snap.exists()) {
+    settings = snap.val() || { banner: {}, paywall: {} };
+    localStorage.setItem("htd_cache_settings", JSON.stringify(settings));
+  }
   renderBanner();
   renderFreeAmbulanceNotice();
   const vBtn = document.getElementById("voucherStatusBtn");
@@ -138,20 +141,29 @@ onValue(ref(db, "categories"), (snap) => {
 
 // Listen to Listings (Directory, Community, Guide)
 onValue(ref(db, "listings"), (snap) => {
-  allListings = snap.val() || {};
+  if (snap.exists()) {
+    allListings = snap.val() || {};
+    localStorage.setItem("htd_cache_listings", JSON.stringify(allListings));
+  }
   renderCards();
   checkDeepLink();
 });
 
 // Listen to Products (Shop)
 onValue(ref(db, "products"), (snap) => {
-  allProducts = snap.val() || {};
+  if (snap.exists()) {
+    allProducts = snap.val() || {};
+    localStorage.setItem("htd_cache_products", JSON.stringify(allProducts));
+  }
   if (currentModule === "shop") renderCards();
 });
 
 // Listen to Ratings (Public shows average + name/stars/comment only)
 onValue(ref(db, "ratings"), (snap) => {
-  allRatings = snap.val() || {};
+  if (snap.exists()) {
+    allRatings = snap.val() || {};
+    localStorage.setItem("htd_cache_ratings", JSON.stringify(allRatings));
+  }
   renderCards();
 });
 
@@ -202,31 +214,58 @@ function renderFreeAmbulanceNotice() {
   }
 }
 
+function countMatchingItemsForCat(catId) {
+  const source = currentModule === "shop" ? allProducts : allListings;
+  const items = Object.values(source).filter((item) => !item.is_hidden);
+  if (catId === "all") {
+    if (currentModule === "shop") return items.length;
+    return items.filter((i) => (i.module || "directory") === currentModule).length;
+  }
+  return items.filter((item) => {
+    if (Array.isArray(item.categories) && item.categories.includes(catId)) return true;
+    return item.category === catId;
+  }).length;
+}
+
 function renderCategoryPills() {
   const wrap = document.getElementById("categoryPills");
   if (!wrap) return;
-  wrap.className = "category-pills modern-pills";
-  wrap.innerHTML = allCategoriesList
-    .map(
-      (c) => `
-      <button
-        type="button"
-        class="htd-cat-pill ${currentCategory === c.id ? "is-active" : ""}"
-        data-cat="${escapeHtml(c.id)}"
-      >
-        ${escapeHtml(c.label)}
-      </button>
-    `
-    )
+  wrap.className = "category-pills modern-pills-shell";
+
+  const pillsHtml = allCategoriesList
+    .map((c) => {
+      const isActive = currentCategory === c.id;
+      const cnt = isActive ? ` <span class="pill-count">${countMatchingItemsForCat(c.id)}</span>` : "";
+      return `
+        <button
+          type="button"
+          class="htd-cat-pill ${isActive ? "is-active" : ""}"
+          data-cat="${escapeHtml(c.id)}"
+        >
+          ${escapeHtml(c.label)}${cnt}
+        </button>
+      `;
+    })
     .join("");
 
-  wrap.querySelectorAll(".htd-cat-pill").forEach((btn) => {
+  wrap.innerHTML = `
+    <div class="modern-pills-track" id="categoryPillsTrack">${pillsHtml}</div>
+    <button type="button" class="pill-scroll-next" id="scrollPillsRightBtn" title="ဘေးသို့ ရွှေ့ကြည့်ရန်">›</button>
+  `;
+
+  const track = document.getElementById("categoryPillsTrack");
+  track.querySelectorAll(".htd-cat-pill").forEach((btn) => {
     btn.onclick = () => {
       currentCategory = btn.dataset.cat;
       renderCategoryPills();
       renderCards();
-      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      const activeBtn = track.querySelector(`.htd-cat-pill[data-cat="${CSS.escape(currentCategory)}"]`);
+      activeBtn?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     };
+  });
+
+  document.getElementById("scrollPillsRightBtn")?.addEventListener("click", () => {
+    track.scrollBy({ left: 180, behavior: "smooth" });
   });
 }
 
@@ -298,6 +337,125 @@ function openPhoneChooserModal(placeName, rawPhone) {
   });
 }
 
+// Full Detail Modal (Preserves Call, Share, Rating + Shows Bus/Hotel Prices, Highlights & Full Info)
+function openFullDetailModal(id, item) {
+  if (!item) return;
+  const existing = document.getElementById("fullDetailModal");
+  if (existing) existing.remove();
+
+  const locked = isItemLocked(id, item);
+  const displayName = item.name_mm || item.name_en || item.shop_name || "အသေးစိတ်";
+  const ratingInfo = getRatingSummary(id);
+  const phones = parsePhones(item.phone);
+  const highlights = Array.isArray(item.highlights) ? item.highlights.filter(Boolean) : [];
+  const catLabels = Array.isArray(item.categories) && item.categories.length
+    ? item.categories.map((c) => getCategoryLabel(currentModule, c))
+    : [getCategoryLabel(currentModule, item.category)];
+
+  const modal = document.createElement("div");
+  modal.id = "fullDetailModal";
+  modal.style.cssText =
+    "position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:998; display:flex; align-items:center; justify-content:center; padding:16px;";
+
+  const pricingRows = [];
+  if (item.bus_price) {
+    pricingRows.push(`<div style="padding:8px 10px; background:#F0F9FF; border-radius:8px; font-size:0.88rem;"><b>🚌 ကားဂိတ် (၁ ဦး ဈေးနှုန်း):</b> ${escapeHtml(item.bus_price)}</div>`);
+  }
+  if (item.hotel_single_price) {
+    pricingRows.push(`<div style="padding:8px 10px; background:#FEFCE8; border-radius:8px; font-size:0.88rem;"><b>🛏️ တည်းခိုခန်း / Hotel (၁ ဦး ဈေးနှုန်း):</b> ${escapeHtml(item.hotel_single_price)}</div>`);
+  }
+  if (item.hotel_double_price) {
+    pricingRows.push(`<div style="padding:8px 10px; background:#FEFCE8; border-radius:8px; font-size:0.88rem;"><b>🛏️🛏️ တည်းခိုခန်း / Hotel (၂ ဦး ဈေးနှုန်း):</b> ${escapeHtml(item.hotel_double_price)}</div>`);
+  }
+  if (item.price) {
+    pricingRows.push(`<div style="padding:8px 10px; background:#F0FDF4; border-radius:8px; font-size:0.88rem;"><b>💰 ဈေးနှုန်း:</b> ${Number(item.price).toLocaleString()} ကျပ်</div>`);
+  }
+
+  const highlightsHtml = highlights.length
+    ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:10px 0;">
+         ${highlights.map((h) => `<span style="background:#EFF6FF; color:#0F3D6E; border:1px solid #BFDBFE; padding:4px 10px; border-radius:999px; font-size:0.8rem; font-weight:600;">${escapeHtml(h)}</span>`).join("")}
+       </div>`
+    : "";
+
+  const contactBlock = locked
+    ? `<button type="button" class="act-btn act-lock" id="detailModalUnlockBtn" style="width:100%;">🔒 ဖုန်းနှင့် လိပ်စာကြည့်ရန် (Access Code)</button>`
+    : `
+      <div class="card-actions" style="margin-top:10px;">
+        ${
+          phones.length === 1
+            ? `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}">📞 ဖုန်းခေါ်</a>`
+            : phones.length > 1
+            ? `<button type="button" class="act-btn act-call" id="detailModalMultiPhoneBtn">📞 ဖုန်းခေါ် (${phones.length})</button>`
+            : ""
+        }
+        ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank" rel="noopener">🗺️ Maps</a>` : ""}
+        <button type="button" class="act-btn act-share" id="detailModalShareBtn">🔗 Share</button>
+      </div>
+      ${
+        item.messenger || item.viber || item.telegram
+          ? `<div class="social-row" style="margin-top:8px;">
+               ${item.messenger ? `<a class="social-chip soc-msgr" href="${item.messenger}" target="_blank">Messenger</a>` : ""}
+               ${item.viber ? `<a class="social-chip soc-viber" href="${item.viber}" target="_blank">Viber</a>` : ""}
+               ${item.telegram ? `<a class="social-chip soc-tg" href="${item.telegram}" target="_blank">Telegram</a>` : ""}
+             </div>`
+          : ""
+      }
+    `;
+
+  modal.innerHTML = `
+    <div style="background:#fff; border-radius:16px; max-width:480px; width:100%; padding:20px; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
+        <div>
+          <div style="font-size:0.78rem; color:#0F3D6E; font-weight:700; margin-bottom:4px;">${catLabels.map(escapeHtml).join(" • ")}</div>
+          <h2 style="margin:0; color:#0F172A; font-size:1.15rem;">${escapeHtml(displayName)}</h2>
+          ${item.name_en ? `<div style="font-size:0.85rem; color:#64748B;">${escapeHtml(item.name_en)}</div>` : ""}
+        </div>
+        <button type="button" id="closeFullDetailBtn" style="background:#F1F5F9; border:none; border-radius:8px; padding:4px 10px; font-size:1.1rem; cursor:pointer;">✕</button>
+      </div>
+
+      <img src="${item.image_url || "/assets/logo.png"}" alt="${escapeHtml(displayName)}" style="width:100%; max-height:230px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <span style="font-size:0.88rem; font-weight:700; color:#B45309;">⭐ ${ratingInfo.avg} (${ratingInfo.count} ခု)</span>
+        <button type="button" id="detailModalRateBtn" style="padding:5px 12px; font-size:0.82rem; border-radius:8px; border:1px solid #0F3D6E; background:#EFF6FF; color:#0F3D6E; cursor:pointer; font-weight:600;">
+          ⭐ Rating ပေး / ကြည့်ရန်
+        </button>
+      </div>
+
+      ${pricingRows.length ? `<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">${pricingRows.join("")}</div>` : ""}
+
+      ${highlightsHtml}
+
+      <div style="font-size:0.88rem; color:#334155; display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
+        ${item.shop_name ? `<div>🏪 <b>ဆိုင်:</b> ${escapeHtml(item.shop_name)}</div>` : ""}
+        ${item.opening_hours ? `<div>🕒 <b>ဝန်ဆောင်ချိန်:</b> ${escapeHtml(item.opening_hours)}</div>` : ""}
+        ${!locked && item.address ? `<div>📍 <b>လိပ်စာ:</b> ${escapeHtml(item.address)}</div>` : ""}
+        ${!locked && item.phone ? `<div>📞 <b>ဖုန်းနံပါတ်:</b> ${escapeHtml(item.phone)}</div>` : ""}
+      </div>
+
+      ${item.description ? `<div style="font-size:0.9rem; line-height:1.6; color:#1E293B; background:#F8FAFC; padding:12px; border-radius:10px; border:1px solid #E2E8F0; white-space:pre-line;">${escapeHtml(item.description)}</div>` : ""}
+
+      ${contactBlock}
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  document.getElementById("closeFullDetailBtn").onclick = () => modal.remove();
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.remove();
+  });
+  document.getElementById("detailModalRateBtn")?.addEventListener("click", () => {
+    modal.remove();
+    openRatingModal(id, displayName);
+  });
+  document.getElementById("detailModalShareBtn")?.addEventListener("click", () => shareItem(id, displayName));
+  document.getElementById("detailModalMultiPhoneBtn")?.addEventListener("click", () => openPhoneChooserModal(displayName, item.phone));
+  document.getElementById("detailModalUnlockBtn")?.addEventListener("click", () => {
+    modal.remove();
+    openUnlockFlow(id);
+  });
+}
+
 function renderCards() {
   const grid = document.getElementById("cardsGrid");
   if (!grid) return;
@@ -307,14 +465,17 @@ function renderCards() {
 
   const entries = Object.entries(source)
     .filter(([_id, item]) => {
+      if (!item || item.is_hidden) return false;
+
       if (currentCategory !== "all") {
-        if (item.category !== currentCategory) return false;
+        const matchesMulti = Array.isArray(item.categories) && item.categories.includes(currentCategory);
+        if (!matchesMulti && item.category !== currentCategory) return false;
       } else if (currentModule !== "shop" && (item.module || "directory") !== currentModule) {
         return false;
       }
 
       if (q) {
-        const hay = `${item.name_mm || ""} ${item.name_en || ""} ${item.keywords || ""} ${item.address || ""} ${item.description || ""} ${item.shop_name || ""}`.toLowerCase();
+        const hay = `${item.name_mm || ""} ${item.name_en || ""} ${item.keywords || ""} ${item.address || ""} ${item.description || ""} ${item.shop_name || ""} ${item.bus_price || ""} ${item.hotel_single_price || ""} ${item.hotel_double_price || ""}`.toLowerCase();
         return hay.includes(q);
       }
       return true;
@@ -331,7 +492,7 @@ function renderCards() {
       const locked = isItemLocked(id, item);
       const imgUrl = item.image_url || "/assets/logo.png";
       const isFreeAmb = item.category === "ambulance" && isEmergencyAmbulanceFree();
-      const displayName = item.name_mm || item.name_en || "Unnamed";
+      const displayName = item.name_mm || item.name_en || item.shop_name || "Unnamed";
       const ratingInfo = getRatingSummary(id);
       const phones = parsePhones(item.phone);
 
@@ -351,8 +512,14 @@ function renderCards() {
         `;
       }
 
+      const quickPriceLine = item.bus_price
+        ? `<div class="card-sub">🚌 ၁ ဦး: ${escapeHtml(item.bus_price)}</div>`
+        : item.hotel_single_price || item.hotel_double_price
+        ? `<div class="card-sub">🏨 ၁ ဦး: ${escapeHtml(item.hotel_single_price || "-")} | ၂ ဦး: ${escapeHtml(item.hotel_double_price || "-")}</div>`
+        : "";
+
       return `
-        <article class="card">
+        <article class="card" data-open-detail="${id}" style="cursor:pointer;">
           <div class="card-img-wrap">
             <img src="${imgUrl}" alt="${escapeHtml(displayName)}" loading="lazy" />
             <span class="badge-cat">${escapeHtml(getCategoryLabel(currentModule, item.category))}</span>
@@ -362,6 +529,7 @@ function renderCards() {
             <div class="card-title">${escapeHtml(displayName)}</div>
             ${item.name_en ? `<div class="card-sub">${escapeHtml(item.name_en)}</div>` : ""}
             ${item.price ? `<div class="card-price">${Number(item.price).toLocaleString()} ကျပ်</div>` : ""}
+            ${quickPriceLine}
             ${item.address ? `<div class="card-sub">📍 ${escapeHtml(item.address)}</div>` : ""}
             ${item.description ? `<div class="card-desc">${escapeHtml(item.description)}</div>` : ""}
 
@@ -411,18 +579,39 @@ function renderCards() {
     })
     .join("");
 
+  // Card ကို နှိပ်ရင် အသေးစိတ် Modal ဖွင့်မည် (အတွင်းခလုတ်များကို နှိပ်လျှင် သီးသန့်အလုပ်လုပ်မည်)
+  grid.querySelectorAll("[data-open-detail]").forEach((cardEl) => {
+    cardEl.addEventListener("click", (e) => {
+      if (e.target.closest("a, button")) return;
+      const cid = cardEl.dataset.openDetail;
+      const itemData = allListings[cid] || allProducts[cid];
+      openFullDetailModal(cid, itemData);
+    });
+  });
+
   grid.querySelectorAll("[data-share]").forEach((btn) => {
-    btn.onclick = () => shareItem(btn.dataset.share, btn.dataset.title);
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      shareItem(btn.dataset.share, btn.dataset.title);
+    };
   });
   grid.querySelectorAll("[data-unlock]").forEach((btn) => {
-    btn.onclick = () => openUnlockFlow(btn.dataset.unlock);
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openUnlockFlow(btn.dataset.unlock);
+    };
   });
   grid.querySelectorAll("[data-rate-id]").forEach((btn) => {
-    btn.onclick = () => openRatingModal(btn.dataset.rateId, decodeURIComponent(btn.dataset.rateName));
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openRatingModal(btn.dataset.rateId, decodeURIComponent(btn.dataset.rateName));
+    };
   });
   grid.querySelectorAll("[data-phones]").forEach((btn) => {
-    btn.onclick = () =>
+    btn.onclick = (e) => {
+      e.stopPropagation();
       openPhoneChooserModal(decodeURIComponent(btn.dataset.pname), decodeURIComponent(btn.dataset.phones));
+    };
   });
 }
 
@@ -555,7 +744,7 @@ function openRatingModal(placeId, placeName) {
   };
 }
 
-// Share / Copy Link (uses Cloudflare Function /place/{id} for OG Image + Title!)
+// Share / Copy Link
 async function shareItem(id, title) {
   const shareUrl = `${window.location.origin}/place/${id}`;
   const shareText = `${title} - Hinthada ဟင်္သာတမြို့ Portal`;
@@ -577,38 +766,9 @@ function checkDeepLink() {
   if (!hash.startsWith("#item=")) return;
   const id = hash.replace("#item=", "");
   const item = allListings[id] || allProducts[id];
-  if (!item) return;
+  if (!item || item.is_hidden) return;
   deepLinkHandled = true;
-  const locked = isItemLocked(id, item);
-  const phones = parsePhones(item.phone);
-  const body = document.getElementById("detailModalBody");
-  if (!body) return;
-
-  body.innerHTML = `
-    <img src="${item.image_url || "/assets/logo.png"}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />
-    <h2 style="color:var(--primary); margin-bottom:6px;">${escapeHtml(item.name_mm || "")}</h2>
-    ${item.name_en ? `<p style="color:var(--muted); font-size:0.86rem; margin-bottom:6px;">${escapeHtml(item.name_en)}</p>` : ""}
-    ${item.address ? `<p style="font-size:0.9rem; margin-bottom:8px;">📍 ${escapeHtml(item.address)}</p>` : ""}
-    ${item.description ? `<p style="font-size:0.9rem; margin-bottom:14px;">${escapeHtml(item.description)}</p>` : ""}
-    ${
-      locked
-        ? `<button class="act-btn act-lock" id="modalUnlockBtn">🔒 Access Code ဖြင့် ကြည့်ရန်</button>`
-        : `
-      <div class="card-actions">
-        ${phones.map((p) => `<a class="act-btn act-call" href="tel:${p.replace(/[^+\d]/g, "")}">📞 ${escapeHtml(p)}</a>`).join("")}
-        ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank">🗺️ Google Maps</a>` : ""}
-      </div>
-    `
-    }
-  `;
-  document.getElementById("detailModal")?.classList.add("open");
-  const ub = document.getElementById("modalUnlockBtn");
-  if (ub) {
-    ub.onclick = () => {
-      document.getElementById("detailModal")?.classList.remove("open");
-      openUnlockFlow(id);
-    };
-  }
+  openFullDetailModal(id, item);
 }
 document.getElementById("closeDetailModal")?.addEventListener("click", () => {
   document.getElementById("detailModal")?.classList.remove("open");
@@ -742,6 +902,7 @@ if (chatForm) {
 
 // Init
 renderCategoryPills();
+renderCards();
 
 // Logo သို့မဟုတ် Hinthada နာမည်ကို ၃ ချက်နှိပ်လျှင် Admin Dashboard ဝင်ရန် & Body နောက်ခံ Logo ချိတ်ရန်
 (() => {

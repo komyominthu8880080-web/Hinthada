@@ -59,21 +59,7 @@
             <div>
               <label>ကဏ္ဍခွဲ (Category)</label>
               <div style="display:flex; gap:6px; align-items:center;">
-                <select id="lCategory" style="flex:1; margin:0;">
-                  <option value="ambulance">🚑 Ambulance</option>
-                  <option value="hospital">🏥 ဆေးရုံ/ဆေးခန်း</option>
-                  <option value="bus">🚌 ကားဂိတ်</option>
-                  <option value="restaurant">🍜 စားသောက်ဆိုင်</option>
-                  <option value="hotel">🏨 ဟိုတယ်</option>
-                  <option value="shop_dir">🏪 ဆိုင်များ</option>
-                  <option value="news">📢 မြို့တွင်းသတင်း</option>
-                  <option value="jobs">💼 အလုပ်အကိုင်</option>
-                  <option value="realestate">🏠 အိမ်ခြံမြေ</option>
-                  <option value="events">🎉 ပွဲလမ်းသဘင်</option>
-                  <option value="pagoda">🛕 ဘုရားစေတီ</option>
-                  <option value="attraction">🌳 လည်ပတ်စရာ</option>
-                  <option value="history">📖 သမိုင်းကြောင်း</option>
-                </select>
+                <select id="lCategory" style="flex:1; margin:0;"></select>
                 <button type="button" id="addCatBtn" class="btn btn-primary" style="padding:8px 12px;" title="Category အသစ်ထပ်တိုးရန်">➕</button>
                 <button type="button" id="editCatBtn" class="btn" style="padding:8px 12px; background:#E2E8F0;" title="Category နာမည်ပြင်ရန်">✏️</button>
               </div>
@@ -100,9 +86,27 @@
               <button type="button" id="addPhoneBtn" class="btn" style="margin-top:6px; padding:5px 10px; font-size:0.82rem; background:#EFF6FF; color:#0F3D6E; border:1px dashed #0F3D6E;">
                 ➕ ဖုန်းနံပါတ် ထပ်တိုးရန်
               </button>
-              <!-- အဟောင်း js/admin.js နှင့် တွဲသုံးနိုင်ရန် Hidden Input -->
               <input type="hidden" id="lPhone" />
             </div>
+
+            <!-- ကားဂိတ် / Hotel / တည်းခိုခန်း ဈေးနှုန်းများ -->
+            <div>
+              <label>🚌 ကားဂိတ် - လူတစ်ဦး ဈေးနှုန်း (ကျပ်)</label>
+              <input type="text" id="lBusPrice" placeholder="ဥပမာ - ၁၅,၀၀၀ ကျပ် (ရန်ကုန်-ဟင်္သာတ)" />
+            </div>
+            <div>
+              <label>🏨 Hotel / တည်းခိုခန်း - ၁ ဦး ဈေးနှုန်း (ကျပ်)</label>
+              <input type="text" id="lHotelSinglePrice" placeholder="ဥပမာ - ၂၅,၀၀၀ ကျပ် / တစ်ည" />
+            </div>
+            <div>
+              <label>🏨 Hotel / တည်းခိုခန်း - ၂ ဦး ဈေးနှုန်း (ကျပ်)</label>
+              <input type="text" id="lHotelDoublePrice" placeholder="ဥပမာ - ၃၅,၀၀၀ ကျပ် / တစ်ည" />
+            </div>
+            <div>
+              <label>🕒 ဖွင့်ချိန် / ဝန်ဆောင်ချိန်</label>
+              <input type="text" id="lHours" placeholder="ဥပမာ - မနက် ၆:၀၀ မှ ည ၉:၀၀ ထိ / ၂၄ နာရီ" />
+            </div>
+
             <div>
               <label>Google Maps URL</label>
               <input type="url" id="lMapUrl" placeholder="https://maps.google.com/?q=..." />
@@ -129,12 +133,36 @@
               <input type="url" id="lImageUrl" placeholder="သို့မဟုတ် ImgBB Image URL တိုက်ရိုက်ထည့်ပါ" />
             </div>
           </div>
+
+          <!-- Highlights / Features (အကောင်းဆုံး အစားအစာ / Bar / Unplugged / + ထပ်တိုး / - ဖျက်) -->
+          <div style="margin:12px 0; padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px;">
+            <label style="margin-bottom:8px; display:block;">✨ အထူးအချက်များ / ဝန်ဆောင်မှုများ (အကောင်းဆုံး အစားအစာ၊ Bar၊ Unplugged စသည်)</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <button type="button" class="btn quick-tag-btn" data-tag="🍽️ အကောင်းဆုံး အစားအစာရှိသည်" style="padding:5px 10px; font-size:0.8rem; background:#FEF3C7; color:#92400E;">+ အကောင်းဆုံး အစားအစာ</button>
+              <button type="button" class="btn quick-tag-btn" data-tag="🍸 Bar ပါသည်" style="padding:5px 10px; font-size:0.8rem; background:#E0E7FF; color:#3730A3;">+ Bar ပါသည်</button>
+              <button type="button" class="btn quick-tag-btn" data-tag="🎸 Unplugged ရှိသည်" style="padding:5px 10px; font-size:0.8rem; background:#FCE7F3; color:#9D174D;">+ Unplugged ရှိသည်</button>
+              <button type="button" class="btn quick-tag-btn" data-tag="📶 Free Wi-Fi" style="padding:5px 10px; font-size:0.8rem; background:#DCFCE7; color:#166534;">+ Free Wi-Fi</button>
+              <button type="button" class="btn quick-tag-btn" data-tag="🅿️ ကားရပ်နားရန် နေရာရှိသည်" style="padding:5px 10px; font-size:0.8rem; background:#F1F5F9; color:#0F172A;">+ Parking</button>
+            </div>
+            <div id="highlightsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <button type="button" id="addHighlightBtn" class="btn" style="margin-top:6px; padding:5px 10px; font-size:0.82rem; background:#EFF6FF; color:#0F3D6E; border:1px dashed #0F3D6E;">
+              ➕ အချက်အလက် ထပ်တိုးရန်
+            </button>
+          </div>
+
           <label>အသေးစိတ်ဖော်ပြချက်</label>
-          <textarea id="lDesc" rows="3"></textarea>
-          <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+          <textarea id="lDesc" rows="3" placeholder="အသေးစိတ် အချက်အလက်များ ထည့်ပါ..."></textarea>
+
+          <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
             <input type="checkbox" id="lFreeAlways" style="width:auto; margin:0;" />
             Paywall ဖွင့်ထားလည်း ဤလိပ်စာကို အမြဲတမ်း အခမဲ့ပြမည်
           </label>
+
+          <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#B91C1C; font-weight:600;">
+            <input type="checkbox" id="lHidden" style="width:auto; margin:0;" />
+            🙈 ဤအချက်အလက်ကို Public ဘက်တွင် ခဏဖျောက်ထားမည် (အမှန်ခြစ်ဖြုတ်လျှင် ပြန်ပေါ်မည်)
+          </label>
+
           <button type="submit" class="btn btn-primary" id="saveListingBtn">သိမ်းဆည်းမည်</button>
           <button type="button" class="btn" id="cancelEditBtn" style="display:none; background:#CBD5E1;">မပြင်တော့ပါ</button>
         </form>
@@ -164,13 +192,21 @@
               <input type="number" id="pPrice" required />
             </div>
             <div>
-              <label>အမျိုးအစား</label>
-              <select id="pCategory">
-                <option value="food">🍱 အစားအသောက်</option>
-                <option value="local_product">🌾 ဒေသထွက်ကုန်</option>
-                <option value="general">📦 အထွေထွေပစ္စည်း</option>
-                <option value="delivery">🛵 Delivery</option>
-              </select>
+              <label>အမျိုးအစားများ (၂/၃ မျိုး ရွေးချယ်နိုင်သည်)</label>
+              <div id="pMultiCategories" style="display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid #CBD5E1; border-radius:8px; background:#fff;">
+                <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:normal;">
+                  <input type="checkbox" class="p-cat-check" value="food" style="width:auto; margin:0;" /> 🍱 အစားအသောက်
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:normal;">
+                  <input type="checkbox" class="p-cat-check" value="local_product" style="width:auto; margin:0;" /> 🌾 ဒေသထွက်ကုန်
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:normal;">
+                  <input type="checkbox" class="p-cat-check" value="general" style="width:auto; margin:0;" /> 📦 အထွေထွေပစ္စည်း
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:normal;">
+                  <input type="checkbox" class="p-cat-check" value="delivery" style="width:auto; margin:0;" /> 🛵 Delivery
+                </label>
+              </div>
             </div>
             <div>
               <label>မှာယူရန် ဖုန်းနံပါတ်</label>
@@ -184,6 +220,10 @@
           </div>
           <label>အသေးစိတ်</label>
           <textarea id="pDesc" rows="2"></textarea>
+          <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px; color:#B91C1C; font-weight:600;">
+            <input type="checkbox" id="pHidden" style="width:auto; margin:0;" />
+            🙈 ဤပစ္စည်းကို Public ဘက်တွင် ခဏဖျောက်ထားမည်
+          </label>
           <button type="submit" class="btn btn-primary">ပစ္စည်းတင်မည်</button>
         </form>
       </div>

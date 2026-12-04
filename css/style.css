@@ -575,3 +575,80 @@ body::before {
   box-shadow: 0 6px 16px rgba(15, 61, 110, 0.28);
   transform: translateY(-1px);
 }
+/* Modern Category Pills Shell + Scroll Cue */
+.modern-pills-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px 12px;
+}
+
+.modern-pills-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  flex: 1;
+  padding: 2px 34px 2px 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modern-pills-track::-webkit-scrollbar {
+  display: none;
+}
+
+.htd-cat-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 61, 110, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 61, 110, 0.06);
+  transition: all 0.2s ease;
+}
+
+.htd-cat-pill:hover {
+  transform: translateY(-1px);
+  border-color: #0F3D6E;
+}
+
+.htd-cat-pill.is-active {
+  background: linear-gradient(135deg, #0F3D6E 0%, #1D5FA7 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgba(15, 61, 110, 0.25);
+}
+
+.pill-count {
+  background: rgba(255, 255, 255, 0.24);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+}
+
+.pill-scroll-next {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-58%);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 61, 110, 0.18);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.75), #ffffff 45%);
+  color: #0F3D6E;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: -4px 0 10px rgba(15, 23, 42, 0.08);
+}

@@ -161,29 +161,95 @@ function collectPhoneNumbers() {
 }
 
 // ==========================================
-// 1. LISTINGS CRUD
+// HIGHLIGHTS / FEATURES (+ ထပ်တိုး / - ဖျက်)
+// ==========================================
+function addHighlightRow(val = "") {
+  const wrap = document.getElementById("highlightsList");
+  if (!wrap) return;
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex; gap:6px; align-items:center;";
+  row.innerHTML = `
+    <input type="text" class="highlight-input" placeholder="ဥပမာ - 🍽️ အကောင်းဆုံး အစားအစာ / 🍸 Bar / 🎸 Unplugged" value="${String(val || "").replace(/"/g, "&quot;")}" style="margin:0; flex:1;" />
+    <button type="button" class="btn btn-danger remove-hl-btn" style="padding:6px 10px;">−</button>
+  `;
+  row.querySelector(".remove-hl-btn").addEventListener("click", () => row.remove());
+  wrap.appendChild(row);
+}
+
+function setHighlightRows(arr = []) {
+  const wrap = document.getElementById("highlightsList");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  const list = Array.isArray(arr) ? arr.filter(Boolean) : [];
+  if (!list.length) {
+    addHighlightRow("");
+  } else {
+    list.forEach((t) => addHighlightRow(t));
+  }
+}
+
+function collectHighlights() {
+  return [...document.querySelectorAll("#highlightsList .highlight-input")]
+    .map((i) => i.value.trim())
+    .filter(Boolean);
+}
+
+document.getElementById("addHighlightBtn")?.addEventListener("click", () => addHighlightRow(""));
+document.querySelectorAll(".quick-tag-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tag = btn.dataset.tag;
+    const current = collectHighlights();
+    if (!current.includes(tag)) {
+      const inputs = [...document.querySelectorAll("#highlightsList .highlight-input")];
+      const emptyInp = inputs.find((i) => !i.value.trim());
+      if (emptyInp) {
+        emptyInp.value = tag;
+      } else {
+        addHighlightRow(tag);
+      }
+    }
+  });
+});
+
+// ==========================================
+// 1. LISTINGS CRUD (HIDE / SHOW + PRICES + HIGHLIGHTS)
 // ==========================================
 let listingsCache = {};
 onValue(ref(db, "listings"), (snap) => {
   listingsCache = snap.val() || {};
   const wrap = document.getElementById("listingsTable");
   const entries = Object.entries(listingsCache).sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
-  wrap.innerHTML = entries.map(([id, item]) => `
-    <div class="item-row">
-      <div class="row-left">
-        <img src="${item.image_url || "/assets/logo.png"}" />
-        <div>
-          <b>${item.name_mm || ""}</b> <small>(${allCategories[item.category] || item.category})</small><br>
-          <small>${item.phone || ""} • ${item.address || ""}</small>
+  wrap.innerHTML = entries.map(([id, item]) => {
+    const isHidden = !!item.is_hidden;
+    return `
+      <div class="item-row" style="${isHidden ? "opacity:0.65; background:#FEF2F2;" : ""}">
+        <div class="row-left">
+          <img src="${item.image_url || "/assets/logo.png"}" />
+          <div>
+            <b>${item.name_mm || ""}</b> <small>(${allCategories[item.category] || item.category})</small>
+            ${isHidden ? `<span style="background:#FEE2E2; color:#B91C1C; padding:2px 7px; border-radius:999px; font-size:0.75rem; font-weight:700; margin-left:6px;">🙈 ဖျောက်ထားသည်</span>` : ""}
+            <br>
+            <small>${item.phone || ""} • ${item.address || ""}</small>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn ${isHidden ? "btn-success" : ""}" style="${!isHidden ? "background:#E2E8F0;" : ""}" data-toggle-hide="${id}">
+            ${isHidden ? "👁️ ပြန်ပြမည်" : "🙈 ဖျောက်မည်"}
+          </button>
+          <button class="btn btn-gold" data-edit="${id}">ပြင်</button>
+          <button class="btn btn-danger" data-del="${id}">ဖျက်</button>
         </div>
       </div>
-      <div class="row-actions">
-        <button class="btn btn-gold" data-edit="${id}">ပြင်</button>
-        <button class="btn btn-danger" data-del="${id}">ဖျက်</button>
-      </div>
-    </div>
-  `).join("") || "<p>စာရင်းမရှိသေးပါ။</p>";
+    `;
+  }).join("") || "<p>စာရင်းမရှိသေးပါ။</p>";
 
+  wrap.querySelectorAll("[data-toggle-hide]").forEach((b) => {
+    b.onclick = async () => {
+      const id = b.dataset.toggleHide;
+      const cur = !!listingsCache[id]?.is_hidden;
+      await update(ref(db, `listings/${id}`), { is_hidden: !cur });
+    };
+  });
   wrap.querySelectorAll("[data-del]").forEach((b) => {
     b.onclick = () => { if (confirm("ဖျက်မှာသေချာပါသလား?")) remove(ref(db, `listings/${b.dataset.del}`)); };
   });
@@ -204,14 +270,20 @@ function startEditListing(id) {
   document.getElementById("lKeywords").value = item.keywords || "";
   setPhoneRows(item.phone || "");
   if (document.getElementById("lPhone")) document.getElementById("lPhone").value = item.phone || "";
+  document.getElementById("lBusPrice").value = item.bus_price || "";
+  document.getElementById("lHotelSinglePrice").value = item.hotel_single_price || "";
+  document.getElementById("lHotelDoublePrice").value = item.hotel_double_price || "";
+  document.getElementById("lHours").value = item.opening_hours || "";
   document.getElementById("lMapUrl").value = item.map_url || "";
   document.getElementById("lAddress").value = item.address || "";
   document.getElementById("lMessenger").value = item.messenger || "";
   document.getElementById("lViber").value = item.viber || "";
   document.getElementById("lTelegram").value = item.telegram || "";
   document.getElementById("lImageUrl").value = item.image_url || "";
+  setHighlightRows(item.highlights || []);
   document.getElementById("lDesc").value = item.description || "";
   document.getElementById("lFreeAlways").checked = !!item.is_free_always;
+  document.getElementById("lHidden").checked = !!item.is_hidden;
   document.getElementById("cancelEditBtn").style.display = "inline-block";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -222,8 +294,10 @@ function resetListingForm() {
   document.getElementById("listingFormTitle").textContent = "လိပ်စာ / သတင်း / နေရာ အသစ်ထည့်ရန်";
   document.getElementById("cancelEditBtn").style.display = "none";
   setPhoneRows("");
+  setHighlightRows([]);
 }
 document.getElementById("cancelEditBtn").onclick = resetListingForm;
+setHighlightRows([]);
 
 document.getElementById("listingForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -236,6 +310,7 @@ document.getElementById("listingForm").onsubmit = async (e) => {
     if (file) imgUrl = await uploadToImgBB(file);
 
     const phones = collectPhoneNumbers();
+    const highlights = collectHighlights();
 
     const payload = {
       module: document.getElementById("lModule").value,
@@ -244,14 +319,20 @@ document.getElementById("listingForm").onsubmit = async (e) => {
       name_en: document.getElementById("lNameEn").value.trim(),
       keywords: document.getElementById("lKeywords").value.trim(),
       phone: phones,
+      bus_price: document.getElementById("lBusPrice").value.trim(),
+      hotel_single_price: document.getElementById("lHotelSinglePrice").value.trim(),
+      hotel_double_price: document.getElementById("lHotelDoublePrice").value.trim(),
+      opening_hours: document.getElementById("lHours").value.trim(),
       map_url: document.getElementById("lMapUrl").value.trim(),
       address: document.getElementById("lAddress").value.trim(),
       messenger: document.getElementById("lMessenger").value.trim(),
       viber: document.getElementById("lViber").value.trim(),
       telegram: document.getElementById("lTelegram").value.trim(),
       image_url: imgUrl,
+      highlights,
       description: document.getElementById("lDesc").value.trim(),
       is_free_always: document.getElementById("lFreeAlways").checked,
+      is_hidden: document.getElementById("lHidden").checked,
       created_at: Date.now()
     };
 
@@ -272,23 +353,43 @@ document.getElementById("listingForm").onsubmit = async (e) => {
 };
 
 // ==========================================
-// 2. PRODUCTS CRUD
+// 2. PRODUCTS CRUD (MULTI-CATEGORY + HIDE/SHOW)
 // ==========================================
+let productsCache = {};
 onValue(ref(db, "products"), (snap) => {
-  const data = snap.val() || {};
+  productsCache = snap.val() || {};
   const wrap = document.getElementById("productsTable");
-  wrap.innerHTML = Object.entries(data).map(([id, p]) => `
-    <div class="item-row">
-      <div class="row-left">
-        <img src="${p.image_url || "/assets/logo.png"}" />
-        <div>
-          <b>${p.name_mm}</b> — ${Number(p.price).toLocaleString()} ကျပ်<br>
-          <small>${p.shop_name || ""} • ${p.phone || ""}</small>
+  wrap.innerHTML = Object.entries(productsCache).map(([id, p]) => {
+    const cats = Array.isArray(p.categories) && p.categories.length ? p.categories.join(", ") : (p.category || "");
+    const isHidden = !!p.is_hidden;
+    return `
+      <div class="item-row" style="${isHidden ? "opacity:0.65; background:#FEF2F2;" : ""}">
+        <div class="row-left">
+          <img src="${p.image_url || "/assets/logo.png"}" />
+          <div>
+            <b>${p.name_mm}</b> — ${Number(p.price).toLocaleString()} ကျပ်
+            ${isHidden ? `<span style="background:#FEE2E2; color:#B91C1C; padding:2px 7px; border-radius:999px; font-size:0.75rem; font-weight:700; margin-left:6px;">🙈 ဖျောက်ထားသည်</span>` : ""}
+            <br>
+            <small>${cats} • ${p.shop_name || ""} • ${p.phone || ""}</small>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn ${isHidden ? "btn-success" : ""}" style="${!isHidden ? "background:#E2E8F0;" : ""}" data-toggle-p-hide="${id}">
+            ${isHidden ? "👁️ ပြန်ပြမည်" : "🙈 ဖျောက်မည်"}
+          </button>
+          <button class="btn btn-danger" data-delp="${id}">ဖျက်</button>
         </div>
       </div>
-      <button class="btn btn-danger" data-delp="${id}">ဖျက်</button>
-    </div>
-  `).join("") || "<p>ပစ္စည်းမရှိသေးပါ။</p>";
+    `;
+  }).join("") || "<p>ပစ္စည်းမရှိသေးပါ။</p>";
+
+  wrap.querySelectorAll("[data-toggle-p-hide]").forEach((b) => {
+    b.onclick = async () => {
+      const id = b.dataset.togglePHide;
+      const cur = !!productsCache[id]?.is_hidden;
+      await update(ref(db, `products/${id}`), { is_hidden: !cur });
+    };
+  });
   wrap.querySelectorAll("[data-delp]").forEach((b) => {
     b.onclick = () => { if (confirm("ဖျက်မှာသေချာပါသလား?")) remove(ref(db, `products/${b.dataset.delp}`)); };
   });
@@ -296,6 +397,9 @@ onValue(ref(db, "products"), (snap) => {
 
 document.getElementById("productForm").onsubmit = async (e) => {
   e.preventDefault();
+  const checkedCats = [...document.querySelectorAll(".p-cat-check:checked")].map((c) => c.value);
+  const primaryCat = checkedCats[0] || "general";
+
   const file = document.getElementById("pImageFile").files[0];
   let imgUrl = document.getElementById("pImageUrl").value.trim();
   if (file) imgUrl = await uploadToImgBB(file);
@@ -304,10 +408,12 @@ document.getElementById("productForm").onsubmit = async (e) => {
     name_mm: document.getElementById("pNameMm").value.trim(),
     shop_name: document.getElementById("pShopName").value.trim(),
     price: Number(document.getElementById("pPrice").value),
-    category: document.getElementById("pCategory").value,
+    category: primaryCat,
+    categories: checkedCats.length ? checkedCats : [primaryCat],
     phone: document.getElementById("pPhone").value.trim(),
     image_url: imgUrl,
     description: document.getElementById("pDesc").value.trim(),
+    is_hidden: document.getElementById("pHidden").checked,
     created_at: Date.now()
   });
   document.getElementById("productForm").reset();
