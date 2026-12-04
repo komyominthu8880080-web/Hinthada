@@ -9,7 +9,9 @@ export async function onRequestPost(context) {
   }
 
   const botBase = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
-  const dbUrl = (env.FIREBASE_DB_URL || "").replace(/\/$/, "");
+  const dbUrl = (
+    env.FIREBASE_DB_URL || "https://hinthada-a45e1-default-rtdb.asia-southeast1.firebasedatabase.app"
+  ).replace(/\/$/, "");
   const authParam = env.FIREBASE_DB_SECRET ? `?auth=${env.FIREBASE_DB_SECRET}` : "";
 
   let topicId = null;
