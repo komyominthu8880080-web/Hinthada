@@ -528,3 +528,50 @@ body::before {
   pointer-events: none;
   z-index: -1;
 }
+/* Modern Category Pills Design */
+.modern-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 4px 12px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modern-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.htd-cat-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 61, 110, 0.14);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 61, 110, 0.06);
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.htd-cat-pill:hover {
+  transform: translateY(-2px);
+  border-color: #0F3D6E;
+  box-shadow: 0 6px 14px rgba(15, 61, 110, 0.12);
+}
+
+.htd-cat-pill.is-active {
+  background: linear-gradient(135deg, #0F3D6E 0%, #1D5FA7 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(15, 61, 110, 0.28);
+  transform: translateY(-1px);
+}
