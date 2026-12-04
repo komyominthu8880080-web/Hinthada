@@ -84,6 +84,14 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
+// Phone list parser helper
+function parsePhones(rawPhone) {
+  return String(rawPhone || "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 // PWA Install Prompt
 let deferredPrompt;
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -122,7 +130,6 @@ onValue(ref(db, "settings"), (snap) => {
 // Listen to Custom Categories from Admin
 onValue(ref(db, "categories"), (snap) => {
   const customCats = snap.val() || {};
-  // Reset custom additions to avoid duplicates on live update
   const baseDir = CATEGORIES.directory.filter((c) => !c.isCustom);
   const extraItems = Object.entries(customCats).map(([id, label]) => ({
     id,
@@ -229,6 +236,59 @@ function getRatingSummary(itemId) {
   return { avg: (total / count).toFixed(1), count };
 }
 
+// Multiple Phone Chooser Modal
+function openPhoneChooserModal(placeName, rawPhone) {
+  const phones = parsePhones(rawPhone);
+  if (!phones.length) return;
+
+  if (phones.length === 1) {
+    window.location.href = `tel:${phones[0].replace(/[^+\d]/g, "")}`;
+    return;
+  }
+
+  const existing = document.getElementById("phoneChooserModal");
+  if (existing) existing.remove();
+
+  const modal = document.createElement("div");
+  modal.id = "phoneChooserModal";
+  modal.style.cssText =
+    "position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px;";
+
+  const buttonsHtml = phones
+    .map((num) => {
+      const cleanTel = num.replace(/[^+\d]/g, "");
+      return `
+        <a
+          href="tel:${cleanTel}"
+          style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:#F0FDF4; border:1px solid #16A34A; color:#15803D; border-radius:10px; text-decoration:none; font-weight:700; font-size:0.98rem;"
+        >
+          <span>📞 ${escapeHtml(num)}</span>
+          <span style="font-size:0.82rem;">ခေါ်မည် →</span>
+        </a>
+      `;
+    })
+    .join("");
+
+  modal.innerHTML = `
+    <div style="background:#fff; border-radius:16px; max-width:360px; width:100%; padding:18px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:#0F3D6E; font-size:1rem;">📞 ဖုန်းနံပါတ် ရွေးချယ်ခေါ်ဆိုရန်</h3>
+        <button type="button" id="closePhoneModalBtn" style="background:none; border:none; font-size:1.2rem; cursor:pointer;">✕</button>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.84rem; color:#475569;">${escapeHtml(placeName || "")}</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${buttonsHtml}
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  document.getElementById("closePhoneModalBtn").onclick = () => modal.remove();
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.remove();
+  });
+}
+
 function renderCards() {
   const grid = document.getElementById("cardsGrid");
   const source = currentModule === "shop" ? allProducts : allListings;
@@ -255,6 +315,23 @@ function renderCards() {
     const isFreeAmb = item.category === "ambulance" && isEmergencyAmbulanceFree();
     const displayName = item.name_mm || item.name_en || "Unnamed";
     const ratingInfo = getRatingSummary(id);
+    const phones = parsePhones(item.phone);
+
+    let phoneBtnHtml = "";
+    if (phones.length === 1) {
+      phoneBtnHtml = `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}">📞 ဖုန်းခေါ်</a>`;
+    } else if (phones.length > 1) {
+      phoneBtnHtml = `
+        <button
+          type="button"
+          class="act-btn act-call"
+          data-phones="${encodeURIComponent(item.phone)}"
+          data-pname="${encodeURIComponent(displayName)}"
+        >
+          📞 ဖုန်းခေါ် (${phones.length})
+        </button>
+      `;
+    }
 
     return `
       <article class="card">
@@ -290,7 +367,7 @@ function renderCards() {
             </div>
           ` : `
             <div class="card-actions">
-              ${item.phone ? `<a class="act-btn act-call" href="tel:${item.phone}">📞 ဖုန်းခေါ်</a>` : ""}
+              ${phoneBtnHtml}
               ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank" rel="noopener">🗺️ Maps</a>` : ""}
               <button class="act-btn act-share" data-share="${id}" data-title="${escapeHtml(displayName)}">🔗 Share</button>
             </div>
@@ -307,7 +384,7 @@ function renderCards() {
     `;
   }).join("");
 
-  // Bind Share, Unlock & Rating buttons
+  // Bind Share, Unlock, Rating & Multi-Phone buttons
   grid.querySelectorAll("[data-share]").forEach((btn) => {
     btn.onclick = () => shareItem(btn.dataset.share, btn.dataset.title);
   });
@@ -316,6 +393,10 @@ function renderCards() {
   });
   grid.querySelectorAll("[data-rate-id]").forEach((btn) => {
     btn.onclick = () => openRatingModal(btn.dataset.rateId, decodeURIComponent(btn.dataset.rateName));
+  });
+  grid.querySelectorAll("[data-phones]").forEach((btn) => {
+    btn.onclick = () =>
+      openPhoneChooserModal(decodeURIComponent(btn.dataset.pname), decodeURIComponent(btn.dataset.phones));
   });
 }
 
@@ -475,6 +556,7 @@ function checkDeepLink() {
   if (!item) return;
   deepLinkHandled = true;
   const locked = isItemLocked(id, item);
+  const phones = parsePhones(item.phone);
   const body = document.getElementById("detailModalBody");
   body.innerHTML = `
     <img src="${item.image_url || "/assets/logo.png"}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />
@@ -484,7 +566,8 @@ function checkDeepLink() {
     ${item.description ? `<p style="font-size:0.9rem; margin-bottom:14px;">${escapeHtml(item.description)}</p>` : ""}
     ${locked ? `<button class="act-btn act-lock" id="modalUnlockBtn">🔒 Access Code ဖြင့် ကြည့်ရန်</button>` : `
       <div class="card-actions">
-        ${item.phone ? `<a class="act-btn act-call" href="tel:${item.phone}">📞 ${item.phone}</a>` : ""}
+        ${phones.length === 1 ? `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}">📞 ${escapeHtml(phones[0])}</a>` : ""}
+        ${phones.length > 1 ? phones.map((p) => `<a class="act-btn act-call" href="tel:${p.replace(/[^+\d]/g, "")}">📞 ${escapeHtml(p)}</a>`).join("") : ""}
         ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank">🗺️ Google Maps</a>` : ""}
       </div>
     `}
