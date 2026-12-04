@@ -50,6 +50,117 @@ async function uploadToImgBB(file) {
 }
 
 // ==========================================
+// DYNAMIC CATEGORIES (+ ထပ်တိုး / ✏️ ပြင်ဆင်)
+// ==========================================
+const defaultCategories = {
+  ambulance: "🚑 Ambulance",
+  hospital: "🏥 ဆေးရုံ/ဆေးခန်း",
+  bus: "🚌 ကားဂိတ်",
+  restaurant: "🍜 စားသောက်ဆိုင်",
+  hotel: "🏨 ဟိုတယ်",
+  shop_dir: "🏪 ဆိုင်များ",
+  news: "📢 မြို့တွင်းသတင်း",
+  jobs: "💼 အလုပ်အကိုင်",
+  realestate: "🏠 အိမ်ခြံမြေ",
+  events: "🎉 ပွဲလမ်းသဘင်",
+  pagoda: "🛕 ဘုရားစေတီ",
+  attraction: "🌳 လည်ပတ်စရာ",
+  history: "📖 သမိုင်းကြောင်း"
+};
+
+let allCategories = { ...defaultCategories };
+
+function renderCategoryOptions(selectedKey = "") {
+  const sel = document.getElementById("lCategory");
+  if (!sel) return;
+  const current = selectedKey || sel.value;
+  sel.innerHTML = Object.entries(allCategories)
+    .map(([key, label]) => `<option value="${key}">${label}</option>`)
+    .join("");
+  if (current && allCategories[current]) {
+    sel.value = current;
+  }
+}
+
+onValue(ref(db, "categories"), (snap) => {
+  const customCats = snap.val() || {};
+  allCategories = { ...defaultCategories, ...customCats };
+  renderCategoryOptions();
+});
+
+document.getElementById("addCatBtn")?.addEventListener("click", async () => {
+  const name = prompt("ကဏ္ဍခွဲ (Category) အသစ်နာမည် ရိုက်ထည့်ပါ (ဥပမာ - 🔧 ကားဝပ်ရှော့):");
+  if (!name || !name.trim()) return;
+  const key = "cat_" + Date.now();
+  await update(ref(db, "categories"), { [key]: name.trim() });
+  renderCategoryOptions(key);
+  alert("Category အသစ် ထပ်တိုးပြီးပါပြီ!");
+});
+
+document.getElementById("editCatBtn")?.addEventListener("click", async () => {
+  const sel = document.getElementById("lCategory");
+  if (!sel || !sel.value) return;
+  const key = sel.value;
+  const currentLabel = allCategories[key] || key;
+  const updated = prompt("ကဏ္ဍခွဲနာမည် ပြင်ဆင်ရန်:", currentLabel);
+  if (!updated || !updated.trim()) return;
+  await update(ref(db, "categories"), { [key]: updated.trim() });
+  renderCategoryOptions(key);
+  alert("Category နာမည် ပြင်ဆင်ပြီးပါပြီ!");
+});
+
+// ==========================================
+// MULTIPLE PHONE NUMBERS (+ ထပ်တိုး / ✕ ဖျက်)
+// ==========================================
+function setPhoneRows(phonesText = "") {
+  const wrap = document.getElementById("phoneList");
+  if (!wrap) return;
+  const parts = String(phonesText || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const list = parts.length ? parts : [""];
+  wrap.innerHTML = "";
+  list.forEach((phone, idx) => {
+    const row = document.createElement("div");
+    row.className = "phone-row";
+    row.style.cssText = "display:flex; gap:6px; align-items:center;";
+    row.innerHTML = `
+      <input type="tel" class="phone-input" placeholder="09123456789" value="${phone.replace(/"/g, "&quot;")}" style="margin:0; flex:1;" />
+      ${idx > 0 ? `<button type="button" class="btn btn-danger remove-phone-btn" style="padding:6px 10px;">✕</button>` : ""}
+    `;
+    row.querySelector(".remove-phone-btn")?.addEventListener("click", () => row.remove());
+    wrap.appendChild(row);
+  });
+}
+
+document.getElementById("addPhoneBtn")?.addEventListener("click", () => {
+  const wrap = document.getElementById("phoneList");
+  if (!wrap) return;
+  const row = document.createElement("div");
+  row.className = "phone-row";
+  row.style.cssText = "display:flex; gap:6px; align-items:center;";
+  row.innerHTML = `
+    <input type="tel" class="phone-input" placeholder="09xxxxxxxxx" style="margin:0; flex:1;" />
+    <button type="button" class="btn btn-danger remove-phone-btn" style="padding:6px 10px;">✕</button>
+  `;
+  row.querySelector(".remove-phone-btn").addEventListener("click", () => row.remove());
+  wrap.appendChild(row);
+});
+
+function collectPhoneNumbers() {
+  const inputs = [...document.querySelectorAll("#phoneList .phone-input")];
+  const joined = inputs
+    .map((inp) => inp.value.trim())
+    .filter(Boolean)
+    .join(", ");
+  const hidden = document.getElementById("lPhone");
+  if (hidden) hidden.value = joined;
+  return joined;
+}
+
+// ==========================================
 // 1. LISTINGS CRUD
 // ==========================================
 let listingsCache = {};
@@ -62,7 +173,7 @@ onValue(ref(db, "listings"), (snap) => {
       <div class="row-left">
         <img src="${item.image_url || "/assets/logo.png"}" />
         <div>
-          <b>${item.name_mm || ""}</b> <small>(${item.category})</small><br>
+          <b>${item.name_mm || ""}</b> <small>(${allCategories[item.category] || item.category})</small><br>
           <small>${item.phone || ""} • ${item.address || ""}</small>
         </div>
       </div>
@@ -87,11 +198,12 @@ function startEditListing(id) {
   document.getElementById("editListingId").value = id;
   document.getElementById("listingFormTitle").textContent = "လိပ်စာ ပြင်ဆင်ရန်";
   document.getElementById("lModule").value = item.module || "directory";
-  document.getElementById("lCategory").value = item.category || "ambulance";
+  renderCategoryOptions(item.category || "ambulance");
   document.getElementById("lNameMm").value = item.name_mm || "";
   document.getElementById("lNameEn").value = item.name_en || "";
   document.getElementById("lKeywords").value = item.keywords || "";
-  document.getElementById("lPhone").value = item.phone || "";
+  setPhoneRows(item.phone || "");
+  if (document.getElementById("lPhone")) document.getElementById("lPhone").value = item.phone || "";
   document.getElementById("lMapUrl").value = item.map_url || "";
   document.getElementById("lAddress").value = item.address || "";
   document.getElementById("lMessenger").value = item.messenger || "";
@@ -109,6 +221,7 @@ function resetListingForm() {
   document.getElementById("editListingId").value = "";
   document.getElementById("listingFormTitle").textContent = "လိပ်စာ / သတင်း / နေရာ အသစ်ထည့်ရန်";
   document.getElementById("cancelEditBtn").style.display = "none";
+  setPhoneRows("");
 }
 document.getElementById("cancelEditBtn").onclick = resetListingForm;
 
@@ -122,13 +235,15 @@ document.getElementById("listingForm").onsubmit = async (e) => {
     let imgUrl = document.getElementById("lImageUrl").value.trim();
     if (file) imgUrl = await uploadToImgBB(file);
 
+    const phones = collectPhoneNumbers();
+
     const payload = {
       module: document.getElementById("lModule").value,
       category: document.getElementById("lCategory").value,
       name_mm: document.getElementById("lNameMm").value.trim(),
       name_en: document.getElementById("lNameEn").value.trim(),
       keywords: document.getElementById("lKeywords").value.trim(),
-      phone: document.getElementById("lPhone").value.trim(),
+      phone: phones,
       map_url: document.getElementById("lMapUrl").value.trim(),
       address: document.getElementById("lAddress").value.trim(),
       messenger: document.getElementById("lMessenger").value.trim(),
@@ -290,14 +405,82 @@ document.getElementById("voucherForm").onsubmit = async (e) => {
 };
 
 // ==========================================
-// 5. LIVE CHAT INBOX
+// 5. RATINGS VERIFICATION & MODERATION (ADMIN ONLY)
+// ==========================================
+onValue(ref(db, "ratings"), (snap) => {
+  const wrap = document.getElementById("adminRatingsList");
+  if (!wrap) return;
+  const data = snap.val();
+  if (!data) {
+    wrap.innerHTML = "<p>Rating ပေးထားသူ မရှိသေးပါ။</p>";
+    return;
+  }
+
+  const rows = [];
+  Object.entries(data).forEach(([placeId, reviews]) => {
+    if (!reviews || typeof reviews !== "object") return;
+    Object.entries(reviews).forEach(([reviewId, r]) => {
+      rows.push({ placeId, reviewId, ...r });
+    });
+  });
+
+  rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+  if (!rows.length) {
+    wrap.innerHTML = "<p>Rating ပေးထားသူ မရှိသေးပါ။</p>";
+    return;
+  }
+
+  wrap.innerHTML = rows
+    .map(
+      (r) => `
+      <div class="item-row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+        <div style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <b>${r.placeName || r.placeId}</b> — <span>${"⭐".repeat(Number(r.stars) || 0)} (${r.stars || 0}/5)</span>
+          </div>
+          <button class="btn btn-danger" data-delr-place="${r.placeId}" data-delr-id="${r.reviewId}">🗑️ ဖျက်မည်</button>
+        </div>
+        <div style="font-size:0.92rem;">💬 ${r.comment || ""}</div>
+        <div style="font-size:0.84rem; color:#475569;">
+          👤 <b>နာမည်:</b> ${r.name || "-"} &nbsp;|&nbsp;
+          📞 <b>ဖုန်း:</b> ${r.phone || "-"} &nbsp;|&nbsp;
+          📍 <b>လိပ်စာ:</b> ${r.address || "-"}
+        </div>
+        ${
+          r.proofUrl
+            ? `<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                 <a href="${r.proofUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600; font-size:0.86rem;">📎 သက်သေပုံ အကြီးကြည့်ရန်</a>
+                 <img src="${r.proofUrl}" alt="Proof" style="width:72px; height:72px; object-fit:cover; border-radius:8px; border:1px solid #CBD5E1;" />
+               </div>`
+            : `<small style="color:#b91c1c;">သက်သေပုံ မပါရှိပါ</small>`
+        }
+      </div>
+    `
+    )
+    .join("");
+
+  wrap.querySelectorAll("[data-delr-place]").forEach((btn) => {
+    btn.onclick = async () => {
+      if (!confirm("မမှန်ကန်သော Rating ကို အပြီးဖျက်ပစ်မှာ သေချာပါသလား?")) return;
+      const pid = btn.dataset.delrPlace;
+      const rid = btn.dataset.delrId;
+      await remove(ref(db, `ratings/${pid}/${rid}`));
+    };
+  });
+});
+
+// ==========================================
+// 6. LIVE CHAT INBOX
 // ==========================================
 let selectedGuest = null;
 let chatsCache = {};
 onValue(ref(db, "chats"), (snap) => {
   chatsCache = snap.val() || {};
   const list = document.getElementById("chatUsersList");
-  const ids = Object.keys(chatsCache).sort((a, b) => (chatsCache[b].lastUpdated || 0) - (chatsCache[a].lastUpdated || 0));
+  const ids = Object.keys(chatsCache)
+    .filter((k) => k !== "_topics")
+    .sort((a, b) => (chatsCache[b].lastUpdated || 0) - (chatsCache[a].lastUpdated || 0));
   list.innerHTML = ids.map((gid) => `
     <button class="chat-user-btn ${selectedGuest === gid ? "active" : ""}" data-gid="${gid}">👤 ${gid}</button>
   `).join("") || "<p>Chat မရှိသေးပါ။</p>";

@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue, get, set, push, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { firebaseConfig, PAYMENT_INFO } from "./firebase-config.js";
+import { firebaseConfig, PAYMENT_INFO, IMGBB_API_KEY } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -43,6 +43,7 @@ let currentCategory = "all";
 let searchQuery = "";
 let allListings = {};
 let allProducts = {};
+let allRatings = {};
 let settings = { banner: {}, paywall: { enabled: false, emergencyFreeAmbulanceUntil: 0 } };
 let pendingUnlockId = null;
 
@@ -71,6 +72,16 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+// HTML Escape helper for Public Reviews
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 // PWA Install Prompt
@@ -108,6 +119,21 @@ onValue(ref(db, "settings"), (snap) => {
   renderCards();
 });
 
+// Listen to Custom Categories from Admin
+onValue(ref(db, "categories"), (snap) => {
+  const customCats = snap.val() || {};
+  // Reset custom additions to avoid duplicates on live update
+  const baseDir = CATEGORIES.directory.filter((c) => !c.isCustom);
+  const extraItems = Object.entries(customCats).map(([id, label]) => ({
+    id,
+    label,
+    isCustom: true
+  }));
+  CATEGORIES.directory = [...baseDir, ...extraItems];
+  renderCategoryPills();
+  renderCards();
+});
+
 // Listen to Listings (Directory, Community, Guide)
 onValue(ref(db, "listings"), (snap) => {
   allListings = snap.val() || {};
@@ -119,6 +145,12 @@ onValue(ref(db, "listings"), (snap) => {
 onValue(ref(db, "products"), (snap) => {
   allProducts = snap.val() || {};
   if (currentModule === "shop") renderCards();
+});
+
+// Listen to Ratings (Public shows average + name/stars/comment only)
+onValue(ref(db, "ratings"), (snap) => {
+  allRatings = snap.val() || {};
+  renderCards();
 });
 
 function isEmergencyAmbulanceFree() {
@@ -187,6 +219,16 @@ function getCategoryLabel(mod, catId) {
   return found ? found.label : catId;
 }
 
+function getRatingSummary(itemId) {
+  const map = allRatings[itemId];
+  if (!map || typeof map !== "object") return { avg: "0.0", count: 0 };
+  const list = Object.values(map);
+  const count = list.length;
+  if (!count) return { avg: "0.0", count: 0 };
+  const total = list.reduce((sum, r) => sum + (Number(r.stars) || 0), 0);
+  return { avg: (total / count).toFixed(1), count };
+}
+
 function renderCards() {
   const grid = document.getElementById("cardsGrid");
   const source = currentModule === "shop" ? allProducts : allListings;
@@ -211,20 +253,36 @@ function renderCards() {
     const locked = isItemLocked(id, item);
     const imgUrl = item.image_url || "/assets/logo.png";
     const isFreeAmb = item.category === "ambulance" && isEmergencyAmbulanceFree();
+    const displayName = item.name_mm || item.name_en || "Unnamed";
+    const ratingInfo = getRatingSummary(id);
 
     return `
       <article class="card">
         <div class="card-img-wrap">
-          <img src="${imgUrl}" alt="${item.name_mm || ""}" loading="lazy" />
-          <span class="badge-cat">${getCategoryLabel(currentModule, item.category)}</span>
+          <img src="${imgUrl}" alt="${escapeHtml(displayName)}" loading="lazy" />
+          <span class="badge-cat">${escapeHtml(getCategoryLabel(currentModule, item.category))}</span>
           ${isFreeAmb ? `<span class="badge-free">အရေးပေါ် FREE</span>` : ""}
         </div>
         <div class="card-body">
-          <div class="card-title">${item.name_mm || item.name_en || "Unnamed"}</div>
-          ${item.name_en ? `<div class="card-sub">${item.name_en}</div>` : ""}
+          <div class="card-title">${escapeHtml(displayName)}</div>
+          ${item.name_en ? `<div class="card-sub">${escapeHtml(item.name_en)}</div>` : ""}
           ${item.price ? `<div class="card-price">${Number(item.price).toLocaleString()} ကျပ်</div>` : ""}
-          ${item.address ? `<div class="card-sub">📍 ${item.address}</div>` : ""}
-          ${item.description ? `<div class="card-desc">${item.description}</div>` : ""}
+          ${item.address ? `<div class="card-sub">📍 ${escapeHtml(item.address)}</div>` : ""}
+          ${item.description ? `<div class="card-desc">${escapeHtml(item.description)}</div>` : ""}
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 4px; flex-wrap:wrap;">
+            <span style="font-size:0.84rem; font-weight:700; color:#B45309;">
+              ⭐ ${ratingInfo.avg} (${ratingInfo.count} ခု)
+            </span>
+            <button
+              type="button"
+              data-rate-id="${id}"
+              data-rate-name="${encodeURIComponent(displayName)}"
+              style="padding:4px 10px; font-size:0.78rem; border-radius:8px; border:1px solid #0F3D6E; background:#EFF6FF; color:#0F3D6E; cursor:pointer; font-weight:600;"
+            >
+              ⭐ Rating ပေး / ကြည့်ရန်
+            </button>
+          </div>
 
           ${locked ? `
             <div class="card-actions">
@@ -234,7 +292,7 @@ function renderCards() {
             <div class="card-actions">
               ${item.phone ? `<a class="act-btn act-call" href="tel:${item.phone}">📞 ဖုန်းခေါ်</a>` : ""}
               ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank" rel="noopener">🗺️ Maps</a>` : ""}
-              <button class="act-btn act-share" data-share="${id}" data-title="${item.name_mm || ""}">🔗 Share</button>
+              <button class="act-btn act-share" data-share="${id}" data-title="${escapeHtml(displayName)}">🔗 Share</button>
             </div>
             ${(item.messenger || item.viber || item.telegram) ? `
               <div class="social-row">
@@ -249,13 +307,147 @@ function renderCards() {
     `;
   }).join("");
 
-  // Bind Share & Unlock buttons
+  // Bind Share, Unlock & Rating buttons
   grid.querySelectorAll("[data-share]").forEach((btn) => {
     btn.onclick = () => shareItem(btn.dataset.share, btn.dataset.title);
   });
   grid.querySelectorAll("[data-unlock]").forEach((btn) => {
     btn.onclick = () => openUnlockFlow(btn.dataset.unlock);
   });
+  grid.querySelectorAll("[data-rate-id]").forEach((btn) => {
+    btn.onclick = () => openRatingModal(btn.dataset.rateId, decodeURIComponent(btn.dataset.rateName));
+  });
+}
+
+// ==========================================
+// VERIFIED RATING MODAL (PUBLIC: NAME, STARS, COMMENT ONLY)
+// ==========================================
+function openRatingModal(placeId, placeName) {
+  const existing = document.getElementById("ratingModal");
+  if (existing) existing.remove();
+
+  const modal = document.createElement("div");
+  modal.id = "ratingModal";
+  modal.style.cssText =
+    "position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:999; display:flex; align-items:center; justify-content:center; padding:16px;";
+
+  modal.innerHTML = `
+    <div style="background:#fff; border-radius:16px; max-width:440px; width:100%; padding:20px; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:#0F3D6E; font-size:1.05rem;">⭐ ${escapeHtml(placeName)}</h3>
+        <button type="button" id="closeRatingModalBtn" style="background:none; border:none; font-size:1.25rem; cursor:pointer;">✕</button>
+      </div>
+
+      <div id="publicReviewsList" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:10px; margin-bottom:14px; max-height:175px; overflow-y:auto;"></div>
+
+      <h4 style="margin:0 0 6px; color:#0F3D6E; font-size:0.95rem;">Rating ပေးရန် (သက်သေပြည့်စုံရပါမည်)</h4>
+      <p style="font-size:0.78rem; color:#B91C1C; margin:0 0 10px;">
+        * မမှန်ကန်သော Rating များကို တားဆီးရန် နာမည်၊ ဖုန်းနံပါတ်၊ လိပ်စာ၊ မှတ်ချက်နှင့် သက်သေပုံ အားလုံး ဖြည့်သွင်းမှသာ တင်နိုင်ပါမည်။ (ဖုန်း၊ လိပ်စာနှင့် သက်သေပုံကို Public တွင် မပြသပါ။)
+      </p>
+
+      <form id="verifiedRatingForm" style="display:flex; flex-direction:column; gap:8px;">
+        <select id="rStars" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;">
+          <option value="">ကြယ်ပွင့် (Rating) ရွေးပါ *</option>
+          <option value="5">⭐⭐⭐⭐⭐ (5 - အလွန်ကောင်း)</option>
+          <option value="4">⭐⭐⭐⭐ (4 - ကောင်း)</option>
+          <option value="3">⭐⭐⭐ (3 - သင့်တင့်)</option>
+          <option value="2">⭐⭐ (2 - ညံ့)</option>
+          <option value="1">⭐ (1 - အလွန်ညံ့)</option>
+        </select>
+        <input id="rName" type="text" placeholder="သင့်နာမည်အပြည့်အစုံ *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
+        <input id="rPhone" type="tel" placeholder="သင့်ဖုန်းနံပါတ် *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
+        <input id="rAddress" type="text" placeholder="သင့်နေရပ်လိပ်စာ *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
+        <textarea id="rComment" rows="2" placeholder="ဝန်ဆောင်မှုအပေါ် မှတ်ချက် *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;"></textarea>
+        <label style="font-size:0.82rem; font-weight:600; color:#0F3D6E;">သက်သေပုံ (ဘောက်ချာ / ဝန်ဆောင်မှုဓာတ်ပုံ) *</label>
+        <input id="rProofFile" type="file" accept="image/*" required style="padding:7px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
+        <button type="submit" id="rSubmitBtn" style="margin-top:4px; padding:10px; background:#0F3D6E; color:#fff; border:none; border-radius:10px; font-weight:700; cursor:pointer;">
+          Rating တင်မည်
+        </button>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  document.getElementById("closeRatingModalBtn").onclick = () => modal.remove();
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.remove();
+  });
+
+  // Render public reviews (Name, Stars, Comment ONLY)
+  const reviewsBox = document.getElementById("publicReviewsList");
+  const placeReviews = allRatings[placeId] ? Object.values(allRatings[placeId]) : [];
+  if (!placeReviews.length) {
+    reviewsBox.innerHTML = `<p style="font-size:0.82rem; color:#64748B; margin:0;">Rating ပေးထားသူ မရှိသေးပါ။</p>`;
+  } else {
+    reviewsBox.innerHTML = placeReviews
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      .map(
+        (r) => `
+        <div style="border-bottom:1px solid #E2E8F0; padding:6px 0;">
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+            <b>${escapeHtml(r.name || "အသုံးပြုသူ")}</b>
+            <span>${"⭐".repeat(Number(r.stars) || 0)}</span>
+          </div>
+          <p style="margin:3px 0 0; font-size:0.84rem; color:#334155;">${escapeHtml(r.comment || "")}</p>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  // Submit verified rating
+  document.getElementById("verifiedRatingForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const stars = Number(document.getElementById("rStars").value);
+    const name = document.getElementById("rName").value.trim();
+    const phone = document.getElementById("rPhone").value.trim();
+    const address = document.getElementById("rAddress").value.trim();
+    const comment = document.getElementById("rComment").value.trim();
+    const proofFile = document.getElementById("rProofFile").files[0];
+
+    if (!stars || !name || !phone || !address || !comment || !proofFile) {
+      showToast("နာမည်၊ ဖုန်း၊ လိပ်စာ၊ မှတ်ချက်နှင့် သက်သေပုံ အပြည့်အစုံ ဖြည့်ပါ။");
+      return;
+    }
+
+    if (!IMGBB_API_KEY || IMGBB_API_KEY === "YOUR_IMGBB_API_KEY") {
+      showToast("သက်သေပုံတင်ရန် IMGBB_API_KEY လိုအပ်ပါသည်။");
+      return;
+    }
+
+    const btn = document.getElementById("rSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "သက်သေပုံ တင်နေသည်...";
+
+    try {
+      const fd = new FormData();
+      fd.append("image", proofFile);
+      const imgRes = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+        method: "POST",
+        body: fd
+      });
+      const imgData = await imgRes.json();
+      if (!imgData.success) throw new Error("Proof image upload failed");
+
+      await push(ref(db, `ratings/${placeId}`), {
+        placeName,
+        stars,
+        name,
+        phone,
+        address,
+        comment,
+        proofUrl: imgData.data.url,
+        ts: Date.now()
+      });
+
+      showToast("Rating ပေးပို့ပြီးပါပြီ!");
+      modal.remove();
+    } catch (_) {
+      showToast("Rating တင်ရာတွင် အမှားဖြစ်နေပါသည်။");
+      btn.disabled = false;
+      btn.textContent = "Rating တင်မည်";
+    }
+  };
 }
 
 // Share / Copy Link (uses Cloudflare Function /place/{id} for OG Image + Title!)
@@ -286,10 +478,10 @@ function checkDeepLink() {
   const body = document.getElementById("detailModalBody");
   body.innerHTML = `
     <img src="${item.image_url || "/assets/logo.png"}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />
-    <h2 style="color:var(--primary); margin-bottom:6px;">${item.name_mm || ""}</h2>
-    ${item.name_en ? `<p style="color:var(--muted); font-size:0.86rem; margin-bottom:6px;">${item.name_en}</p>` : ""}
-    ${item.address ? `<p style="font-size:0.9rem; margin-bottom:8px;">📍 ${item.address}</p>` : ""}
-    ${item.description ? `<p style="font-size:0.9rem; margin-bottom:14px;">${item.description}</p>` : ""}
+    <h2 style="color:var(--primary); margin-bottom:6px;">${escapeHtml(item.name_mm || "")}</h2>
+    ${item.name_en ? `<p style="color:var(--muted); font-size:0.86rem; margin-bottom:6px;">${escapeHtml(item.name_en)}</p>` : ""}
+    ${item.address ? `<p style="font-size:0.9rem; margin-bottom:8px;">📍 ${escapeHtml(item.address)}</p>` : ""}
+    ${item.description ? `<p style="font-size:0.9rem; margin-bottom:14px;">${escapeHtml(item.description)}</p>` : ""}
     ${locked ? `<button class="act-btn act-lock" id="modalUnlockBtn">🔒 Access Code ဖြင့် ကြည့်ရန်</button>` : `
       <div class="card-actions">
         ${item.phone ? `<a class="act-btn act-call" href="tel:${item.phone}">📞 ${item.phone}</a>` : ""}
@@ -311,7 +503,6 @@ document.getElementById("closeDetailModal").onclick = () => {
 // Voucher / Paywall Flow
 async function openUnlockFlow(itemId) {
   pendingUnlockId = itemId;
-  // Check if user already has a valid voucher with remaining credits
   const savedCode = localStorage.getItem("htd_voucher_code");
   if (savedCode) {
     const ok = await consumeVoucherCredit(savedCode, itemId, true);
@@ -434,6 +625,7 @@ document.getElementById("chatForm").onsubmit = async (e) => {
 
 // Init
 renderCategoryPills();
+
 // Logo သို့မဟုတ် Hinthada နာမည်ကို ၃ ချက်နှိပ်လျှင် Admin Dashboard ဝင်ရန်
 (() => {
   const headerLogo = document.querySelector(

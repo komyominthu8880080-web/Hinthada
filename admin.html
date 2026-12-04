@@ -37,6 +37,7 @@
       <button class="tab-btn" data-tab="tab-products">🛒 ဈေးဝယ် ပစ္စည်းများ</button>
       <button class="tab-btn" data-tab="tab-controls">🚨 Banner & Paywall / အရေးပေါ်</button>
       <button class="tab-btn" data-tab="tab-vouchers">🎟️ Access Codes</button>
+      <button class="tab-btn" data-tab="tab-ratings">⭐ Ratings စစ်ဆေးရန်</button>
       <button class="tab-btn" data-tab="tab-chat">💬 Live Chat</button>
     </div>
 
@@ -57,21 +58,25 @@
             </div>
             <div>
               <label>ကဏ္ဍခွဲ (Category)</label>
-              <select id="lCategory">
-                <option value="ambulance">🚑 Ambulance</option>
-                <option value="hospital">🏥 ဆေးရုံ/ဆေးခန်း</option>
-                <option value="bus">🚌 ကားဂိတ်</option>
-                <option value="restaurant">🍜 စားသောက်ဆိုင်</option>
-                <option value="hotel">🏨 ဟိုတယ်</option>
-                <option value="shop_dir">🏪 ဆိုင်များ</option>
-                <option value="news">📢 မြို့တွင်းသတင်း</option>
-                <option value="jobs">💼 အလုပ်အကိုင်</option>
-                <option value="realestate">🏠 အိမ်ခြံမြေ</option>
-                <option value="events">🎉 ပွဲလမ်းသဘင်</option>
-                <option value="pagoda">🛕 ဘုရားစေတီ</option>
-                <option value="attraction">🌳 လည်ပတ်စရာ</option>
-                <option value="history">📖 သမိုင်းကြောင်း</option>
-              </select>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="lCategory" style="flex:1; margin:0;">
+                  <option value="ambulance">🚑 Ambulance</option>
+                  <option value="hospital">🏥 ဆေးရုံ/ဆေးခန်း</option>
+                  <option value="bus">🚌 ကားဂိတ်</option>
+                  <option value="restaurant">🍜 စားသောက်ဆိုင်</option>
+                  <option value="hotel">🏨 ဟိုတယ်</option>
+                  <option value="shop_dir">🏪 ဆိုင်များ</option>
+                  <option value="news">📢 မြို့တွင်းသတင်း</option>
+                  <option value="jobs">💼 အလုပ်အကိုင်</option>
+                  <option value="realestate">🏠 အိမ်ခြံမြေ</option>
+                  <option value="events">🎉 ပွဲလမ်းသဘင်</option>
+                  <option value="pagoda">🛕 ဘုရားစေတီ</option>
+                  <option value="attraction">🌳 လည်ပတ်စရာ</option>
+                  <option value="history">📖 သမိုင်းကြောင်း</option>
+                </select>
+                <button type="button" id="addCatBtn" class="btn btn-primary" style="padding:8px 12px;" title="Category အသစ်ထပ်တိုးရန်">➕</button>
+                <button type="button" id="editCatBtn" class="btn" style="padding:8px 12px; background:#E2E8F0;" title="Category နာမည်ပြင်ရန်">✏️</button>
+              </div>
             </div>
             <div>
               <label>နာမည် (မြန်မာလို) *</label>
@@ -86,8 +91,17 @@
               <input type="text" id="lKeywords" placeholder="လူနာတင်ယာဉ် ambulance emergency အရေးပေါ်" />
             </div>
             <div>
-              <label>ဖုန်းနံပါတ်</label>
-              <input type="text" id="lPhone" placeholder="09123456789" />
+              <label>ဖုန်းနံပါတ်များ</label>
+              <div id="phoneList" style="display:flex; flex-direction:column; gap:6px;">
+                <div class="phone-row" style="display:flex; gap:6px; align-items:center;">
+                  <input type="tel" class="phone-input" placeholder="09123456789" style="margin:0; flex:1;" />
+                </div>
+              </div>
+              <button type="button" id="addPhoneBtn" class="btn" style="margin-top:6px; padding:5px 10px; font-size:0.82rem; background:#EFF6FF; color:#0F3D6E; border:1px dashed #0F3D6E;">
+                ➕ ဖုန်းနံပါတ် ထပ်တိုးရန်
+              </button>
+              <!-- အဟောင်း js/admin.js နှင့် တွဲသုံးနိုင်ရန် Hidden Input -->
+              <input type="hidden" id="lPhone" />
             </div>
             <div>
               <label>Google Maps URL</label>
@@ -244,7 +258,18 @@
       </div>
     </section>
 
-    <!-- TAB 5: Live Chat Inbox -->
+    <!-- TAB 5: Ratings Verification -->
+    <section id="tab-ratings" class="panel">
+      <div class="card">
+        <h2>⭐ Rating ပေးသူများ၏ အချက်အလက်နှင့် သက်သေများ စစ်ဆေးရန်</h2>
+        <p style="font-size:0.85rem; color:#475569; margin-bottom:12px;">
+          Rating ပေးသူ၏ ဖုန်းနံပါတ်၊ လိပ်စာနှင့် သက်သေပုံကို Admin ဘက်တွင်သာ စစ်ဆေးနိုင်ပါသည်။ မမှန်ကန်ပါက ဖျက်ပစ်နိုင်ပါသည်။
+        </p>
+        <div id="adminRatingsList">ဖတ်နေသည်...</div>
+      </div>
+    </section>
+
+    <!-- TAB 6: Live Chat Inbox -->
     <section id="tab-chat" class="panel">
       <div class="card">
         <h2>💬 Website Live Chat Inbox (Telegram Group မှလည်း ပြန်ဖြေနိုင်သည်)</h2>
