@@ -1,0 +1,24 @@
+{
+  "name": "Hinthada - ဟင်္သာတမြို့ Portal",
+  "short_name": "Hinthada",
+  "description": "ဟင်္သာတမြို့တွင်း လမ်းညွှန်၊ ဈေးဝယ်၊ သတင်း၊ အလုပ်အကိုင်နှင့် ခရီးသွားလမ်းညွှန်",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F3D6E",
+  "theme_color": "#0F3D6E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
