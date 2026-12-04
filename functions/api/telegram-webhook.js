@@ -1,11 +1,16 @@
 // Cloudflare Pages Function: POST /api/telegram-webhook
-// Admin က သက်ဆိုင်ရာ User Topic ထဲမှာ စာရိုက်ပို့ရုံနဲ့ (Reply နှိပ်စရာမလိုဘဲ) Website ဆီ တန်းရောက်မည်
 export async function onRequestPost(context) {
   const { request, env } = context;
   const update = await request.json();
 
   const msg = update.message;
-  if (!msg || !msg.text || msg.from?.is_bot || !env.FIREBASE_DB_URL) {
+  if (!msg || !msg.text || !env.FIREBASE_DB_URL) {
+    return new Response("OK", { status: 200 });
+  }
+
+  // Bot ကိုယ်တိုင်ပို့တဲ့စာကိုပဲ ကျော်မည် (Anonymous Admin ဖြစ်နေရင် လက်ခံမည်)
+  const isOwnBot = msg.from?.is_bot && msg.from?.username !== "GroupAnonymousBot";
+  if (isOwnBot) {
     return new Response("OK", { status: 200 });
   }
 
@@ -14,7 +19,7 @@ export async function onRequestPost(context) {
 
   let guestId = null;
 
-  // ၁။ Topic (Thread) ထဲကနေ စာရိုက်ပို့တာဆိုရင် Topic ID ကနေ Guest ID ကို ရှာမည်
+  // ၁။ Topic ID ကနေ Firebase မှာ Guest ID ရှာမည်
   if (msg.message_thread_id) {
     try {
       const res = await fetch(`${dbUrl}/chats/_topics/${msg.message_thread_id}.json${authParam}`);
@@ -25,9 +30,15 @@ export async function onRequestPost(context) {
     } catch (_) {}
   }
 
-  // ၂။ General ထဲမှာ Bot စာကို Reply ပြန်တာဆိုရင်လည်း အလုပ်လုပ်အောင် ထားမည်
+  // ၂။ Firebase မှာ မတွေ့ရင် Telegram Topic နာမည် (👤 guest_...) ထဲကနေ တိုက်ရိုက်ဖတ်မည်
+  if (!guestId && msg.reply_to_message?.forum_topic_created?.name) {
+    const match = msg.reply_to_message.forum_topic_created.name.match(/(guest_[a-zA-Z0-9]+)/);
+    if (match) guestId = match[1];
+  }
+
+  // ၃။ General ထဲမှာ Bot စာကို Reply ပြန်တာဆိုရင်လည်း ဖတ်မည်
   if (!guestId && msg.reply_to_message?.text) {
-    const match = msg.reply_to_message.text.match(/ID:\s*#(guest_[a-zA-Z0-9]+)/);
+    const match = msg.reply_to_message.text.match(/(guest_[a-zA-Z0-9]+)/);
     if (match) guestId = match[1];
   }
 
