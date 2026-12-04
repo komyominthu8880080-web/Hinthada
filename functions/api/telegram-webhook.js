@@ -13,9 +13,7 @@ export async function onRequestPost(context) {
     return new Response("OK", { status: 200 });
   }
 
-  const dbUrl = (
-    env.FIREBASE_DB_URL || "https://hinthada-a45e1-default-rtdb.asia-southeast1.firebasedatabase.app"
-  ).replace(/\/$/, "");
+  const dbUrl = "https://hinthada-a45e1-default-rtdb.asia-southeast1.firebasedatabase.app";
   const authParam = env.FIREBASE_DB_SECRET ? `?auth=${env.FIREBASE_DB_SECRET}` : "";
 
   let guestId = null;
