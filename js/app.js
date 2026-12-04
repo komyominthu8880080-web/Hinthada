@@ -434,22 +434,26 @@ document.getElementById("chatForm").onsubmit = async (e) => {
 
 // Init
 renderCategoryPills();
-// Logo ၃ ချက်နှိပ်လျှင် Admin Dashboard ဝင်ရန် & Body နောက်ခံ Logo ချိတ်ရန်
-document.addEventListener("DOMContentLoaded", () => {
+// Logo သို့မဟုတ် Hinthada နာမည်ကို ၃ ချက်နှိပ်လျှင် Admin Dashboard ဝင်ရန်
+(() => {
   const headerLogo = document.querySelector(
     "header img, .header img, .topbar img, .brand img, img[src*='logo'], img[src*='icon']"
   );
   if (!headerLogo) return;
 
-  // Body နောက်ခံ Watermark အတွက် Logo ပုံကို အလိုအလျောက် ချိတ်ပေးမည်
+  // Body နောက်ခံ Watermark ချိတ်ရန်
   document.documentElement.style.setProperty("--bg-logo", `url("${headerLogo.src}")`);
 
-  // ၁ စက္ကန့်အတွင်း Logo ကို ၃ ချက်နှိပ်လျှင် Admin Dashboard သို့ ပို့မည်
-  headerLogo.style.cursor = "pointer";
+  // Logo ပုံနှင့် ဘေးက Hinthada စာသားတစ်ခုလုံးကို နှိပ်လို့ရအောင် ချိတ်မည်
+  const tapArea = headerLogo.parentElement || headerLogo;
+  tapArea.style.cursor = "pointer";
+  tapArea.style.userSelect = "none";
+
   let logoTapCount = 0;
   let logoTapTimer = null;
 
-  headerLogo.addEventListener("click", () => {
+  tapArea.addEventListener("click", (e) => {
+    e.preventDefault();
     logoTapCount++;
     clearTimeout(logoTapTimer);
 
@@ -459,7 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       logoTapTimer = setTimeout(() => {
         logoTapCount = 0;
-      }, 1000);
+      }, 1500);
     }
   });
-});
+})();
