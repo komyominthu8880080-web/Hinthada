@@ -507,3 +507,24 @@ body {
   display: none;
 }
 .toast.show { display: block; }
+/* Body နောက်ခံ Logo Watermark */
+html {
+  background-color: #f4f6f9;
+}
+
+body {
+  background: transparent !important;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: var(--bg-logo);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: min(320px, 65vw);
+  opacity: 0.1; /* ပိုထင်ချင်ရင် 0.15၊ ပိုမှိန်ချင်ရင် 0.06 ပြောင်းနိုင်သည် */
+  pointer-events: none;
+  z-index: -1;
+}
