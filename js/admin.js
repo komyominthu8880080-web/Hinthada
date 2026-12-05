@@ -364,13 +364,14 @@ document.getElementById("editCatBtn")?.addEventListener("click", async () => {
 // ==========================================
 const DEFAULT_SUBCATEGORIES = {
   cafe_drink: ["☕ Coffee", "🧋 Drink", "🍿 Snack"],
-  shop_dir: ["💄 အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"]
+  shop_dir: ["💄 အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"],
+  hosp_tags: ["🚨 ၂၄ နာရီ အရေးပေါ်", "🧪 ဓာတ်ခွဲခန်း / X-Ray"]
 };
 
 let subCategoriesMap = {
   cafe_drink: [...DEFAULT_SUBCATEGORIES.cafe_drink],
   shop_dir: [...DEFAULT_SUBCATEGORIES.shop_dir],
-  hosp_tags: [...DEFAULT_SUBCATEGORIES.hosp_tags]
+  hosp_tags: [...(DEFAULT_SUBCATEGORIES.hosp_tags || ["🚨 ၂၄ နာရီ အရေးပေါ်", "🧪 ဓာတ်ခွဲခန်း / X-Ray"])]
 };
 
 function renderSubCategoriesManager() {
@@ -422,7 +423,7 @@ onValue(ref(db, "settings/subcategories"), (snap) => {
   subCategoriesMap = {
     cafe_drink: Array.isArray(val.cafe_drink) && val.cafe_drink.length ? val.cafe_drink : [...DEFAULT_SUBCATEGORIES.cafe_drink],
     shop_dir: Array.isArray(val.shop_dir) && val.shop_dir.length ? val.shop_dir : [...DEFAULT_SUBCATEGORIES.shop_dir],
-    hosp_tags: Array.isArray(val.hosp_tags) && val.hosp_tags.length ? val.hosp_tags : [...DEFAULT_SUBCATEGORIES.hosp_tags]
+    hosp_tags: Array.isArray(val.hosp_tags) && val.hosp_tags.length ? val.hosp_tags : [...(DEFAULT_SUBCATEGORIES.hosp_tags || ["🚨 ၂၄ နာရီ အရေးပေါ်", "🧪 ဓာတ်ခွဲခန်း / X-Ray"])]
   };
   renderSubCategoriesManager();
 });
