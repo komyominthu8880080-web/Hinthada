@@ -1439,7 +1439,7 @@ function openPhoneChooserModal(placeName, rawPhone) {
     <div style="background:var(--card-solid); color:var(--text); border-radius:16px; max-width:360px; width:100%; padding:18px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0; color:var(--primary); font-size:1rem;">📞 ဖုန်းနံပါတ် ရွေးချယ်ခေါ်ဆိုရန်</h3>
-        <button type="button" id="closePhoneModalBtn" style="background:none; border:none; color:var(--text); font-size:1.2rem; cursor:pointer;">✕</button>
+        <button type="button" id="closePhoneModalBtn" class="vivid-close-btn" style="position:static; float:none;">✕</button>
       </div>
       <p style="margin:0 0 12px; font-size:0.84rem; color:var(--muted);">${escapeHtml(placeName || "")}</p>
       <div style="display:flex; flex-direction:column; gap:8px;">${buttonsHtml}</div>
@@ -1469,7 +1469,7 @@ function openRatingModal(placeId, placeName) {
     <div style="background:var(--card-solid); color:var(--text); border-radius:16px; max-width:440px; width:100%; padding:20px; max-height:90vh; overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0; color:var(--primary); font-size:1.05rem;">⭐ ${escapeHtml(placeName)}</h3>
-        <button type="button" id="closeRatingModalBtn" style="background:none; border:none; color:var(--text); font-size:1.25rem; cursor:pointer;">✕</button>
+        <button type="button" id="closeRatingModalBtn" class="vivid-close-btn" style="position:static; float:none;">✕</button>
       </div>
 
       <div id="publicReviewsList" class="info-box" style="margin-bottom:14px; max-height:175px; overflow-y:auto;"></div>
@@ -1764,7 +1764,7 @@ function openInstallGuideModal() {
     <div style="background:var(--card-solid); color:var(--text); border:1px solid var(--border); border-radius:18px; max-width:390px; width:100%; padding:20px; box-shadow:0 14px 34px rgba(0,0,0,0.28);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0; color:var(--primary); font-size:1.05rem;">📲 ဖုန်းထဲ App အဖြစ် ထည့်သွင်းနည်း</h3>
-        <button type="button" id="closeInstallGuideBtn" style="background:none; border:none; color:var(--text); font-size:1.2rem; cursor:pointer;">✕</button>
+        <button type="button" id="closeInstallGuideBtn" class="vivid-close-btn" style="position:static; float:none;">✕</button>
       </div>
       <div class="info-box" style="margin-bottom:8px;">
         <b>🤖 Android ဖုန်း (Chrome Browser):</b><br>

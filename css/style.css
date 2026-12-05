@@ -625,18 +625,30 @@ body::before {
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.3);
 }
 
-.modal-close-x {
+.modal-close-x, .vivid-close-btn {
   position: sticky;
   top: 0;
   float: right;
-  background: var(--soft-bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 4px 10px;
-  font-size: 1rem;
+  background: #FEE2E2 !important;
+  color: #DC2626 !important;
+  border: 1px solid #FCA5A5 !important;
+  border-radius: 999px !important;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
   cursor: pointer;
-  z-index: 2;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.16);
+}
+.modal-close-x:active, .vivid-close-btn:active {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  transform: scale(0.92);
 }
 
 .form-input {
@@ -973,4 +985,16 @@ body::before {
   .app-install-title { font-size: 0.75rem; }
   .app-install-sub { font-size: 0.64rem; }
   .app-install-cta { padding: 6px 10px; font-size: 0.74rem; }
+}
+
+/* Disable full-card blue tap highlight; highlight buttons only */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+.card:active {
+  transform: none !important;
+}
+.act-btn:active, .rate-mini-btn:active, .sub-chip:active, .cat-grid-item:active, .icon-pill-btn:active, .primary-full-btn:active {
+  transform: scale(0.95);
+  filter: brightness(0.9);
 }
