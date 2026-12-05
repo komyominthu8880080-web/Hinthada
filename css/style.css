@@ -882,3 +882,5 @@ body::before {
   display: none;
 }
 .toast.show { display: block; }
+.brand-text { min-width: 0; overflow: hidden; }
+.brand-title, .brand-sub { overflow: hidden; text-overflow: ellipsis; }

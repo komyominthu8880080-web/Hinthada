@@ -479,6 +479,7 @@ function getCategoryCount(catId) {
 
   const items = Object.values(allListings).filter((i) => i && !i.is_hidden && matchesCity(i));
   if (catId === "all") {
+    if (currentModule === "directory") return items.length;
     return items.filter((i) => (i.module || "directory") === currentModule).length;
   }
   return items.filter((i) => i.category === catId).length;
@@ -506,7 +507,14 @@ function renderCategoryGrid() {
       return c.module === currentModule;
     });
     const otherCats = orderedCategories.filter((c) => !modCats.some((m) => m.id === c.id));
-    fullList = [{ id: "all", label: "✨ အားလုံး" }, ...modCats, ...otherCats];
+    const merged = [{ id: "all", label: "✨ အားလုံး" }, ...modCats, ...otherCats];
+    const seenNames = new Set();
+    fullList = merged.filter((c) => {
+      const cleanName = splitIconAndText(c.label).text;
+      if (seenNames.has(cleanName)) return false;
+      seenNames.add(cleanName);
+      return true;
+    });
   }
 
   if (heading) {
@@ -693,7 +701,7 @@ function renderCards() {
 
         if (currentCategory !== "all") {
           if (item.category !== currentCategory) return false;
-        } else if ((item.module || "directory") !== currentModule) {
+        } else if (currentModule !== "directory" && (item.module || "directory") !== currentModule) {
           return false;
         }
 
