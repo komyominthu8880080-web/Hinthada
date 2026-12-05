@@ -913,8 +913,12 @@ function buildCategoryExtraHTML(catId, ex = {}) {
 
   if (catId === "hospital") {
     const tags = [];
-    if (ex.emergency_24h) tags.push("🚨 ၂၄ နာရီ အရေးပေါ် လက်ခံသည်");
-    if (ex.has_lab) tags.push("🧪 ဓာတ်ခွဲခန်း / X-Ray / Ultrasound ရှိသည်");
+    if (Array.isArray(ex.hosp_tags)) {
+      ex.hosp_tags.forEach((t) => tags.push(escapeHtml(t)));
+    } else {
+      if (ex.emergency_24h) tags.push("🚨 ၂၄ နာရီ အရေးပေါ် လက်ခံသည်");
+      if (ex.has_lab) tags.push("🧪 ဓာတ်ခွဲခန်း / X-Ray / Ultrasound ရှိသည်");
+    }
     if (Array.isArray(ex.extra_notes) && ex.extra_notes.length) {
       ex.extra_notes.forEach((n) => tags.push(`✨ ${escapeHtml(n)}`));
     }
