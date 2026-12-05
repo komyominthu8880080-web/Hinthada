@@ -665,7 +665,7 @@ function renderModernSubCategoryPills({ containerEl, targetKey, checkboxClass, a
   }
 }
 
-function renderDynamicCategoryForm(catId, existingExtra = {}) {
+async function renderDynamicCategoryForm(catId, existingExtra = {}) {
   const box = document.getElementById("dynamicCategoryFields");
   if (!box) return;
 
