@@ -373,6 +373,8 @@ input:focus, select:focus, textarea:focus {
 
 .chk-pill input {
   width: auto !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
   margin: 0 !important;
 }
 

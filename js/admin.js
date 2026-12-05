@@ -703,8 +703,15 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
         <div class="dyn-row" style="margin-bottom:8px;">
           ${mergedOpts
             .map(
-              (opt) =>
-                `<label class="chk-pill"><input type="checkbox" class="cafe-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} /> ${esc(opt)}</label>`
+              (opt) => `
+              <span class="chk-pill" style="padding:4px 8px;">
+                <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+                  <input type="checkbox" class="cafe-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} />
+                  <span>${esc(opt)}</span>
+                </label>
+                <button type="button" class="inline-edit-cafe-sub" data-val="${esc(opt)}" style="background:none; border:none; cursor:pointer; font-size:0.75rem; padding:0 2px;" title="ပြင်ရန်">✏️</button>
+                <button type="button" class="inline-del-cafe-sub" data-val="${esc(opt)}" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:700; font-size:0.75rem; padding:0 2px;" title="ဖျက်ရန်">✕</button>
+              </span>`
             )
             .join("")}
           <button type="button" class="btn-mini" id="quickAddCafeSubBtn">➕ အမျိုးအစားသစ်</button>
@@ -877,8 +884,15 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
         <div class="dyn-row" style="margin-bottom:8px;">
           ${mergedOpts
             .map(
-              (opt) =>
-                `<label class="chk-pill"><input type="checkbox" class="shop-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} /> ${esc(opt)}</label>`
+              (opt) => `
+              <span class="chk-pill" style="padding:4px 8px;">
+                <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+                  <input type="checkbox" class="shop-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} />
+                  <span>${esc(opt)}</span>
+                </label>
+                <button type="button" class="inline-edit-shop-sub" data-val="${esc(opt)}" style="background:none; border:none; cursor:pointer; font-size:0.75rem; padding:0 2px;" title="ပြင်ရန်">✏️</button>
+                <button type="button" class="inline-del-shop-sub" data-val="${esc(opt)}" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:700; font-size:0.75rem; padding:0 2px;" title="ဖျက်ရန်">✕</button>
+              </span>`
             )
             .join("")}
           <button type="button" class="btn-mini" id="quickAddShopSubBtn">➕ ဆိုင်အမျိုးအစားသစ်</button>
