@@ -364,7 +364,7 @@ document.getElementById("editCatBtn")?.addEventListener("click", async () => {
 // ==========================================
 const DEFAULT_SUBCATEGORIES = {
   cafe_drink: ["☕ Coffee", "🧋 Drink", "🍿 Snack"],
-  shop_dir: ["�� အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"],
+  shop_dir: ["💄 အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"],
   hosp_tags: ["🚨 ၂၄ နာရီ အရေးပေါ်", "🧪 ဓာတ်ခွဲခန်း / X-Ray", "🩺 ပြင်ပလူနာ (OPD)", "🛏️ အတွင်းလူနာ (IPD)", "💊 ၂၄ နာရီ ဆေးဆိုင်"]
 };
 
@@ -667,6 +667,10 @@ function renderModernSubCategoryPills({ containerEl, targetKey, checkboxClass, a
 }
 
 async function renderDynamicCategoryForm(catId, existingExtra = {}) {
+  const rawCat = String(catId || "").trim().toLowerCase();
+  if (rawCat.includes("hospital") || rawCat.includes("clinic") || rawCat.includes("ဆေးရုံ") || rawCat.includes("ဆေးခန်း")) {
+    catId = "hospital";
+  }
   const box = document.getElementById("dynamicCategoryFields");
   if (!box) return;
 
@@ -689,19 +693,23 @@ async function renderDynamicCategoryForm(catId, existingExtra = {}) {
     return;
   }
 
+
   if (catId === "hospital") {
     const hosp_tags = [...document.querySelectorAll(".hosp-tag-chk:checked")].map((c) => c.value);
     const extra_notes = [...document.querySelectorAll("#hospExtraContainer .hosp-extra-item")].map((i) => i.value.trim()).filter(Boolean);
     const doctors = [...document.querySelectorAll("#doctorsContainer .dyn-group")]
       .map((g) => ({
         name: g.querySelector(".doc-name")?.value.trim() || "",
+        days: g.querySelector(".doc-days")?.value.trim() || "",
         morning: g.querySelector(".doc-morning")?.value.trim() || "",
         evening: g.querySelector(".doc-evening")?.value.trim() || "",
         off_days: g.querySelector(".doc-off")?.value.trim() || ""
       }))
-      .filter((d) => d.name || d.morning || d.evening);
+      .filter((d) => d.name || d.days || d.morning || d.evening);
     return {
       hosp_tags,
+      hours: document.getElementById("ext_hosp_hours")?.value.trim() || "",
+      booking_note: document.getElementById("ext_hosp_booking")?.value.trim() || "",
       emergency_24h: hosp_tags.some((t) => t.includes("၂၄") || t.includes("24") || t.includes("အရေးပေါ်")),
       has_lab: hosp_tags.some((t) => t.includes("ဓာတ်ခွဲ") || t.includes("X-Ray")),
       extra_notes,
@@ -773,30 +781,6 @@ async function renderDynamicCategoryForm(catId, existingExtra = {}) {
     (existingExtra.doctors?.length ? existingExtra.doctors : [{}]).forEach(addDoc);
     document.getElementById("addDoctorBtn").onclick = () => addDoc({});
     return;
-  }
-
-
-  if (catId === "hospital") {
-    const hosp_tags = [...document.querySelectorAll(".hosp-tag-chk:checked")].map((c) => c.value);
-    const extra_notes = [...document.querySelectorAll("#hospExtraContainer .hosp-extra-item")].map((i) => i.value.trim()).filter(Boolean);
-    const doctors = [...document.querySelectorAll("#doctorsContainer .dyn-group")]
-      .map((g) => ({
-        name: g.querySelector(".doc-name")?.value.trim() || "",
-        days: g.querySelector(".doc-days")?.value.trim() || "",
-        morning: g.querySelector(".doc-morning")?.value.trim() || "",
-        evening: g.querySelector(".doc-evening")?.value.trim() || "",
-        off_days: g.querySelector(".doc-off")?.value.trim() || ""
-      }))
-      .filter((d) => d.name || d.days || d.morning || d.evening);
-    return {
-      hosp_tags,
-      hours: document.getElementById("ext_hosp_hours")?.value.trim() || "",
-      booking_note: document.getElementById("ext_hosp_booking")?.value.trim() || "",
-      emergency_24h: hosp_tags.some((t) => t.includes("၂၄") || t.includes("24") || t.includes("အရေးပေါ်")),
-      has_lab: hosp_tags.some((t) => t.includes("ဓာတ်ခွဲ") || t.includes("X-Ray")),
-      extra_notes,
-      doctors
-    };
   }
 
   if (catId === "bus") {
