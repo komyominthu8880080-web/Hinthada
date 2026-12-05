@@ -364,8 +364,8 @@ document.getElementById("editCatBtn")?.addEventListener("click", async () => {
 // ==========================================
 const DEFAULT_SUBCATEGORIES = {
   cafe_drink: ["☕ Coffee", "🧋 Drink", "🍿 Snack"],
-  shop_dir: ["💄 အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"],
-  hosp_tags: ["🚨 ၂၄ နာရီ အရေးပေါ်", "🧪 ဓာတ်ခွဲခန်း / X-Ray"]
+  shop_dir: ["�� အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"],
+  hosp_tags: ["🚨 ၂၄ နာရီ အရေးပေါ်", "🧪 ဓာတ်ခွဲခန်း / X-Ray", "🩺 ပြင်ပလူနာ (OPD)", "🛏️ အတွင်းလူနာ (IPD)", "💊 ၂၄ နာရီ ဆေးဆိုင်"]
 };
 
 let subCategoriesMap = {
@@ -702,6 +702,96 @@ async function renderDynamicCategoryForm(catId, existingExtra = {}) {
       .filter((d) => d.name || d.morning || d.evening);
     return {
       hosp_tags,
+      emergency_24h: hosp_tags.some((t) => t.includes("၂၄") || t.includes("24") || t.includes("အရေးပေါ်")),
+      has_lab: hosp_tags.some((t) => t.includes("ဓာတ်ခွဲ") || t.includes("X-Ray")),
+      extra_notes,
+      doctors
+    };
+  }
+
+
+  if (catId === "hospital") {
+    const initialTags = Array.isArray(existingExtra.hosp_tags)
+      ? existingExtra.hosp_tags
+      : [
+          ...(existingExtra.emergency_24h ? ["🚨 ၂၄ နာရီ အရေးပေါ်"] : []),
+          ...(existingExtra.has_lab ? ["🧪 ဓာတ်ခွဲခန်း / X-Ray"] : [])
+        ];
+    const formState = { ...existingExtra, sub_types: initialTags };
+
+    box.innerHTML = `
+      <div class="dyn-box">
+        <h3>🏥 ဆေးရုံ / ဆေးခန်း အချက်အလက်များ</h3>
+        <label style="margin-bottom:4px;"><b>🏷️ ဝန်ဆောင်မှုများ ရွေးချယ်ရန် (✏️ နှိပ်ပြီး စာသားပြင်နိုင်သည်)</b></label>
+        <div id="hospTagsPillsWrap" class="dyn-row" style="margin-bottom:8px;"></div>
+        <div class="dyn-row" style="margin-bottom:8px;">
+          <input type="text" id="ext_hosp_hours" placeholder="🕒 ဖွင့်ချိန် - ပိတ်ချိန် (ဥပမာ - ၂၄ နာရီ / 8:00 AM - 8:00 PM)" value="${esc(existingExtra.hours || "")}" />
+          <input type="text" id="ext_hosp_booking" placeholder="📋 Booking / စမ်းသပ်ခ မှတ်ချက် (ဥပမာ - ဖုန်းကြိုဆက်နိုင်သည်)" value="${esc(existingExtra.booking_note || "")}" />
+        </div>
+        <div id="hospExtraContainer" style="margin-bottom:8px;"></div>
+        <button type="button" class="btn-mini" id="addHospExtraBtn" style="margin-bottom:10px;">➕ အခြားဝန်ဆောင်မှု / အချက်အလက် ထပ်တိုးရန်</button>
+        <div id="doctorsContainer"></div>
+        <button type="button" class="btn-mini" id="addDoctorBtn">➕ ဆရာဝန် / ဆရာမ အချိန်ဇယား ထပ်တိုးရန်</button>
+      </div>
+    `;
+
+    renderModernSubCategoryPills({
+      containerEl: document.getElementById("hospTagsPillsWrap"),
+      targetKey: "hosp_tags",
+      checkboxClass: "hosp-tag-chk",
+      addBtnLabel: "➕ အချက်အလက်သစ်",
+      existingExtra: formState,
+      catId: "hospital"
+    });
+
+    const addHospExtra = (txt = "") =>
+      addRepeaterRow(
+        "hospExtraContainer",
+        `<div class="dyn-row"><input type="text" class="hosp-extra-item" placeholder="ဥပမာ - Ultrasound / ECG / မျက်စိစမ်းသပ်ခန်း ရှိသည်" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`
+      );
+    (existingExtra.extra_notes || []).forEach(addHospExtra);
+    document.getElementById("addHospExtraBtn").onclick = () => addHospExtra("");
+
+    const addDoc = (d = {}) =>
+      addRepeaterRow(
+        "doctorsContainer",
+        `
+        <div class="dyn-row">
+          <input type="text" class="doc-name" placeholder="ဆရာဝန် / ဆရာမ အမည် & အထူးကု *" value="${esc(d.name || "")}" />
+          <button type="button" class="btn-del-mini" data-remove-group>✕</button>
+        </div>
+        <div class="dyn-row">
+          <input type="text" class="doc-days" placeholder="📅 ပြသသည့်နေ့ (ဥပမာ - တနင်္လာ မှ သောကြာ)" value="${esc(d.days || "")}" />
+          <input type="text" class="doc-morning" placeholder="☀️ မနက်ပိုင်း ပြသချိန်" value="${esc(d.morning || "")}" />
+        </div>
+        <div class="dyn-row">
+          <input type="text" class="doc-evening" placeholder="🌙 ညနေပိုင်း ပြသချိန်" value="${esc(d.evening || "")}" />
+          <input type="text" class="doc-off" placeholder="🚫 ပိတ်ရက်" value="${esc(d.off_days || "")}" />
+        </div>
+      `
+      );
+    (existingExtra.doctors?.length ? existingExtra.doctors : [{}]).forEach(addDoc);
+    document.getElementById("addDoctorBtn").onclick = () => addDoc({});
+    return;
+  }
+
+
+  if (catId === "hospital") {
+    const hosp_tags = [...document.querySelectorAll(".hosp-tag-chk:checked")].map((c) => c.value);
+    const extra_notes = [...document.querySelectorAll("#hospExtraContainer .hosp-extra-item")].map((i) => i.value.trim()).filter(Boolean);
+    const doctors = [...document.querySelectorAll("#doctorsContainer .dyn-group")]
+      .map((g) => ({
+        name: g.querySelector(".doc-name")?.value.trim() || "",
+        days: g.querySelector(".doc-days")?.value.trim() || "",
+        morning: g.querySelector(".doc-morning")?.value.trim() || "",
+        evening: g.querySelector(".doc-evening")?.value.trim() || "",
+        off_days: g.querySelector(".doc-off")?.value.trim() || ""
+      }))
+      .filter((d) => d.name || d.days || d.morning || d.evening);
+    return {
+      hosp_tags,
+      hours: document.getElementById("ext_hosp_hours")?.value.trim() || "",
+      booking_note: document.getElementById("ext_hosp_booking")?.value.trim() || "",
       emergency_24h: hosp_tags.some((t) => t.includes("၂၄") || t.includes("24") || t.includes("အရေးပေါ်")),
       has_lab: hosp_tags.some((t) => t.includes("ဓာတ်ခွဲ") || t.includes("X-Ray")),
       extra_notes,
