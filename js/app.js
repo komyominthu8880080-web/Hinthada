@@ -1759,3 +1759,60 @@ renderCards();
     }
   });
 })();
+// Always-Visible App Install Button & Guide Modal
+function openInstallGuideModal() {
+  const existing = document.getElementById("installGuideModal");
+  if (existing) existing.remove();
+
+  const modal = document.createElement("div");
+  modal.id = "installGuideModal";
+  modal.style.cssText =
+    "position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px;";
+
+  modal.innerHTML = `
+    <div style="background:var(--card-solid); color:var(--text); border:1px solid var(--border); border-radius:18px; max-width:390px; width:100%; padding:20px; box-shadow:0 14px 34px rgba(0,0,0,0.28);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:var(--primary); font-size:1.05rem;">📲 ဖုန်းထဲ App အဖြစ် ထည့်သွင်းနည်း</h3>
+        <button type="button" id="closeInstallGuideBtn" style="background:none; border:none; color:var(--text); font-size:1.2rem; cursor:pointer;">✕</button>
+      </div>
+      <div class="info-box" style="margin-bottom:8px;">
+        <b>🤖 Android ဖုန်း (Chrome Browser):</b><br>
+        1. ညာဘက်အပေါ်ထောင့်ရှိ <b>အစက် ၃ စက် (⋮)</b> ကို နှိပ်ပါ။<br>
+        2. <b>"Install app"</b> သို့မဟုတ် <b>"Add to Home screen"</b> ကို ရွေးပါ။
+      </div>
+      <div class="info-box" style="margin-bottom:10px;">
+        <b>🍎 iPhone / iPad (Safari Browser):</b><br>
+        1. အောက်ခြေအလယ်ရှိ <b>Share ခလုတ် (⬆️)</b> ကို နှိပ်ပါ။<br>
+        2. <b>"Add to Home Screen"</b> ကို နှိပ်ပြီး Add လုပ်ပါ။
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin:0 0 12px;">
+        * Messenger / Facebook ထဲမှ ဖွင့်ထားပါက Chrome သို့မဟုတ် Safari ဖြင့် အရင်ဖွင့်ပြီး ထည့်သွင်းပါ။
+      </p>
+      <button type="button" id="okInstallGuideBtn" class="primary-full-btn">နားလည်ပါပြီ</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  document.getElementById("closeInstallGuideBtn").onclick = () => modal.remove();
+  document.getElementById("okInstallGuideBtn").onclick = () => modal.remove();
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.remove();
+  });
+}
+
+(function initAppInstallUI() {
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const strip = document.getElementById("appInstallStrip");
+  if (isStandalone && strip) {
+    strip.style.display = "none";
+  }
+  document.getElementById("installAppMainBtn")?.addEventListener("click", async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (choice.outcome === "accepted" && strip) strip.style.display = "none";
+    } else {
+      openInstallGuideModal();
+    }
+  });
+})();
