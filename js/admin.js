@@ -486,14 +486,25 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
       <div class="dyn-box">
         <h3>🚌 ကားဂိတ် ခရီးစဉ်နှင့် ဈေးနှုန်းများ</h3>
         <div class="dyn-row" style="margin-bottom:8px;">
-          <input type="text" id="ext_bus_type" placeholder="ကားအမျိုးအစား (ဥပမာ - VIP / Express)" value="${esc(existingExtra.bus_type || "")}" />
           <label class="chk-pill"><input type="checkbox" id="ext_bus_parcel" ${existingExtra.has_parcel ? "checked" : ""} /> 📦 ပါဆယ်တင်ပို့ပေးသည်</label>
         </div>
+        <div id="busExtraContainer" style="margin-bottom:8px;"></div>
+        <button type="button" class="btn-mini" id="addBusExtraBtn" style="margin-bottom:10px;">➕ အခြားဝန်ဆောင်မှု / အချက်အလက် ထပ်တိုးရန်</button>
         <div id="busRoutesContainer"></div>
         <button type="button" class="btn-mini" id="addBusRouteBtn">➕ ခရီးစဉ် / ကားလိုင်း ထပ်တိုးရန်</button>
       </div>
     `;
-    const addRoute = (r = {}) =>
+    const addBusExtra = (txt = "") =>
+      addRepeaterRow(
+        "busExtraContainer",
+        `<div class="dyn-row"><input type="text" class="bus-extra-item" placeholder="ဥပမာ - အိမ်တိုင်ရာရောက် လာကြိုပေးသည် / Aircon ပါသည်" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`
+      );
+    (existingExtra.extra_notes || []).forEach(addBusExtra);
+    document.getElementById("addBusExtraBtn").onclick = () => addBusExtra("");
+
+    const addRoute = (r = {}) => {
+      const rType = r.bus_type !== undefined ? r.bus_type : (existingExtra.bus_type || "");
+      const rParcel = r.has_parcel !== undefined ? r.has_parcel : !!existingExtra.has_parcel;
       addRepeaterRow(
         "busRoutesContainer",
         `
@@ -506,8 +517,13 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
           <input type="text" class="br-times" placeholder="🕒 ကားထွက်ချိန်များ" value="${esc(r.times || "")}" />
           <input type="text" class="br-count" placeholder="🚐 တစ်နေ့ ထွက်သည့် အစီးရေ" value="${esc(r.daily_count || "")}" />
         </div>
+        <div class="dyn-row">
+          <input type="text" class="br-type" placeholder="🚌 ကားအမျိုးအစား (VIP / Express)" value="${esc(rType)}" />
+          <label class="chk-pill"><input type="checkbox" class="br-parcel" ${rParcel ? "checked" : ""} /> 📦 ပါဆယ်တင်ပို့ပေးသည်</label>
+        </div>
       `
       );
+    };
     (existingExtra.routes?.length ? existingExtra.routes : [{}]).forEach(addRoute);
     document.getElementById("addBusRouteBtn").onclick = () => addRoute({});
     return;
@@ -810,17 +826,20 @@ async function collectDynamicExtraData(catId) {
   }
 
   if (catId === "bus") {
+    const extra_notes = [...document.querySelectorAll("#busExtraContainer .bus-extra-item")].map((i) => i.value.trim()).filter(Boolean);
     const routes = [...document.querySelectorAll("#busRoutesContainer .dyn-group")]
       .map((g) => ({
         route: g.querySelector(".br-route")?.value.trim() || "",
         price: g.querySelector(".br-price")?.value.trim() || "",
         times: g.querySelector(".br-times")?.value.trim() || "",
-        daily_count: g.querySelector(".br-count")?.value.trim() || ""
+        daily_count: g.querySelector(".br-count")?.value.trim() || "",
+        bus_type: g.querySelector(".br-type")?.value.trim() || "",
+        has_parcel: !!g.querySelector(".br-parcel")?.checked
       }))
-      .filter((r) => r.route || r.price || r.times);
+      .filter((r) => r.route || r.price || r.times || r.bus_type);
     return {
-      bus_type: document.getElementById("ext_bus_type")?.value.trim() || "",
       has_parcel: !!document.getElementById("ext_bus_parcel")?.checked,
+      extra_notes,
       routes
     };
   }
@@ -970,6 +989,40 @@ async function collectDynamicExtraData(catId) {
 // 1. LISTINGS CRUD + DUPLICATE + QUICK HIDE
 // ==========================================
 let listingsCache = {};
+let adminVisFilter = "all"; // all | visible | hidden
+let adminGroupByCat = false;
+
+function buildAdminListingCardHtml(id, item) {
+  const isHidden = !!item.is_hidden;
+  const itemCity = item.city || "ဟင်္သာတ";
+  const subText = [item.phone, item.address].filter(Boolean).join(" • ");
+  return `
+    <div class="admin-clean-card ${isHidden ? "is-hidden-card" : ""}">
+      <div class="acc-top">
+        <img src="${item.image_url || "/assets/logo.png"}" class="acc-thumb" />
+        <div class="acc-info">
+          <div class="acc-title-row">
+            <b class="acc-title">${esc(item.name_mm || "")}</b>
+            ${isHidden ? `<span class="acc-hidden-tag">🙈 ဖျောက်ထား</span>` : ""}
+          </div>
+          <div class="acc-badges">
+            <span class="acc-pill city">🏙️ ${esc(itemCity)}</span>
+            <span class="acc-pill cat">${esc(getCatLabel(item.category))}</span>
+          </div>
+          ${subText ? `<div class="acc-sub">${esc(subText)}</div>` : ""}
+        </div>
+      </div>
+      <div class="acc-actions">
+        <button type="button" class="acc-btn ${isHidden ? "btn-unhide" : "btn-hide"}" data-toggle-hide="${id}">
+          ${isHidden ? "👁️ ပြန်ပြမည်" : "🙈 ဖျောက်မည်"}
+        </button>
+        <button type="button" class="acc-btn btn-dup" data-dup="${id}">📋 ပွား</button>
+        <button type="button" class="acc-btn btn-edit" data-edit="${id}">✏️ ပြင်</button>
+        <button type="button" class="acc-btn btn-del" data-del="${id}">🗑️ ဖျက်</button>
+      </div>
+    </div>
+  `;
+}
 
 function renderAdminListingsTable() {
   const wrap = document.getElementById("listingsTable");
@@ -979,9 +1032,17 @@ function renderAdminListingsTable() {
   const cityFilter = document.getElementById("adminListingCityFilter")?.value || "all";
   const catFilter = document.getElementById("adminListingCatFilter")?.value || "all";
 
-  const entries = Object.entries(listingsCache)
+  const allArr = Object.entries(listingsCache).filter(([_id, item]) => Boolean(item));
+  const totalAll = allArr.length;
+  const totalHidden = allArr.filter(([_id, item]) => Boolean(item.is_hidden)).length;
+  const totalVisible = totalAll - totalHidden;
+
+  const entries = allArr
     .filter(([_id, item]) => {
-      if (!item) return false;
+      const isHidden = Boolean(item.is_hidden);
+      if (adminVisFilter === "visible" && isHidden) return false;
+      if (adminVisFilter === "hidden" && !isHidden) return false;
+
       const itemCity = item.city || "ဟင်္သာတ";
       if (cityFilter !== "all" && itemCity !== cityFilter) return false;
       if (catFilter !== "all" && item.category !== catFilter) return false;
@@ -996,37 +1057,56 @@ function renderAdminListingsTable() {
   const countEl = document.getElementById("adminListingsCount");
   if (countEl) countEl.textContent = entries.length;
   const statEl = document.getElementById("statListings");
-  if (statEl) statEl.textContent = Object.keys(listingsCache).length;
+  if (statEl) statEl.textContent = totalAll;
 
-  wrap.innerHTML =
-    entries
-      .map(([id, item]) => {
-        const isHidden = !!item.is_hidden;
-        const itemCity = item.city || "ဟင်္သာတ";
-        return `
-          <div class="item-row" style="${isHidden ? "opacity:0.65; background:#FEF2F2;" : ""}">
-            <div class="row-left">
-              <img src="${item.image_url || "/assets/logo.png"}" />
-              <div style="min-width:0;">
-                <b style="font-size:0.88rem;">${esc(item.name_mm || "")}</b><br>
-                <small style="color:#0F3D6E; font-weight:600;">🏙️ ${esc(itemCity)} • ${esc(getCatLabel(item.category))}</small>
-                ${isHidden ? `<small style="color:#DC2626; font-weight:700;"> (🙈 ဖျောက်ထား)</small>` : ""}
-                <br>
-                <small style="color:#64748B;">${esc(item.phone || item.address || "")}</small>
-              </div>
-            </div>
-            <div class="row-actions">
-              <button class="btn" style="padding:5px 8px; font-size:0.76rem; background:${isHidden ? "#DCFCE7" : "#F1F5F9"};" data-toggle-hide="${id}" title="ပြ/ဖျောက်">
-                ${isHidden ? "👁️" : "🙈"}
-              </button>
-              <button class="btn" style="padding:5px 8px; font-size:0.76rem; background:#EFF6FF; color:#0F3D6E;" data-dup="${id}" title="ပွားမည်">📋</button>
-              <button class="btn btn-gold" style="padding:5px 9px; font-size:0.76rem;" data-edit="${id}">ပြင်</button>
-              <button class="btn btn-danger" style="padding:5px 9px; font-size:0.76rem;" data-del="${id}">ဖျက်</button>
-            </div>
+  const filterBarHtml = `
+    <div class="admin-seg-bar">
+      <button type="button" class="seg-btn ${adminVisFilter === "all" ? "active" : ""}" data-vis="all">✨ အားလုံး (${totalAll})</button>
+      <button type="button" class="seg-btn ${adminVisFilter === "visible" ? "active" : ""}" data-vis="visible">👁️ ပြသထား (${totalVisible})</button>
+      <button type="button" class="seg-btn ${adminVisFilter === "hidden" ? "active is-red" : ""}" data-vis="hidden">🙈 ဖျောက်ထား (${totalHidden})</button>
+      <button type="button" class="seg-btn ${adminGroupByCat ? "active" : ""}" id="toggleGroupCatBtn">📂 ကဏ္ဍအလိုက်စုကြည့်</button>
+    </div>
+  `;
+
+  let listBodyHtml = "";
+  if (!entries.length) {
+    listBodyHtml = `<p style="color:#64748B; font-size:0.86rem; text-align:center; padding:18px 0;">ကိုက်ညီသော စာရင်းမရှိသေးပါ။</p>`;
+  } else if (adminGroupByCat) {
+    const groups = {};
+    entries.forEach(([id, item]) => {
+      const cat = item.category || "other";
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push([id, item]);
+    });
+    listBodyHtml = Object.entries(groups)
+      .map(
+        ([catId, items]) => `
+        <div class="cat-group-box">
+          <div class="cat-group-header">
+            <span>${esc(getCatLabel(catId))}</span>
+            <span class="cat-group-cnt">${items.length} ခု</span>
           </div>
-        `;
-      })
-      .join("") || "<p style='color:#64748B; font-size:0.86rem;'>စာရင်းမရှိသေးပါ။</p>";
+          ${items.map(([id, item]) => buildAdminListingCardHtml(id, item)).join("")}
+        </div>
+      `
+      )
+      .join("");
+  } else {
+    listBodyHtml = entries.map(([id, item]) => buildAdminListingCardHtml(id, item)).join("");
+  }
+
+  wrap.innerHTML = filterBarHtml + listBodyHtml;
+
+  wrap.querySelectorAll("[data-vis]").forEach((btn) => {
+    btn.onclick = () => {
+      adminVisFilter = btn.dataset.vis;
+      renderAdminListingsTable();
+    };
+  });
+  document.getElementById("toggleGroupCatBtn")?.addEventListener("click", () => {
+    adminGroupByCat = !adminGroupByCat;
+    renderAdminListingsTable();
+  });
 
   wrap.querySelectorAll("[data-toggle-hide]").forEach((b) => {
     b.onclick = async () => {

@@ -914,6 +914,9 @@ function buildCategoryExtraHTML(catId, ex = {}) {
     const meta = [];
     if (ex.bus_type) meta.push(`🚌 <b>ကားအမျိုးအစား:</b> ${escapeHtml(ex.bus_type)}`);
     if (ex.has_parcel) meta.push(`📦 ပါဆယ်/ကုန်ပစ္စည်း တင်ပို့ပေးသည်`);
+    if (Array.isArray(ex.extra_notes) && ex.extra_notes.length) {
+      ex.extra_notes.forEach((n) => meta.push(`✨ ${escapeHtml(n)}`));
+    }
     if (meta.length) sections.push(`<div class="info-box">${meta.join("<br>")}</div>`);
 
     if (Array.isArray(ex.routes) && ex.routes.length) {
@@ -922,8 +925,10 @@ function buildCategoryExtraHTML(catId, ex = {}) {
           (r) => `
           <div class="info-box" style="margin-bottom:6px; border-color:#93C5FD;">
             <b>🛣️ ${escapeHtml(r.route)}</b> — <b style="color:var(--primary);">${escapeHtml(r.price)}</b><br>
+            ${r.bus_type ? `🚌 ကားအမျိုးအစား: <b>${escapeHtml(r.bus_type)}</b><br>` : ""}
             ${r.times ? `🕒 ထွက်ချိန်: ${escapeHtml(r.times)}<br>` : ""}
-            ${r.daily_count ? `🚐 တစ်နေ့ အစီးရေ: ${escapeHtml(r.daily_count)}` : ""}
+            ${r.daily_count ? `🚐 တစ်နေ့ အစီးရေ: ${escapeHtml(r.daily_count)}<br>` : ""}
+            ${r.has_parcel ? `📦 <b>ပါဆယ်တင်ပို့ပေးသည်</b>` : ""}
           </div>
         `
         )
