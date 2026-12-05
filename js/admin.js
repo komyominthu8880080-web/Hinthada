@@ -515,6 +515,154 @@ function addRepeaterRow(containerId, htmlTemplate) {
   return div;
 }
 
+
+function renderModernSubCategoryPills({ containerEl, targetKey, checkboxClass, addBtnLabel, existingExtra, catId }) {
+  if (!containerEl) return;
+  const subTypes = Array.isArray(existingExtra.sub_types) ? existingExtra.sub_types : [];
+  const options = subCategoriesMap[targetKey] || DEFAULT_SUBCATEGORIES[targetKey] || [];
+  const mergedOpts = [...new Set([...options, ...subTypes])];
+
+  containerEl.innerHTML =
+    mergedOpts
+      .map(
+        (opt) => `
+        <span class="chk-pill sub-pill-item" data-pill-val="${esc(opt)}" style="padding:4px 8px; transition:all 0.15s ease;">
+          <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+            <input type="checkbox" class="${checkboxClass}" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} />
+            <span class="sub-pill-text">${esc(opt)}</span>
+          </label>
+          <button type="button" class="sub-pill-edit-btn" style="background:none; border:none; cursor:pointer; font-size:0.78rem; padding:0 3px;" title="ပြင်ရန်">✏️</button>
+          <button type="button" class="sub-pill-del-btn" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:700; font-size:0.78rem; padding:0 3px;" title="ဖျက်ရန်">✕</button>
+        </span>`
+      )
+      .join("") +
+    `<button type="button" class="btn-mini sub-pill-add-trigger">${addBtnLabel}</button>`;
+
+  const getCheckedList = () =>
+    [...containerEl.querySelectorAll(`.${checkboxClass}:checked`)].map((c) => c.value);
+
+  // In-place inline edit (no browser prompt / no new page)
+  containerEl.querySelectorAll(".sub-pill-edit-btn").forEach((editBtn) => {
+    editBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pill = editBtn.closest(".sub-pill-item");
+      if (!pill) return;
+      const oldVal = pill.dataset.pillVal;
+      const wasChecked = pill.querySelector(`.${checkboxClass}`)?.checked || false;
+
+      pill.style.background = "#EFF6FF";
+      pill.style.borderColor = "#0F3D6E";
+      pill.innerHTML = `
+        <input type="text" class="inline-sub-input" value="${esc(oldVal)}" style="width:130px; min-width:90px; padding:3px 7px; margin:0; font-size:0.8rem; border:1px solid #93C5FD; border-radius:6px;" />
+        <button type="button" class="inline-sub-save" style="background:#16A34A; color:#fff; border:none; border-radius:6px; padding:3px 7px; font-size:0.75rem; font-weight:700; cursor:pointer;">✓</button>
+        <button type="button" class="inline-sub-cancel" style="background:#E2E8F0; color:#334155; border:none; border-radius:6px; padding:3px 7px; font-size:0.75rem; font-weight:700; cursor:pointer;">✕</button>
+      `;
+
+      const inp = pill.querySelector(".inline-sub-input");
+      inp.focus();
+      inp.select();
+
+      const commitEdit = async () => {
+        const cleanNew = inp.value.trim();
+        if (!cleanNew || cleanNew === oldVal) {
+          renderDynamicCategoryForm(catId, { ...existingExtra, sub_types: getCheckedList() });
+          return;
+        }
+        const curList = subCategoriesMap[targetKey] || [...(DEFAULT_SUBCATEGORIES[targetKey] || [])];
+        const nextList = curList.includes(oldVal)
+          ? curList.map((x) => (x === oldVal ? cleanNew : x))
+          : [...curList, cleanNew];
+        subCategoriesMap[targetKey] = nextList;
+        await set(ref(db, `settings/subcategories/${targetKey}`), nextList);
+
+        const nextChecked = getCheckedList();
+        if (wasChecked && !nextChecked.includes(cleanNew)) nextChecked.push(cleanNew);
+        renderDynamicCategoryForm(catId, { ...existingExtra, sub_types: nextChecked });
+      };
+
+      pill.querySelector(".inline-sub-save").onclick = commitEdit;
+      pill.querySelector(".inline-sub-cancel").onclick = () => {
+        const restored = getCheckedList();
+        if (wasChecked && !restored.includes(oldVal)) restored.push(oldVal);
+        renderDynamicCategoryForm(catId, { ...existingExtra, sub_types: restored });
+      };
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          commitEdit();
+        } else if (ev.key === "Escape") {
+          pill.querySelector(".inline-sub-cancel").click();
+        }
+      });
+    });
+  });
+
+  // Inline delete
+  containerEl.querySelectorAll(".sub-pill-del-btn").forEach((delBtn) => {
+    delBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pill = delBtn.closest(".sub-pill-item");
+      const targetVal = pill?.dataset.pillVal;
+      if (!targetVal) return;
+      if (!confirm(`"${targetVal}" ကို ဖျက်ပစ်မှာ သေချာပါသလား?`)) return;
+      const curList = subCategoriesMap[targetKey] || [...(DEFAULT_SUBCATEGORIES[targetKey] || [])];
+      const nextList = curList.filter((x) => x !== targetVal);
+      subCategoriesMap[targetKey] = nextList;
+      await set(ref(db, `settings/subcategories/${targetKey}`), nextList);
+      const nextChecked = getCheckedList().filter((v) => v !== targetVal);
+      renderDynamicCategoryForm(catId, { ...existingExtra, sub_types: nextChecked });
+    });
+  });
+
+  // In-place inline add new sub-category
+  const addTrigger = containerEl.querySelector(".sub-pill-add-trigger");
+  if (addTrigger) {
+    addTrigger.addEventListener("click", (e) => {
+      e.preventDefault();
+      const creator = document.createElement("span");
+      creator.className = "chk-pill";
+      creator.style.cssText = "padding:4px 8px; background:#EFF6FF; border-color:#0F3D6E;";
+      creator.innerHTML = `
+        <input type="text" class="inline-new-sub-inp" placeholder="ဥပမာ - 💻 Computer" style="width:140px; min-width:100px; padding:3px 7px; margin:0; font-size:0.8rem; border:1px solid #93C5FD; border-radius:6px;" />
+        <button type="button" class="inline-new-sub-ok" style="background:#0F3D6E; color:#fff; border:none; border-radius:6px; padding:3px 8px; font-size:0.75rem; font-weight:700; cursor:pointer;">ထည့်</button>
+        <button type="button" class="inline-new-sub-no" style="background:#E2E8F0; color:#334155; border:none; border-radius:6px; padding:3px 7px; font-size:0.75rem; font-weight:700; cursor:pointer;">✕</button>
+      `;
+      addTrigger.replaceWith(creator);
+      const inp = creator.querySelector(".inline-new-sub-inp");
+      inp.focus();
+
+      const commitNew = async () => {
+        const clean = inp.value.trim();
+        if (!clean) {
+          renderDynamicCategoryForm(catId, { ...existingExtra, sub_types: getCheckedList() });
+          return;
+        }
+        const checkedNow = getCheckedList();
+        const curList = subCategoriesMap[targetKey] || [...(DEFAULT_SUBCATEGORIES[targetKey] || [])];
+        if (!curList.includes(clean)) {
+          const nextList = [...curList, clean];
+          subCategoriesMap[targetKey] = nextList;
+          await set(ref(db, `settings/subcategories/${targetKey}`), nextList);
+        }
+        renderDynamicCategoryForm(catId, { ...existingExtra, sub_types: [...new Set([...checkedNow, clean])] });
+      };
+
+      creator.querySelector(".inline-new-sub-ok").onclick = commitNew;
+      creator.querySelector(".inline-new-sub-no").onclick = () => {
+        renderDynamicCategoryForm(catId, { ...existingExtra, sub_types: getCheckedList() });
+      };
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          commitNew();
+        }
+      });
+    });
+  }
+}
+
 function renderDynamicCategoryForm(catId, existingExtra = {}) {
   const box = document.getElementById("dynamicCategoryFields");
   if (!box) return;
@@ -694,30 +842,12 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
   }
 
   if (catId === "cafe_drink") {
-    const subTypes = Array.isArray(existingExtra.sub_types) ? existingExtra.sub_types : [];
-    const options = subCategoriesMap.cafe_drink || DEFAULT_SUBCATEGORIES.cafe_drink;
-    const mergedOpts = [...new Set([...options, ...subTypes])];
     box.innerHTML = `
       <div class="dyn-box">
         <h3>☕ အစားအသောက်ဆိုင် အချက်အလက်များ</h3>
+        <div id="cafeSubPillsWrap" class="dyn-row" style="margin-bottom:8px;"></div>
         <div class="dyn-row" style="margin-bottom:8px;">
-          ${mergedOpts
-            .map(
-              (opt) => `
-              <span class="chk-pill" style="padding:4px 8px;">
-                <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
-                  <input type="checkbox" class="cafe-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} />
-                  <span>${esc(opt)}</span>
-                </label>
-                <button type="button" class="inline-edit-cafe-sub" data-val="${esc(opt)}" style="background:none; border:none; cursor:pointer; font-size:0.75rem; padding:0 2px;" title="ပြင်ရန်">✏️</button>
-                <button type="button" class="inline-del-cafe-sub" data-val="${esc(opt)}" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:700; font-size:0.75rem; padding:0 2px;" title="ဖျက်ရန်">✕</button>
-              </span>`
-            )
-            .join("")}
-          <button type="button" class="btn-mini" id="quickAddCafeSubBtn">➕ အမျိုးအစားသစ်</button>
           <label class="chk-pill"><input type="checkbox" id="ext_cafe_delivery" ${existingExtra.has_delivery ? "checked" : ""} /> 🛵 Delivery</label>
-        </div>
-        <div class="dyn-row" style="margin-bottom:8px;">
           <input type="text" id="ext_cafe_hours" placeholder="🕒 ဆိုင်ဖွင့်ချိန် - ပိတ်ချိန်" value="${esc(existingExtra.hours || "")}" />
         </div>
         <label><b>🍹 သောက်ကောင်းသည့် Drinks များနှင့် ဈေးနှုန်း</b></label>
@@ -728,13 +858,14 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
         <button type="button" class="btn-mini" id="addCafeFoodBtn">➕ အစားအစာ / မုန့် ထပ်တိုးရန်</button>
       </div>
     `;
-    document.getElementById("quickAddCafeSubBtn").onclick = async () => {
-      const name = prompt("ထပ်တိုးလိုသော အမျိုးအစားခွဲ (ဥပမာ - �� Ice Cream):");
-      if (!name) return;
-      const checkedNow = [...document.querySelectorAll(".cafe-sub-chk:checked")].map((c) => c.value);
-      const ok = await addSubCategoryItem("cafe_drink", name);
-      if (ok) renderDynamicCategoryForm("cafe_drink", { ...existingExtra, sub_types: [...checkedNow, name.trim()] });
-    };
+    renderModernSubCategoryPills({
+      containerEl: document.getElementById("cafeSubPillsWrap"),
+      targetKey: "cafe_drink",
+      checkboxClass: "cafe-sub-chk",
+      addBtnLabel: "➕ အမျိုးအစားသစ်",
+      existingExtra,
+      catId: "cafe_drink"
+    });
     const addDrink = (d = {}) =>
       addRepeaterRow("cafeDrinksContainer", `<div class="dyn-row"><input type="text" class="drink-name" placeholder="Coffee / Drink အမည်" value="${esc(d.name || "")}" /><input type="text" class="drink-price" placeholder="ဈေးနှုန်း (ကျပ်)" value="${esc(d.price || "")}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
     const addFood = (f = {}) =>
@@ -874,29 +1005,11 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
   }
 
   if (catId === "shop_dir") {
-    const subTypes = Array.isArray(existingExtra.sub_types) ? existingExtra.sub_types : [];
-    const options = subCategoriesMap.shop_dir || DEFAULT_SUBCATEGORIES.shop_dir;
-    const mergedOpts = [...new Set([...options, ...subTypes])];
     box.innerHTML = `
       <div class="dyn-box">
         <h3>🏪 ဆိုင် အချက်အလက်များ</h3>
-        <label style="margin-bottom:6px;"><b>🏷️ ဆိုင်အမျိုးအစား ရွေးချယ်ရန် (တစ်ခုထက်ပိုရွေးနိုင်သည်)</b></label>
-        <div class="dyn-row" style="margin-bottom:8px;">
-          ${mergedOpts
-            .map(
-              (opt) => `
-              <span class="chk-pill" style="padding:4px 8px;">
-                <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
-                  <input type="checkbox" class="shop-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} />
-                  <span>${esc(opt)}</span>
-                </label>
-                <button type="button" class="inline-edit-shop-sub" data-val="${esc(opt)}" style="background:none; border:none; cursor:pointer; font-size:0.75rem; padding:0 2px;" title="ပြင်ရန်">✏️</button>
-                <button type="button" class="inline-del-shop-sub" data-val="${esc(opt)}" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:700; font-size:0.75rem; padding:0 2px;" title="ဖျက်ရန်">✕</button>
-              </span>`
-            )
-            .join("")}
-          <button type="button" class="btn-mini" id="quickAddShopSubBtn">➕ ဆိုင်အမျိုးအစားသစ်</button>
-        </div>
+        <label style="margin-bottom:6px;"><b>🏷️ ဆိုင်အမျိုးအစား ရွေးချယ်ရန် (✏️ နှိပ်ပြီး ချက်ချင်းပြင်နိုင်သည်)</b></label>
+        <div id="shopSubPillsWrap" class="dyn-row" style="margin-bottom:8px;"></div>
         <div class="dyn-row" style="margin-bottom:8px;">
           <input type="text" id="ext_shop_type" placeholder="အခြားမှတ်ချက် (ဥပမာ - လက်လီ/လက္ကား)" value="${esc(existingExtra.shop_type || "")}" />
           <input type="text" id="ext_shop_hours" placeholder="🕒 ဖွင့်ချိန် - ပိတ်ချိန်" value="${esc(existingExtra.hours || "")}" />
@@ -906,13 +1019,14 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
         <button type="button" class="btn-mini" id="addShopItemBtn">➕ ရောင်းချသည့် ပစ္စည်း ထပ်တိုးရန်</button>
       </div>
     `;
-    document.getElementById("quickAddShopSubBtn").onclick = async () => {
-      const name = prompt("ထပ်တိုးလိုသော ဆိုင်အမျိုးအစား (ဥပမာ - 💻 Computer):");
-      if (!name) return;
-      const checkedNow = [...document.querySelectorAll(".shop-sub-chk:checked")].map((c) => c.value);
-      const ok = await addSubCategoryItem("shop_dir", name);
-      if (ok) renderDynamicCategoryForm("shop_dir", { ...existingExtra, sub_types: [...checkedNow, name.trim()] });
-    };
+    renderModernSubCategoryPills({
+      containerEl: document.getElementById("shopSubPillsWrap"),
+      targetKey: "shop_dir",
+      checkboxClass: "shop-sub-chk",
+      addBtnLabel: "➕ ဆိုင်အမျိုးအစားသစ်",
+      existingExtra,
+      catId: "shop_dir"
+    });
     const addItem = (txt = "") =>
       addRepeaterRow("shopItemsContainer", `<div class="dyn-row"><input type="text" class="shop-item-txt" placeholder="အဓိက ရောင်းချသည့် ပစ္စည်း" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
     (existingExtra.items?.length ? existingExtra.items : [""]).forEach(addItem);
