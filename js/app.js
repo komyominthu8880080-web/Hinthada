@@ -1679,23 +1679,166 @@ document.getElementById("searchInput")?.addEventListener("input", (e) => {
   renderCards();
 });
 
-// Live Chat
+// Luxury Harmonic Notification Chime (Web Audio API - Loud, Warm & Crystal Clear)
+let sharedAudioCtx = null;
+function unlockLuxuryAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
+  } catch (_) {}
+}
+["pointerdown", "touchstart", "keydown"].forEach((evt) => {
+  window.addEventListener(evt, unlockLuxuryAudio, { passive: true });
+});
+
+function playLuxuryNotificationSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
+
+    const ctx = sharedAudioCtx;
+    const now = ctx.currentTime;
+
+    // DynamicsCompressor boosts clarity & loudness cleanly without distortion
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-18, now);
+    compressor.knee.setValueAtTime(12, now);
+    compressor.ratio.setValueAtTime(6, now);
+    compressor.attack.setValueAtTime(0.003, now);
+    compressor.release.setValueAtTime(0.25, now);
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.95, now);
+    compressor.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    // Luxury Concierge Crystal Arpeggio (Fmaj9 shimmer: F4 -> A4 -> C5 -> E5 -> G5)
+    const notes = [
+      { freq: 349.23, delay: 0.00, dur: 1.15, vol: 0.42 },
+      { freq: 440.00, delay: 0.08, dur: 1.10, vol: 0.40 },
+      { freq: 523.25, delay: 0.16, dur: 1.15, vol: 0.45 },
+      { freq: 659.25, delay: 0.24, dur: 1.25, vol: 0.48 },
+      { freq: 783.99, delay: 0.34, dur: 1.45, vol: 0.52 }
+    ];
+
+    notes.forEach((n) => {
+      const start = now + n.delay;
+
+      // Fundamental warm crystal tone
+      const oscMain = ctx.createOscillator();
+      oscMain.type = "sine";
+      oscMain.frequency.setValueAtTime(n.freq, start);
+
+      // Soft harmonic overtone (octave shimmer)
+      const oscHarm = ctx.createOscillator();
+      oscHarm.type = "triangle";
+      oscHarm.frequency.setValueAtTime(n.freq * 2, start);
+
+      const envMain = ctx.createGain();
+      envMain.gain.setValueAtTime(0.0001, start);
+      envMain.gain.linearRampToValueAtTime(n.vol, start + 0.018);
+      envMain.gain.exponentialRampToValueAtTime(0.0001, start + n.dur);
+
+      const envHarm = ctx.createGain();
+      envHarm.gain.setValueAtTime(0.0001, start);
+      envHarm.gain.linearRampToValueAtTime(n.vol * 0.22, start + 0.012);
+      envHarm.gain.exponentialRampToValueAtTime(0.0001, start + n.dur * 0.65);
+
+      oscMain.connect(envMain);
+      oscHarm.connect(envHarm);
+      envMain.connect(compressor);
+      envHarm.connect(compressor);
+
+      oscMain.start(start);
+      oscHarm.start(start);
+      oscMain.stop(start + n.dur + 0.05);
+      oscHarm.stop(start + n.dur + 0.05);
+    });
+  } catch (_) {}
+}
+
+// Live Chat & Unread Notification Counter
 const chatBox = document.getElementById("chatBox");
-document.getElementById("chatFab")?.addEventListener("click", () => chatBox?.classList.toggle("open"));
+const chatUnreadBadge = document.getElementById("chatUnreadBadge");
+let lastSeenAdminTs = Number(localStorage.getItem("htd_last_seen_admin_ts") || "0");
+let knownAdminMsgKeys = new Set();
+let initialChatLoaded = false;
+
+function updateChatUnreadBadge(count) {
+  if (!chatUnreadBadge) return;
+  if (count > 0) {
+    chatUnreadBadge.textContent = count > 99 ? "99+" : String(count);
+    chatUnreadBadge.classList.add("show");
+  } else {
+    chatUnreadBadge.textContent = "0";
+    chatUnreadBadge.classList.remove("show");
+  }
+}
+
+function markAdminMessagesRead() {
+  lastSeenAdminTs = Date.now();
+  localStorage.setItem("htd_last_seen_admin_ts", String(lastSeenAdminTs));
+  updateChatUnreadBadge(0);
+}
+
+document.getElementById("chatFab")?.addEventListener("click", () => {
+  unlockLuxuryAudio();
+  const isNowOpen = chatBox?.classList.toggle("open");
+  if (isNowOpen) {
+    markAdminMessagesRead();
+    const msgsEl = document.getElementById("chatMessages");
+    if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+});
 document.getElementById("closeChatBtn")?.addEventListener("click", () => chatBox?.classList.remove("open"));
 
 const chatMessagesEl = document.getElementById("chatMessages");
 onValue(ref(db, `chats/${guestId}/messages`), (snap) => {
   const msgs = snap.val();
   if (!msgs || !chatMessagesEl) return;
+
   chatMessagesEl.innerHTML = `<div class="msg admin">မင်္ဂလာပါ 🙏 ဟင်္သာတ Portal Admin ပါ။ သိလိုတာရှိရင် မေးမြန်းနိုင်ပါတယ်။</div>`;
-  Object.values(msgs).forEach((m) => {
+
+  let unreadCount = 0;
+  let hasNewAdminArrival = false;
+  const isChatOpen = chatBox?.classList.contains("open");
+
+  Object.entries(msgs).forEach(([key, m]) => {
     const div = document.createElement("div");
     div.className = `msg ${m.sender === "admin" ? "admin" : "user"}`;
     div.textContent = m.text;
     chatMessagesEl.appendChild(div);
+
+    if (m.sender === "admin") {
+      if (!knownAdminMsgKeys.has(key)) {
+        knownAdminMsgKeys.add(key);
+        if (initialChatLoaded) {
+          hasNewAdminArrival = true;
+        }
+      }
+      if (!isChatOpen && (Number(m.ts) || 0) > lastSeenAdminTs) {
+        unreadCount += 1;
+      }
+    }
   });
+
+  initialChatLoaded = true;
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+  if (isChatOpen) {
+    markAdminMessagesRead();
+    if (hasNewAdminArrival) playLuxuryNotificationSound();
+  } else {
+    updateChatUnreadBadge(unreadCount);
+    if (hasNewAdminArrival) {
+      playLuxuryNotificationSound();
+      showToast(`💬 Admin ထံမှ စာအသစ် (${unreadCount || 1}) စောင် ရောက်နေပါသည်`);
+    }
+  }
 });
 
 document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
