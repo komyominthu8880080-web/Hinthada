@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="my">
+<html lang="my" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -16,31 +16,35 @@
   <header class="topbar">
     <div class="brand" id="brandLogoArea">
       <img src="/assets/logo.png" alt="Logo" class="brand-logo" />
-      <div>
+      <div class="brand-text">
         <div class="brand-title">Hinthada Portal</div>
-        <div class="brand-sub">မြို့တွင်းလမ်းညွှန် & E-commerce</div>
+        <div class="brand-sub">Super App & E-commerce</div>
       </div>
     </div>
 
     <div class="top-actions">
-      <!-- City Selector -->
       <select id="citySelector" class="city-select" aria-label="မြို့ရွေးချယ်ရန်">
         <option value="ဟင်္သာတ">🏙️ ဟင်္သာတ</option>
       </select>
 
-      <!-- Shopping Cart Button -->
+      <button type="button" id="sosOpenBtn" class="icon-pill-btn sos-btn" title="အရေးပေါ် SOS">
+        🚨 SOS
+      </button>
+
+      <button type="button" id="themeToggleBtn" class="icon-pill-btn" title="နေ့/ည မြင်ကွင်းပြောင်းရန်">
+        🌙
+      </button>
+
       <button type="button" id="cartOpenBtn" class="icon-pill-btn" title="ဈေးဝယ်ခြင်း">
         🛒 <span id="cartBadgeCount">0</span>
       </button>
 
-      <!-- Access Code Status -->
       <button type="button" id="voucherStatusBtn" class="icon-pill-btn gold-btn" style="display:none;">
-        🎟️ Code
+        🎟️
       </button>
 
-      <!-- PWA Install -->
       <button type="button" id="installPwaBtn" class="icon-pill-btn gold-btn" style="display:none;">
-        📲 App
+        📲
       </button>
     </div>
   </header>
@@ -53,26 +57,48 @@
 
   <!-- Main Content -->
   <main class="main-wrap">
-    <!-- Compact Search Bar -->
+    <!-- Search Bar -->
     <div class="search-box">
       <span class="search-icon">🔍</span>
       <input
         type="search"
         id="searchInput"
-        placeholder="ရှာဖွေရန်... (ဥပမာ - ဆေးခန်း၊ ကားဂိတ်၊ အိုးဝေ၊ ဟိုတယ်)"
+        placeholder="ရှာဖွေရန်... (ဆေးခန်း၊ ကားဂိတ်၊ အိုးဝေ၊ ဟိုတယ်၊ ပစ္စည်း)"
         autocomplete="off"
       />
     </div>
 
-    <!-- Category Pills with Count & Scroll Cue -->
-    <div id="categoryPills"></div>
+    <!-- KBZPay Style 4x2 Quick Category Grid Card -->
+    <section class="cat-grid-card">
+      <div class="cat-grid-head">
+        <span id="activeCatHeading">✨ ကဏ္ဍများ ရွေးချယ်ရန်</span>
+        <button type="button" id="toggleAllCatsBtn" class="see-all-btn">📂 အားလုံးကြည့်ရန် ▾</button>
+      </div>
+      <div id="categoryGrid" class="cat-icon-grid"></div>
+    </section>
 
-    <!-- Dynamic Sub-Filter Bar (Cafe Sub-types / E-commerce Price Ranges) -->
-    <div id="subFilterBar" class="sub-filter-bar" style="display:none;"></div>
+    <!-- Smart Quick Filter Chips (Open Now, Saved, Sub-Filters) -->
+    <div id="smartFilterBar" class="smart-filter-bar"></div>
+
+    <!-- Recently Viewed Strip -->
+    <div id="recentViewedWrap" class="recent-strip-wrap" style="display:none;">
+      <div class="recent-title">🕒 မကြာသေးမီက ကြည့်ခဲ့သည်များ</div>
+      <div id="recentViewedTrack" class="recent-track"></div>
+    </div>
 
     <!-- Compact 2-Column Cards Grid -->
     <section id="cardsGrid" class="cards-grid"></section>
   </main>
+
+  <!-- Emergency SOS Modal -->
+  <div id="sosModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button type="button" id="closeSosModal" class="modal-close-x">✕</button>
+      <h3 style="margin:0 0 6px; color:#DC2626; font-size:1.05rem;">🚨 အရေးပေါ် SOS ဖုန်းနံပါတ်များ</h3>
+      <p id="sosCitySubtitle" style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;"></p>
+      <div id="sosListBody" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
 
   <!-- Full Detail Modal -->
   <div id="detailModal" class="modal-backdrop">
@@ -86,7 +112,7 @@
   <div id="voucherModal" class="modal-backdrop">
     <div class="modal-card">
       <button type="button" id="closeVoucherModal" class="modal-close-x">✕</button>
-      <h3 style="margin:0 0 8px; color:#0F3D6E;">🔒 Access Code ဖြင့် ဖွင့်ရန်</h3>
+      <h3 style="margin:0 0 8px; color:var(--primary);">🔒 Access Code ဖြင့် ဖွင့်ရန်</h3>
       <div id="paymentInfoBox" class="info-box"></div>
       <input type="text" id="voucherCodeInput" class="form-input" placeholder="Access Code ရိုက်ထည့်ပါ (ဥပမာ - HTD-1234)" />
       <button type="button" id="activateVoucherBtn" class="primary-full-btn">အတည်ပြုမည်</button>
@@ -98,7 +124,7 @@
   <div id="cartModal" class="modal-backdrop">
     <div class="modal-card">
       <button type="button" id="closeCartModal" class="modal-close-x">✕</button>
-      <h3 style="margin:0 0 10px; color:#0F3D6E;">🛒 ဈေးဝယ်ခြင်းနှင့် မှာယူရန်</h3>
+      <h3 style="margin:0 0 10px; color:var(--primary);">🛒 ဈေးဝယ်ခြင်းနှင့် မှာယူရန်</h3>
       <div id="cartItemsList" class="cart-list"></div>
       <div class="cart-summary">
         <span>စုစုပေါင်း ကျသင့်ငွေ:</span>
