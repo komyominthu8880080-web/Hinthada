@@ -23,7 +23,7 @@ document.getElementById("loginForm").onsubmit = async (e) => {
   try {
     await signInWithEmailAndPassword(auth, document.getElementById("adminEmail").value, document.getElementById("adminPass").value);
   } catch (err) {
-    document.getElementById("loginErr").textContent = "Email သို့မဟုတ် Password မှားနေပါသည်။";
+    console.error("Login Error:", err); document.getElementById("loginErr").textContent = `ဝင်မရပါ (${err.code || "error"}): ${err.message}`;
   }
 };
 document.getElementById("logoutBtn").onclick = () => signOut(auth);
