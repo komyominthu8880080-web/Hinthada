@@ -2,117 +2,162 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hinthada - ဟင်္သာတမြို့ Portal</title>
-  <meta name="description" content="ဟင်္သာတမြို့တွင်း လမ်းညွှန်၊ Ambulance၊ ဆေးရုံ/ဆေးခန်း၊ ဈေးဝယ်၊ သတင်း၊ အလုပ်အကိုင်နှင့် ခရီးသွားလမ်းညွှန်" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0F3D6E" />
-  <link rel="icon" type="image/png" href="/favicon.png" />
+  <title>Hinthada & Myanmar Super Portal</title>
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-
-  <!-- Header -->
-  <header class="app-header">
-    <div class="header-top">
-      <a href="/" class="brand">
-        <img src="/assets/logo.png" alt="Hinthada Logo" />
-        <div>
-          <h1>Hinthada</h1>
-          <span>ဟင်္သာတမြို့ Super Portal</span>
-        </div>
-      </a>
-      <div class="header-actions">
-        <button id="voucherStatusBtn" class="btn-outline-light" style="display:none;">🎟️ Pass</button>
-        <button id="installPwaBtn" class="btn-gold" style="display:none;">📲 App တင်ရန်</button>
+  <!-- Compact Top Header -->
+  <header class="topbar">
+    <div class="brand" id="brandLogoArea">
+      <img src="/assets/logo.png" alt="Logo" class="brand-logo" />
+      <div>
+        <div class="brand-title">Hinthada Portal</div>
+        <div class="brand-sub">မြို့တွင်းလမ်းညွှန် & E-commerce</div>
       </div>
+    </div>
+
+    <div class="top-actions">
+      <!-- City Selector -->
+      <select id="citySelector" class="city-select" aria-label="မြို့ရွေးချယ်ရန်">
+        <option value="ဟင်္သာတ">🏙️ ဟင်္သာတ</option>
+      </select>
+
+      <!-- Shopping Cart Button -->
+      <button type="button" id="cartOpenBtn" class="icon-pill-btn" title="ဈေးဝယ်ခြင်း">
+        🛒 <span id="cartBadgeCount">0</span>
+      </button>
+
+      <!-- Access Code Status -->
+      <button type="button" id="voucherStatusBtn" class="icon-pill-btn gold-btn" style="display:none;">
+        🎟️ Code
+      </button>
+
+      <!-- PWA Install -->
+      <button type="button" id="installPwaBtn" class="icon-pill-btn gold-btn" style="display:none;">
+        📲 App
+      </button>
     </div>
   </header>
 
-  <!-- Emergency / Info Banner -->
+  <!-- Announcement Banner & Free Ambulance Notice -->
   <div id="announcementBanner" class="announcement-banner"></div>
-
-  <!-- Main Content -->
-  <main class="container">
-    <div id="freeAmbulanceNotice" class="free-ambulance-pill">
-      🚑 အရေးပေါ်အခြေအနေကြောင့် Ambulance ဖုန်းနံပါတ်နှင့် လိပ်စာများကို ၁ ပတ်စာ အခမဲ့ ကြည့်ရှုနိုင်ပါသည်
-    </div>
-
-    <div class="search-wrap">
-      <input type="text" id="searchInput" placeholder="မြန်မာ (သို့) English လို ရိုက်ရှာပါ... (ဥပမာ - ဆေးရုံ, Ambulance, ကားဂိတ်)" />
-      <span class="search-icon">🔍</span>
-    </div>
-
-    <div id="categoryPills" class="category-pills"></div>
-
-    <div id="cardsGrid" class="cards-grid">
-      <div class="empty-state">အချက်အလက်များ ရယူနေပါသည်...</div>
-    </div>
-  </main>
-
-  <!-- Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-item active" data-module="directory">
-      <span class="icon">📍</span>
-      <span>လမ်းညွှန်</span>
-    </button>
-    <button class="nav-item" data-module="shop">
-      <span class="icon">🛒</span>
-      <span>ဈေးဝယ်</span>
-    </button>
-    <button class="nav-item" data-module="community">
-      <span class="icon">📰</span>
-      <span>သတင်း/အလုပ်</span>
-    </button>
-    <button class="nav-item" data-module="guide">
-      <span class="icon">🏛️</span>
-      <span>ခရီးသွား</span>
-    </button>
-  </nav>
-
-  <!-- Floating Admin Chat -->
-  <button id="chatFab" class="chat-fab" title="Admin နှင့် စကားပြောရန်">💬</button>
-  <div id="chatBox" class="chat-box">
-    <div class="chat-header">
-      <span>💬 Admin နှင့် တိုက်ရိုက်စကားပြောရန်</span>
-      <button id="closeChatBtn">✕</button>
-    </div>
-    <div id="chatMessages" class="chat-messages">
-      <div class="msg admin">မင်္ဂလာပါ 🙏 ဟင်္သာတ Portal Admin ပါ။ သိလိုတာရှိရင် မေးမြန်းနိုင်ပါတယ်။</div>
-    </div>
-    <form id="chatForm" class="chat-input-area">
-      <input type="text" id="chatInput" placeholder="စာရိုက်ပို့ပါ..." required />
-      <button type="submit">ပို့ရန်</button>
-    </form>
+  <div id="freeAmbulanceNotice" class="free-amb-bar">
+    🚑 အရေးပေါ်ကာလ အထူးအစီအစဉ် — Ambulance ဖုန်းနံပါတ်များကို အခမဲ့ ကြည့်ရှုခေါ်ဆိုနိုင်ပါသည်
   </div>
 
-  <!-- Detail / Shared Item Modal -->
-  <div id="detailModal" class="modal-overlay">
+  <!-- Main Content -->
+  <main class="main-wrap">
+    <!-- Compact Search Bar -->
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="ရှာဖွေရန်... (ဥပမာ - ဆေးခန်း၊ ကားဂိတ်၊ အိုးဝေ၊ ဟိုတယ်)"
+        autocomplete="off"
+      />
+    </div>
+
+    <!-- Category Pills with Count & Scroll Cue -->
+    <div id="categoryPills"></div>
+
+    <!-- Dynamic Sub-Filter Bar (Cafe Sub-types / E-commerce Price Ranges) -->
+    <div id="subFilterBar" class="sub-filter-bar" style="display:none;"></div>
+
+    <!-- Compact 2-Column Cards Grid -->
+    <section id="cardsGrid" class="cards-grid"></section>
+  </main>
+
+  <!-- Full Detail Modal -->
+  <div id="detailModal" class="modal-backdrop">
     <div class="modal-card">
-      <button class="modal-close" id="closeDetailModal">✕</button>
+      <button type="button" id="closeDetailModal" class="modal-close-x">✕</button>
       <div id="detailModalBody"></div>
     </div>
   </div>
 
-  <!-- Paywall / Voucher Modal -->
-  <div id="voucherModal" class="modal-overlay">
+  <!-- Voucher / Paywall Modal -->
+  <div id="voucherModal" class="modal-backdrop">
     <div class="modal-card">
-      <button class="modal-close" id="closeVoucherModal">✕</button>
-      <h3 style="color:var(--primary); margin-bottom:8px;">🔐 ဖုန်းနံပါတ်နှင့် လိပ်စာ ကြည့်ရှုခွင့်</h3>
-      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;">
-        အကောင့်ဖွင့်စရာမလိုဘဲ Admin ထံမှ ဝယ်ယူထားသော <b>Access Code</b> ကို ရိုက်ထည့်ပြီး ကြည့်ရှုနိုင်ပါသည်။
-      </p>
-      <div id="paymentInfoBox" style="background:#F8FAFC; padding:10px; border-radius:10px; font-size:0.84rem; margin-bottom:12px; border:1px solid var(--border);"></div>
-      <input type="text" id="voucherCodeInput" class="form-input" placeholder="Access Code ထည့်ပါ (ဥပမာ - HTD-8842)" />
-      <button id="activateVoucherBtn" class="act-btn act-map" style="width:100%;">Code အသုံးပြုမည်</button>
-      <p id="voucherMsg" style="font-size:0.82rem; margin-top:8px; color:var(--danger);"></p>
+      <button type="button" id="closeVoucherModal" class="modal-close-x">✕</button>
+      <h3 style="margin:0 0 8px; color:#0F3D6E;">🔒 Access Code ဖြင့် ဖွင့်ရန်</h3>
+      <div id="paymentInfoBox" class="info-box"></div>
+      <input type="text" id="voucherCodeInput" class="form-input" placeholder="Access Code ရိုက်ထည့်ပါ (ဥပမာ - HTD-1234)" />
+      <button type="button" id="activateVoucherBtn" class="primary-full-btn">အတည်ပြုမည်</button>
+      <p id="voucherMsg" style="color:#DC2626; font-size:0.84rem; margin:8px 0 0;"></p>
     </div>
   </div>
 
+  <!-- Shopping Cart & Checkout Modal -->
+  <div id="cartModal" class="modal-backdrop">
+    <div class="modal-card">
+      <button type="button" id="closeCartModal" class="modal-close-x">✕</button>
+      <h3 style="margin:0 0 10px; color:#0F3D6E;">🛒 ဈေးဝယ်ခြင်းနှင့် မှာယူရန်</h3>
+      <div id="cartItemsList" class="cart-list"></div>
+      <div class="cart-summary">
+        <span>စုစုပေါင်း ကျသင့်ငွေ:</span>
+        <b id="cartTotalAmount">0 ကျပ်</b>
+      </div>
+
+      <form id="checkoutForm" class="checkout-form">
+        <input type="text" id="cName" class="form-input" placeholder="ဝယ်သူအမည် *" required />
+        <input type="tel" id="cPhone" class="form-input" placeholder="ဆက်သွယ်ရန် ဖုန်းနံပါတ် *" required />
+        <input type="text" id="cCity" class="form-input" placeholder="မြို့နာမည် (ဥပမာ - ဟင်္သာတ) *" required />
+        <textarea id="cAddress" class="form-input" rows="2" placeholder="ပို့ဆောင်ရမည့် လိပ်စာအပြည့်အစုံ *" required></textarea>
+        <select id="cPayment" class="form-input">
+          <option value="COD (အိမ်ရောက်ငွေချေ)">💵 COD (အိမ်ရောက်ငွေချေ)</option>
+          <option value="KBZPay">📱 KBZPay ဖြင့် ငွေလွှဲမည်</option>
+          <option value="WavePay">📱 WavePay ဖြင့် ငွေလွှဲမည်</option>
+        </select>
+        <button type="submit" id="submitOrderBtn" class="primary-full-btn">✅ အော်ဒါတင်မည်</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live Chat Floating Button & Box -->
+  <button type="button" id="chatFab" class="chat-fab" title="Admin နှင့် စကားပြောရန်">💬</button>
+  <div id="chatBox" class="chat-box">
+    <div class="chat-head">
+      <span>💬 Admin Live Chat</span>
+      <button type="button" id="closeChatBtn" style="background:none; border:none; color:#fff; font-size:1.1rem; cursor:pointer;">✕</button>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+      <div class="msg admin">မင်္ဂလာပါ 🙏 ဟင်္သာတ Portal Admin ပါ။ သိလိုတာရှိရင် မေးမြန်းနိုင်ပါတယ်။</div>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <input type="text" id="chatInput" placeholder="စာရိုက်ပါ..." autocomplete="off" />
+      <button type="submit">ပို့</button>
+    </form>
+  </div>
+
+  <!-- Toast Notification -->
   <div id="toast" class="toast"></div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" data-module="directory">
+      <span class="nav-ico">📍</span>
+      <span>လမ်းညွှန်</span>
+    </button>
+    <button type="button" class="nav-item" data-module="shop">
+      <span class="nav-ico">🛒</span>
+      <span>ဈေးဝယ်</span>
+    </button>
+    <button type="button" class="nav-item" data-module="community">
+      <span class="nav-ico">📰</span>
+      <span>သတင်း/အလုပ်</span>
+    </button>
+    <button type="button" class="nav-item" data-module="guide">
+      <span class="nav-ico">🏛️</span>
+      <span>ခရီးသွား</span>
+    </button>
+  </nav>
 
   <script type="module" src="/js/app.js"></script>
 </body>

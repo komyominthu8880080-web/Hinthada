@@ -1,50 +1,115 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue, get, set, push, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, onValue, get, push, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { firebaseConfig, PAYMENT_INFO, IMGBB_API_KEY } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-// All Categories (Admin မှ ထပ်တိုးလိုက်သည်များပါ အလိုလို ပေါင်းထည့်မည်)
-const BASE_CATEGORIES = [
+// ==========================================
+// DEFAULT CITIES & CATEGORIES
+// ==========================================
+const DEFAULT_CITIES = [
+  "ဟင်္သာတ", "ရန်ကုန်", "မန္တလေး", "ပုသိမ်", "ဇလွန်", "လေးမျက်နှာ",
+  "ကြံခင်း", "မြန်အောင်", "အင်္ဂပူ", "ကျုံပျော်", "မြောင်းမြ", "မအူပင်",
+  "ဖျာပုံ", "ဘိုကလေး", "နေပြည်တော်", "ပဲခူး", "ပြည်", "တောင်ကြီး", "မော်လမြိုင်"
+];
+
+const DEFAULT_CATEGORIES_ARR = [
+  { id: "ambulance", label: "🚑 Ambulance", module: "directory" },
+  { id: "hospital", label: "🏥 ဆေးရုံ/ဆေးခန်း", module: "directory" },
+  { id: "bus", label: "🚌 ကားဂိတ်", module: "directory" },
+  { id: "restaurant", label: "🍜 စားသောက်ဆိုင်", module: "directory" },
+  { id: "hotel", label: "🏨 Hotel / တည်းခိုခန်း", module: "directory" },
+  { id: "cafe_drink", label: "☕ အစားအသောက်ဆိုင်", module: "directory" },
+  { id: "owai", label: "🛺 အိုးဝေ", module: "directory" },
+  { id: "shop_dir", label: "🏪 ဆိုင်များ", module: "directory" },
+  { id: "bank", label: "🏦 Bank များ", module: "directory" },
+  { id: "gov_office", label: "🏛️ အစိုးရရုံးများ", module: "directory" },
+  { id: "jobs", label: "💼 အလုပ်အကိုင်", module: "community" },
+  { id: "realestate", label: "🏠 အိမ်ခြံမြေ", module: "community" },
+  { id: "news", label: "📢 မြို့တွင်းသတင်း", module: "community" },
+  { id: "events", label: "🎉 ပွဲလမ်းသဘင်", module: "community" },
+  { id: "pagoda", label: "🛕 ဘုရားစေတီ", module: "guide" },
+  { id: "attraction", label: "🌳 လည်ပတ်စရာ", module: "guide" },
+  { id: "history", label: "📖 သမိုင်းကြောင်း", module: "guide" }
+];
+
+const SHOP_CATEGORIES = [
   { id: "all", label: "✨ အားလုံး" },
-  { id: "ambulance", label: "🚑 Ambulance" },
-  { id: "hospital", label: "🏥 ဆေးရုံ/ဆေးခန်း" },
-  { id: "bus", label: "🚌 ကားဂိတ်" },
-  { id: "restaurant", label: "🍜 စားသောက်ဆိုင်" },
-  { id: "hotel", label: "🏨 ဟိုတယ်" },
-  { id: "shop_dir", label: "🏪 ဆိုင်များ" },
-  { id: "news", label: "📢 မြို့တွင်းသတင်း" },
-  { id: "jobs", label: "💼 အလုပ်အကိုင်" },
-  { id: "realestate", label: "🏠 အိမ်ခြံမြေ" },
-  { id: "events", label: "🎉 ပွဲလမ်းသဘင်" },
-  { id: "pagoda", label: "🛕 ဘုရားစေတီ" },
-  { id: "attraction", label: "🌳 လည်ပတ်စရာ" },
-  { id: "history", label: "📖 သမိုင်းကြောင်း" },
   { id: "food", label: "🍱 အစားအသောက်" },
   { id: "local_product", label: "🌾 ဒေသထွက်ကုန်" },
   { id: "general", label: "📦 အထွေထွေပစ္စည်း" },
-  { id: "delivery", label: "🛵 Delivery" }
+  { id: "delivery", label: "🛵 Delivery" },
+  { id: "fashion", label: "👕 အဝတ်အထည်/အလှအပ" },
+  { id: "electronics", label: "📱 လျှပ်စစ်/ဖုန်းပစ္စည်း" }
 ];
 
-let allCategoriesList = [...BASE_CATEGORIES];
-let currentModule = "directory";
-let currentCategory = "all";
-let searchQuery = "";
+const STORY_CATS = new Set(["news", "events", "pagoda", "attraction", "history"]);
+
+// ==========================================
+// STATE & LOCAL CACHE (VPN / OFFLINE RESILIENT)
+// ==========================================
+let citiesList = JSON.parse(localStorage.getItem("htd_cache_cities") || "null") || [...DEFAULT_CITIES];
+let orderedCategories = JSON.parse(localStorage.getItem("htd_cache_cat_order") || "null") || [...DEFAULT_CATEGORIES_ARR];
 let allListings = JSON.parse(localStorage.getItem("htd_cache_listings") || "{}");
 let allProducts = JSON.parse(localStorage.getItem("htd_cache_products") || "{}");
 let allRatings = JSON.parse(localStorage.getItem("htd_cache_ratings") || "{}");
 let settings = JSON.parse(localStorage.getItem("htd_cache_settings") || '{"banner":{},"paywall":{"enabled":false,"emergencyFreeAmbulanceUntil":0}}');
+
+let selectedCity = localStorage.getItem("htd_selected_city") || "ဟင်္သာတ";
+let currentModule = "directory";
+let currentCategory = "all";
+let currentSubFilter = "all";
+let searchQuery = "";
 let pendingUnlockId = null;
 
-// Guest ID (No account needed)
+// Guest ID
 let guestId = localStorage.getItem("htd_guest_id");
 if (!guestId) {
   guestId = "guest_" + Math.random().toString(36).substring(2, 10);
   localStorage.setItem("htd_guest_id", guestId);
 }
 
-// Unlocked items cache in localStorage
+// Shopping Cart State
+let cart = JSON.parse(localStorage.getItem("htd_cart") || "[]");
+
+function saveCart() {
+  localStorage.setItem("htd_cart", JSON.stringify(cart));
+  updateCartBadge();
+}
+
+function updateCartBadge() {
+  const badge = document.getElementById("cartBadgeCount");
+  if (!badge) return;
+  const totalQty = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  badge.textContent = totalQty;
+}
+
+// Helpers
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function parsePhones(rawPhone) {
+  return String(rawPhone || "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 function getUnlockedItems() {
   return JSON.parse(localStorage.getItem("htd_unlocked_items") || "[]");
 }
@@ -56,34 +121,9 @@ function addUnlockedItem(id) {
   }
 }
 
-// Toast helper
-function showToast(msg) {
-  const t = document.getElementById("toast");
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2600);
-}
-
-// HTML Escape helper
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-// Phone list parser helper
-function parsePhones(rawPhone) {
-  return String(rawPhone || "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
-}
-
-// PWA Install Prompt
+// ==========================================
+// PWA & PAYMENT INFO
+// ==========================================
 let deferredPrompt;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
@@ -102,7 +142,6 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 
-// Payment Info in Voucher Modal
 const paymentBox = document.getElementById("paymentInfoBox");
 if (paymentBox) {
   paymentBox.innerHTML = `
@@ -113,52 +152,90 @@ if (paymentBox) {
   `;
 }
 
-// Listen to Settings (Banner & Paywall) with Local Cache Fallback
+// ==========================================
+// CITY SELECTOR RENDERING
+// ==========================================
+function renderCitySelector() {
+  const sel = document.getElementById("citySelector");
+  if (!sel) return;
+  sel.innerHTML =
+    `<option value="all">🇲🇲 တစ်နိုင်ငံလုံး</option>` +
+    citiesList.map((c) => `<option value="${escapeHtml(c)}">🏙️ ${escapeHtml(c)}</option>`).join("");
+
+  if (selectedCity !== "all" && !citiesList.includes(selectedCity)) {
+    selectedCity = "ဟင်္သာတ";
+  }
+  sel.value = selectedCity;
+}
+
+document.getElementById("citySelector")?.addEventListener("change", (e) => {
+  selectedCity = e.target.value;
+  localStorage.setItem("htd_selected_city", selectedCity);
+  renderCategoryPills();
+  renderCards();
+});
+
+// ==========================================
+// FIREBASE REALTIME LISTENERS
+// ==========================================
 onValue(ref(db, "settings"), (snap) => {
   if (snap.exists()) {
     settings = snap.val() || { banner: {}, paywall: {} };
     localStorage.setItem("htd_cache_settings", JSON.stringify(settings));
   }
+  if (Array.isArray(settings.cities) && settings.cities.length) {
+    citiesList = settings.cities;
+    localStorage.setItem("htd_cache_cities", JSON.stringify(citiesList));
+  }
+  if (Array.isArray(settings.category_order) && settings.category_order.length) {
+    const existingIds = new Set(settings.category_order.map((c) => c.id));
+    const missing = DEFAULT_CATEGORIES_ARR.filter((d) => !existingIds.has(d.id));
+    orderedCategories = [...settings.category_order, ...missing];
+    localStorage.setItem("htd_cache_cat_order", JSON.stringify(orderedCategories));
+  }
+  renderCitySelector();
   renderBanner();
   renderFreeAmbulanceNotice();
   const vBtn = document.getElementById("voucherStatusBtn");
   if (vBtn) vBtn.style.display = settings.paywall?.enabled ? "inline-block" : "none";
-  renderCards();
-});
-
-// Listen to Custom Categories from Admin (Auto-sync)
-onValue(ref(db, "categories"), (snap) => {
-  const customCats = snap.val() || {};
-  const existingIds = new Set(BASE_CATEGORIES.map((c) => c.id));
-  const extraItems = Object.entries(customCats)
-    .filter(([id]) => !existingIds.has(id))
-    .map(([id, label]) => ({ id, label }));
-
-  allCategoriesList = [...BASE_CATEGORIES, ...extraItems];
   renderCategoryPills();
   renderCards();
 });
 
-// Listen to Listings (Directory, Community, Guide)
+onValue(ref(db, "categories"), (snap) => {
+  const customCats = snap.val();
+  if (!customCats || Array.isArray(settings.category_order)) return;
+  const existingIds = new Set(orderedCategories.map((c) => c.id));
+  const extra = Object.entries(customCats)
+    .filter(([id]) => !existingIds.has(id))
+    .map(([id, label]) => ({ id, label, module: "directory" }));
+  if (extra.length) {
+    orderedCategories = [...orderedCategories, ...extra];
+    renderCategoryPills();
+  }
+});
+
 onValue(ref(db, "listings"), (snap) => {
   if (snap.exists()) {
     allListings = snap.val() || {};
     localStorage.setItem("htd_cache_listings", JSON.stringify(allListings));
   }
+  renderCategoryPills();
   renderCards();
   checkDeepLink();
 });
 
-// Listen to Products (Shop)
 onValue(ref(db, "products"), (snap) => {
   if (snap.exists()) {
     allProducts = snap.val() || {};
     localStorage.setItem("htd_cache_products", JSON.stringify(allProducts));
   }
-  if (currentModule === "shop") renderCards();
+  if (currentModule === "shop") {
+    renderCategoryPills();
+    renderCards();
+  }
 });
 
-// Listen to Ratings (Public shows average + name/stars/comment only)
 onValue(ref(db, "ratings"), (snap) => {
   if (snap.exists()) {
     allRatings = snap.val() || {};
@@ -167,6 +244,9 @@ onValue(ref(db, "ratings"), (snap) => {
   renderCards();
 });
 
+// ==========================================
+// BANNER, PAYWALL & COUNTS
+// ==========================================
 function isEmergencyAmbulanceFree() {
   const until = settings.paywall?.emergencyFreeAmbulanceUntil || 0;
   return Date.now() < until;
@@ -207,42 +287,66 @@ function renderBanner() {
 function renderFreeAmbulanceNotice() {
   const el = document.getElementById("freeAmbulanceNotice");
   if (!el) return;
-  if (isEmergencyAmbulanceFree()) {
-    el.classList.add("show");
-  } else {
-    el.classList.remove("show");
-  }
+  el.classList.toggle("show", isEmergencyAmbulanceFree());
 }
 
-function countMatchingItemsForCat(catId) {
-  const source = currentModule === "shop" ? allProducts : allListings;
-  const items = Object.values(source).filter((item) => !item.is_hidden);
+function matchesCity(item) {
+  if (selectedCity === "all") return true;
+  const itemCity = item.city || "ဟင်္သာတ";
+  if (itemCity === "တစ်နိုင်ငံလုံး") return true;
+  return itemCity === selectedCity;
+}
+
+function getCategoryCount(catId) {
+  if (currentModule === "shop") {
+    const prods = Object.values(allProducts).filter((p) => p && !p.is_hidden && matchesCity(p));
+    if (catId === "all") return prods.length;
+    return prods.filter((p) => (Array.isArray(p.categories) ? p.categories.includes(catId) : p.category === catId)).length;
+  }
+
+  const items = Object.values(allListings).filter((i) => i && !i.is_hidden && matchesCity(i));
   if (catId === "all") {
-    if (currentModule === "shop") return items.length;
     return items.filter((i) => (i.module || "directory") === currentModule).length;
   }
-  return items.filter((item) => {
-    if (Array.isArray(item.categories) && item.categories.includes(catId)) return true;
-    return item.category === catId;
-  }).length;
+  return items.filter((i) => i.category === catId).length;
+}
+
+function getCategoryLabel(catId) {
+  const found =
+    orderedCategories.find((c) => c.id === catId) ||
+    SHOP_CATEGORIES.find((c) => c.id === catId);
+  return found ? found.label : catId;
 }
 
 function renderCategoryPills() {
   const wrap = document.getElementById("categoryPills");
   if (!wrap) return;
-  wrap.className = "category-pills modern-pills-shell";
+  wrap.className = "modern-pills-shell";
 
-  const pillsHtml = allCategoriesList
+  let list = [];
+  if (currentModule === "shop") {
+    list = SHOP_CATEGORIES;
+  } else {
+    const modCats = orderedCategories.filter((c) => {
+      if (currentModule === "directory") return !c.module || c.module === "directory";
+      return c.module === currentModule;
+    });
+    const otherCats = orderedCategories.filter((c) => !modCats.some((m) => m.id === c.id));
+    list = [{ id: "all", label: "✨ အားလုံး" }, ...modCats, ...otherCats];
+  }
+
+  const pillsHtml = list
     .map((c) => {
       const isActive = currentCategory === c.id;
-      const cnt = isActive ? ` <span class="pill-count">${countMatchingItemsForCat(c.id)}</span>` : "";
+      const count = getCategoryCount(c.id);
       return `
         <button
           type="button"
           class="htd-cat-pill ${isActive ? "is-active" : ""}"
           data-cat="${escapeHtml(c.id)}"
         >
-          ${escapeHtml(c.label)}${cnt}
+          <span>${escapeHtml(c.label)}</span>
+          <span class="pill-count">${count}</span>
         </button>
       `;
     })
@@ -257,7 +361,9 @@ function renderCategoryPills() {
   track.querySelectorAll(".htd-cat-pill").forEach((btn) => {
     btn.onclick = () => {
       currentCategory = btn.dataset.cat;
+      currentSubFilter = "all";
       renderCategoryPills();
+      renderSubFilterBar();
       renderCards();
       const activeBtn = track.querySelector(`.htd-cat-pill[data-cat="${CSS.escape(currentCategory)}"]`);
       activeBtn?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
@@ -267,11 +373,53 @@ function renderCategoryPills() {
   document.getElementById("scrollPillsRightBtn")?.addEventListener("click", () => {
     track.scrollBy({ left: 180, behavior: "smooth" });
   });
+
+  renderSubFilterBar();
 }
 
-function getCategoryLabel(_mod, catId) {
-  const found = allCategoriesList.find((c) => c.id === catId);
-  return found ? found.label : catId;
+function renderSubFilterBar() {
+  const bar = document.getElementById("subFilterBar");
+  if (!bar) return;
+
+  if (currentModule === "shop") {
+    const priceChips = [
+      { id: "all", label: "💰 ဈေးအားလုံး" },
+      { id: "under_10k", label: "၁၀,၀၀၀ အောက်" },
+      { id: "10k_50k", label: "၁၀,၀၀၀ - ၅၀,၀၀၀" },
+      { id: "over_50k", label: "၅၀,၀၀၀ အထက်" }
+    ];
+    bar.style.display = "flex";
+    bar.innerHTML = priceChips
+      .map(
+        (ch) => `<button type="button" class="sub-chip ${currentSubFilter === ch.id ? "active" : ""}" data-sub="${ch.id}">${ch.label}</button>`
+      )
+      .join("");
+  } else if (currentCategory === "cafe_drink") {
+    const cafeChips = [
+      { id: "all", label: "အားလုံး" },
+      { id: "Coffee", label: "☕ Coffee" },
+      { id: "Drink", label: "🧋 Drink" },
+      { id: "Snack", label: "🍿 Snack" }
+    ];
+    bar.style.display = "flex";
+    bar.innerHTML = cafeChips
+      .map(
+        (ch) => `<button type="button" class="sub-chip ${currentSubFilter === ch.id ? "active" : ""}" data-sub="${ch.id}">${ch.label}</button>`
+      )
+      .join("");
+  } else {
+    bar.style.display = "none";
+    bar.innerHTML = "";
+    return;
+  }
+
+  bar.querySelectorAll(".sub-chip").forEach((btn) => {
+    btn.onclick = () => {
+      currentSubFilter = btn.dataset.sub;
+      renderSubFilterBar();
+      renderCards();
+    };
+  });
 }
 
 function getRatingSummary(itemId) {
@@ -284,11 +432,757 @@ function getRatingSummary(itemId) {
   return { avg: (total / count).toFixed(1), count };
 }
 
-// Multiple Phone Chooser Modal
+// ==========================================
+// COMPACT 2-COLUMN CARDS RENDERING
+// ==========================================
+function getQuickSummaryLine(item) {
+  const ex = item.extra || {};
+  if (item.category === "bus" && Array.isArray(ex.routes) && ex.routes[0]) {
+    return `🚌 ${ex.routes[0].price || ex.routes[0].route || ""}`;
+  }
+  if (item.category === "hotel" && Array.isArray(ex.rooms) && ex.rooms[0]) {
+    const r = ex.rooms[0];
+    return `🛏️ ${r.price_no_pool || r.price_with_pool || r.type || ""}`;
+  }
+  if (item.category === "owai" && Array.isArray(ex.rates) && ex.rates[0]) {
+    return `🛺 ${ex.rates[0].distance || ""}: ${ex.rates[0].price || ""}`;
+  }
+  if (item.category === "jobs" && Array.isArray(ex.positions) && ex.positions[0]) {
+    return `💼 ${ex.positions[0].role || ""} (${ex.positions[0].salary || ""})`;
+  }
+  if (item.category === "realestate") {
+    return ex.re_mode === "rent"
+      ? `🔑 အငှား: ${ex.rent_price || ""}`
+      : `🏷️ အရောင်း: ${ex.sale_price || ""}`;
+  }
+  if (item.category === "hospital" && Array.isArray(ex.doctors) && ex.doctors[0]) {
+    return `🩺 ${ex.doctors[0].name || ""}`;
+  }
+  return item.address ? `📍 ${item.address}` : item.description || "";
+}
+
+function renderCards() {
+  const grid = document.getElementById("cardsGrid");
+  if (!grid) return;
+
+  const isShop = currentModule === "shop";
+  const source = isShop ? allProducts : allListings;
+  const q = searchQuery.trim().toLowerCase();
+
+  const entries = Object.entries(source)
+    .filter(([_id, item]) => {
+      if (!item || item.is_hidden) return false;
+      if (!matchesCity(item)) return false;
+
+      if (isShop) {
+        if (currentCategory !== "all") {
+          const cats = Array.isArray(item.categories) ? item.categories : [item.category];
+          if (!cats.includes(currentCategory)) return false;
+        }
+        const price = Number(item.price) || 0;
+        if (currentSubFilter === "under_10k" && price >= 10000) return false;
+        if (currentSubFilter === "10k_50k" && (price < 10000 || price > 50000)) return false;
+        if (currentSubFilter === "over_50k" && price <= 50000) return false;
+      } else {
+        if (currentCategory !== "all") {
+          if (item.category !== currentCategory) return false;
+        } else if ((item.module || "directory") !== currentModule) {
+          return false;
+        }
+
+        if (currentCategory === "cafe_drink" && currentSubFilter !== "all") {
+          const subs = item.extra?.sub_types || [];
+          if (!subs.includes(currentSubFilter)) return false;
+        }
+      }
+
+      if (q) {
+        const hay = `${item.name_mm || ""} ${item.name_en || ""} ${item.keywords || ""} ${item.address || ""} ${item.description || ""} ${item.shop_name || ""} ${item.sku || ""} ${item.city || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
+
+  if (entries.length === 0) {
+    grid.innerHTML = `<div class="empty-state">ရွေးချယ်ထားသော မြို့/ကဏ္ဍတွင် အချက်အလက် မရှိသေးပါ။</div>`;
+    return;
+  }
+
+  grid.innerHTML = entries
+    .map(([id, item]) => {
+      const locked = isItemLocked(id, item);
+      const imgUrl = item.image_url || "/assets/logo.png";
+      const displayName = item.name_mm || item.name_en || item.shop_name || "Unnamed";
+      const ratingInfo = getRatingSummary(id);
+      const phones = parsePhones(item.phone);
+      const itemCity = item.city || "ဟင်္သာတ";
+
+      // Shop Card (Tolimoli E-commerce Style)
+      if (isShop) {
+        const st = item.stock_status || "in_stock";
+        const stockBadge =
+          st === "out_of_stock"
+            ? `<span class="badge-stock stock-out">ကုန်ပြီ</span>`
+            : st === "low_stock"
+            ? `<span class="badge-stock stock-low">လက်ကျန်နည်း</span>`
+            : `<span class="badge-stock stock-in">• Stock ရှိ</span>`;
+
+        const origPriceHtml =
+          Number(item.original_price) > Number(item.price)
+            ? `<del>${Number(item.original_price).toLocaleString()}</del>`
+            : "";
+
+        return `
+          <article class="card" data-open-detail="${id}" data-type="product" style="cursor:pointer;">
+            <div class="card-img-wrap">
+              <img src="${imgUrl}" alt="${escapeHtml(displayName)}" loading="lazy" />
+              ${item.sku ? `<span class="badge-cat">${escapeHtml(item.sku)}</span>` : ""}
+              ${stockBadge}
+              <span class="badge-city">🏙️ ${escapeHtml(itemCity)}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${escapeHtml(displayName)}</div>
+              <div class="card-price">${Number(item.price || 0).toLocaleString()} MMK ${origPriceHtml}</div>
+              <div class="card-meta-row">
+                <span class="rating-mini">⭐ ${ratingInfo.avg} (${ratingInfo.count})</span>
+                <button type="button" class="rate-mini-btn" data-rate-id="${id}" data-rate-name="${encodeURIComponent(displayName)}">⭐ Rate</button>
+              </div>
+              <div class="card-actions">
+                <button
+                  type="button"
+                  class="act-btn act-cart"
+                  data-add-cart="${id}"
+                  ${st === "out_of_stock" ? "disabled style='opacity:0.5;'" : ""}
+                >
+                  🛒 ခြင်းထဲထည့်
+                </button>
+                <button type="button" class="act-btn act-share" data-share="${id}" data-title="${escapeHtml(displayName)}">🔗</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      // Directory / Community / Guide Card (Compact KBZPay Card Style)
+      const isFreeAmb = item.category === "ambulance" && isEmergencyAmbulanceFree();
+      const quickLine = getQuickSummaryLine(item);
+
+      let phoneBtnHtml = "";
+      if (phones.length === 1) {
+        phoneBtnHtml = `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}">📞 ဖုန်းခေါ်</a>`;
+      } else if (phones.length > 1) {
+        phoneBtnHtml = `<button type="button" class="act-btn act-call" data-phones="${encodeURIComponent(item.phone)}" data-pname="${encodeURIComponent(displayName)}">📞 ခေါ်ရန် (${phones.length})</button>`;
+      } else {
+        phoneBtnHtml = `<button type="button" class="act-btn act-map" data-view-btn="${id}">👁️ အသေးစိတ်</button>`;
+      }
+
+      return `
+        <article class="card" data-open-detail="${id}" data-type="listing" style="cursor:pointer;">
+          <div class="card-img-wrap">
+            <img src="${imgUrl}" alt="${escapeHtml(displayName)}" loading="lazy" />
+            <span class="badge-cat">${escapeHtml(getCategoryLabel(item.category))}</span>
+            ${isFreeAmb ? `<span class="badge-free">FREE</span>` : ""}
+            <span class="badge-city">🏙️ ${escapeHtml(itemCity)}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(displayName)}</div>
+            ${quickLine ? `<div class="card-sub">${escapeHtml(quickLine)}</div>` : ""}
+            <div class="card-meta-row">
+              <span class="rating-mini">⭐ ${ratingInfo.avg} (${ratingInfo.count})</span>
+              <button type="button" class="rate-mini-btn" data-rate-id="${id}" data-rate-name="${encodeURIComponent(displayName)}">⭐ Rate</button>
+            </div>
+            ${
+              locked
+                ? `<div class="card-actions"><button type="button" class="act-btn act-lock" data-unlock="${id}">🔒 Code ဖြင့်ကြည့်ရန်</button></div>`
+                : `<div class="card-actions">
+                    ${phoneBtnHtml}
+                    <button type="button" class="act-btn act-share" data-share="${id}" data-title="${escapeHtml(displayName)}">🔗</button>
+                   </div>`
+            }
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  // Event Bindings
+  grid.querySelectorAll("[data-open-detail]").forEach((cardEl) => {
+    cardEl.addEventListener("click", (e) => {
+      if (e.target.closest("a, button")) return;
+      const cid = cardEl.dataset.openDetail;
+      const isProd = cardEl.dataset.type === "product";
+      openFullDetailModal(cid, isProd ? allProducts[cid] : allListings[cid], isProd);
+    });
+  });
+
+  grid.querySelectorAll("[data-view-btn]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const cid = btn.dataset.viewBtn;
+      openFullDetailModal(cid, allListings[cid], false);
+    };
+  });
+
+  grid.querySelectorAll("[data-add-cart]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      addToCart(btn.dataset.addCart);
+    };
+  });
+
+  grid.querySelectorAll("[data-share]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      shareItem(btn.dataset.share, btn.dataset.title);
+    };
+  });
+
+  grid.querySelectorAll("[data-unlock]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openUnlockFlow(btn.dataset.unlock);
+    };
+  });
+
+  grid.querySelectorAll("[data-rate-id]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openRatingModal(btn.dataset.rateId, decodeURIComponent(btn.dataset.rateName));
+    };
+  });
+
+  grid.querySelectorAll("[data-phones]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openPhoneChooserModal(decodeURIComponent(btn.dataset.pname), decodeURIComponent(btn.dataset.phones));
+    };
+  });
+}
+
+// ==========================================
+// FULL DETAIL MODAL (ALL 12+ CATEGORIES & STORY LAYOUT)
+// ==========================================
+function buildCategoryExtraHTML(catId, ex = {}) {
+  if (!ex || typeof ex !== "object") return "";
+  const sections = [];
+
+  // 1. Ambulance
+  if (catId === "ambulance" && ex.service_type) {
+    sections.push(`<div class="info-box">🚑 <b>ဝန်ဆောင်မှု:</b> ${escapeHtml(ex.service_type)}</div>`);
+  }
+
+  // 2. Hospital
+  if (catId === "hospital") {
+    const tags = [];
+    if (ex.emergency_24h) tags.push("🚨 ၂၄ နာရီ အရေးပေါ် လက်ခံသည်");
+    if (ex.has_lab) tags.push("🧪 ဓာတ်ခွဲခန်း / X-Ray / Ultrasound ရှိသည်");
+    if (tags.length) sections.push(`<div class="info-box">${tags.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.doctors) && ex.doctors.length) {
+      const docCards = ex.doctors
+        .map(
+          (d) => `
+          <div style="padding:8px; border:1px solid #E2E8F0; border-radius:8px; margin-bottom:6px; background:#fff; font-size:0.83rem;">
+            <b>🩺 ${escapeHtml(d.name)}</b><br>
+            ${d.morning ? `☀️ မနက်ပိုင်း: ${escapeHtml(d.morning)}<br>` : ""}
+            ${d.evening ? `🌙 ညနေပိုင်း: ${escapeHtml(d.evening)}<br>` : ""}
+            ${d.off_days ? `<span style="color:#DC2626;">🚫 ပိတ်ရက်: ${escapeHtml(d.off_days)}</span>` : ""}
+          </div>
+        `
+        )
+        .join("");
+      sections.push(`<div style="margin:8px 0;"><b>📋 ဆရာဝန် / ဆရာမ အချိန်ဇယားများ</b><div style="margin-top:6px;">${docCards}</div></div>`);
+    }
+  }
+
+  // 3. Bus
+  if (catId === "bus") {
+    const meta = [];
+    if (ex.bus_type) meta.push(`🚌 <b>ကားအမျိုးအစား:</b> ${escapeHtml(ex.bus_type)}`);
+    if (ex.has_parcel) meta.push(`📦 ပါဆယ်/ကုန်ပစ္စည်း တင်ပို့ပေးသည်`);
+    if (meta.length) sections.push(`<div class="info-box">${meta.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.routes) && ex.routes.length) {
+      const rHtml = ex.routes
+        .map(
+          (r) => `
+          <div style="padding:8px; border:1px solid #BFDBFE; border-radius:8px; margin-bottom:6px; background:#EFF6FF; font-size:0.83rem;">
+            <b>🛣️ ${escapeHtml(r.route)}</b> — <b style="color:#0F3D6E;">${escapeHtml(r.price)}</b><br>
+            ${r.times ? `🕒 ထွက်ချိန်: ${escapeHtml(r.times)}<br>` : ""}
+            ${r.daily_count ? `🚐 တစ်နေ့ အစီးရေ: ${escapeHtml(r.daily_count)}` : ""}
+          </div>
+        `
+        )
+        .join("");
+      sections.push(`<div style="margin:8px 0;"><b>🎫 ခရီးစဉ်နှင့် ကားထွက်ချိန်များ</b><div style="margin-top:6px;">${rHtml}</div></div>`);
+    }
+  }
+
+  // 4. Restaurant & 6. Cafe/Drink/Snack
+  if (catId === "restaurant" || catId === "cafe_drink") {
+    const badges = [];
+    if (Array.isArray(ex.sub_types) && ex.sub_types.length) badges.push(`🏷️ ${ex.sub_types.join(", ")}`);
+    if (ex.hours) badges.push(`🕒 ဖွင့်ချိန်: ${escapeHtml(ex.hours)}`);
+    if (ex.has_bar) badges.push("🍸 Bar ပါသည်");
+    if (ex.has_unplugged) badges.push(`🎸 Unplugged ပါသည် ${ex.unplugged_schedule ? `(${escapeHtml(ex.unplugged_schedule)})` : ""}`);
+    if (ex.has_private_room) badges.push("🚪 VIP သီးသန့်ခန်း ပါသည်");
+    if (ex.has_delivery) badges.push("🛵 Delivery ပို့ပေးသည်");
+    if (badges.length) sections.push(`<div class="info-box">${badges.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.foods) && ex.foods.length) {
+      sections.push(
+        `<div class="info-box"><b>🍽️ စားကောင်းသည့် အစားအစာများ</b><ul style="margin:4px 0 0 16px;">${ex.foods
+          .map((f) => `<li>${escapeHtml(f.name)} ${f.price ? `— <b>${escapeHtml(f.price)}</b>` : ""}</li>`)
+          .join("")}</ul></div>`
+      );
+    }
+    if (Array.isArray(ex.drinks) && ex.drinks.length) {
+      sections.push(
+        `<div class="info-box"><b>🍹 သောက်ကောင်းသည့် Drinks များ</b><ul style="margin:4px 0 0 16px;">${ex.drinks
+          .map((d) => `<li>${escapeHtml(d.name)} ${d.price ? `— <b>${escapeHtml(d.price)}</b>` : ""}</li>`)
+          .join("")}</ul></div>`
+      );
+    }
+  }
+
+  // 5. Hotel / Guesthouse
+  if (catId === "hotel") {
+    const feats = [];
+    if (ex.checkin_out) feats.push(`🕒 Check-in/out: ${escapeHtml(ex.checkin_out)}`);
+    if (ex.has_pool) feats.push("🏊 ရေကူးကန် ပါသည်");
+    if (ex.has_bar) feats.push("🍸 Bar ပါသည်");
+    if (ex.has_unplugged) feats.push(`🎸 Unplugged ပါသည် ${ex.unplugged_schedule ? `(${escapeHtml(ex.unplugged_schedule)})` : ""}`);
+    if (ex.has_parking) feats.push("🅿️ Car Parking ပါသည်");
+    if (ex.has_ev) feats.push("⚡ EV Charging ပါသည်");
+    if (ex.has_breakfast) feats.push("🍳 မနက်စာ (Breakfast) ပါသည်");
+    if (feats.length) sections.push(`<div class="info-box">${feats.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.rooms) && ex.rooms.length) {
+      const rmHtml = ex.rooms
+        .map(
+          (rm) => `
+          <div style="padding:8px; border:1px solid #FDE68A; border-radius:8px; margin-bottom:6px; background:#FEFCE8; font-size:0.83rem;">
+            <b>🛏️ ${escapeHtml(rm.type)}</b><br>
+            ${rm.price_no_pool ? `• ရေကူးကန် မပါ: <b>${escapeHtml(rm.price_no_pool)}</b><br>` : ""}
+            ${rm.price_with_pool ? `• 🏊 ရေကူးကန် အပါ: <b>${escapeHtml(rm.price_with_pool)}</b>` : ""}
+          </div>
+        `
+        )
+        .join("");
+      sections.push(`<div style="margin:8px 0;"><b>🏨 အခန်းခ ဈေးနှုန်းများ</b><div style="margin-top:6px;">${rmHtml}</div></div>`);
+    }
+    if (Array.isArray(ex.foods) && ex.foods.length) {
+      sections.push(
+        `<div class="info-box"><b>🍽️ အစားအစာ မီနူး</b><ul style="margin:4px 0 0 16px;">${ex.foods
+          .map((f) => `<li>${escapeHtml(f.name)} ${f.price ? `— <b>${escapeHtml(f.price)}</b>` : ""}</li>`)
+          .join("")}</ul></div>`
+      );
+    }
+    if (Array.isArray(ex.drinks) && ex.drinks.length) {
+      sections.push(
+        `<div class="info-box"><b>🍹 Drinks မီနူး</b><ul style="margin:4px 0 0 16px;">${ex.drinks
+          .map((d) => `<li>${escapeHtml(d.name)} ${d.price ? `— <b>${escapeHtml(d.price)}</b>` : ""}</li>`)
+          .join("")}</ul></div>`
+      );
+    }
+  }
+
+  // 7. Jobs
+  if (catId === "jobs") {
+    const info = [];
+    if (ex.job_type) info.push(`📌 <b>အမျိုးအစား:</b> ${escapeHtml(ex.job_type)}`);
+    if (ex.work_hours) info.push(`🕒 <b>အလုပ်ချိန်:</b> ${escapeHtml(ex.work_hours)}`);
+    if (info.length) sections.push(`<div class="info-box">${info.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.positions) && ex.positions.length) {
+      sections.push(
+        `<div class="info-box"><b>💼 ခေါ်ယူသည့် ရာထူးနှင့် လစာ</b><ul style="margin:4px 0 0 16px;">${ex.positions
+          .map((p) => `<li>${escapeHtml(p.role)} — <b>${escapeHtml(p.salary)}</b></li>`)
+          .join("")}</ul></div>`
+      );
+    }
+    if (Array.isArray(ex.skills) && ex.skills.length) {
+      sections.push(
+        `<div class="info-box"><b>🎯 ကျွမ်းကျင်ရမည့် Skills များ</b><ul style="margin:4px 0 0 16px;">${ex.skills
+          .map((s) => `<li>${escapeHtml(s)}</li>`)
+          .join("")}</ul></div>`
+      );
+    }
+  }
+
+  // 8. Real Estate
+  if (catId === "realestate") {
+    if (ex.re_mode === "rent") {
+      sections.push(`
+        <div class="info-box">
+          <b>🔑 အိမ် / အခန်း အငှား</b><br>
+          ${ex.rent_price ? `💰 တစ်လငှားရမ်းခ: <b>${escapeHtml(ex.rent_price)}</b><br>` : ""}
+          ${ex.rent_size ? `📐 အကျယ်အဝန်း: ${escapeHtml(ex.rent_size)}<br>` : ""}
+          ${ex.max_family ? `👨‍👩‍👧‍👦 မိသားစုဦးရေ: ${escapeHtml(ex.max_family)}<br>` : ""}
+          ${ex.bath_type ? `🚿 ရေချိုးခန်း/အိမ်သာ: <b>${escapeHtml(ex.bath_type)}</b>` : ""}
+        </div>
+      `);
+    } else {
+      sections.push(`
+        <div class="info-box">
+          <b>🏷️ အိမ်ခြံမြေ အရောင်း</b><br>
+          ${ex.sale_price ? `💰 ရောင်းဈေး: <b>${escapeHtml(ex.sale_price)}</b><br>` : ""}
+          ${ex.sale_size ? `📐 အကျယ်အဝန်း: ${escapeHtml(ex.sale_size)}<br>` : ""}
+          ${ex.house_type ? `🏡 အိမ်အမျိုးအစား: ${escapeHtml(ex.house_type)}<br>` : ""}
+          ${ex.land_doc ? `📄 မြေအမျိုးအစား: ${escapeHtml(ex.land_doc)}<br>` : ""}
+          🚰 ရေ: ${ex.has_water ? "ပါသည်" : "မပါ"} | ⚡ မီး: ${ex.has_electric ? "ပါသည်" : "မပါ"}
+        </div>
+      `);
+    }
+    if (Array.isArray(ex.extra_notes) && ex.extra_notes.length) {
+      sections.push(`<div class="info-box">✨ ${ex.extra_notes.map(escapeHtml).join(" • ")}</div>`);
+    }
+  }
+
+  // 9. Owai
+  if (catId === "owai") {
+    const top = [];
+    if (ex.waiting_fee) top.push(`⏱️ <b>စောင့်ဆိုင်းခ:</b> ${escapeHtml(ex.waiting_fee)}`);
+    if (ex.night_available) top.push(`🌙 ညဘက် / အရေးပေါ် ခေါ်ဆိုနိုင်သည်`);
+    if (top.length) sections.push(`<div class="info-box">${top.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.rates) && ex.rates.length) {
+      sections.push(
+        `<div class="info-box"><b>🛺 ခရီးအကွာအဝေးအလိုက် ဈေးနှုန်းများ</b><ul style="margin:4px 0 0 16px;">${ex.rates
+          .map((r) => `<li>${escapeHtml(r.distance)} — <b>${escapeHtml(r.price)}</b></li>`)
+          .join("")}</ul></div>`
+      );
+    }
+  }
+
+  // 10. Story / Magazine Layout (Paragraph -> Image -> Paragraph -> Image)
+  if (STORY_CATS.has(catId) && Array.isArray(ex.story_blocks) && ex.story_blocks.length) {
+    const storyHtml = ex.story_blocks
+      .map(
+        (blk) => `
+        <div style="margin-bottom:14px;">
+          ${blk.text ? `<p style="font-size:0.92rem; line-height:1.7; color:#1E293B; margin-bottom:8px; white-space:pre-line;">${escapeHtml(blk.text)}</p>` : ""}
+          ${blk.image_url ? `<img src="${escapeHtml(blk.image_url)}" alt="Story" style="width:100%; border-radius:12px; object-fit:cover; max-height:260px;" loading="lazy" />` : ""}
+        </div>
+      `
+      )
+      .join("");
+    sections.push(`<div style="margin:10px 0;">${storyHtml}</div>`);
+  }
+
+  // 11. Shops
+  if (catId === "shop_dir") {
+    const sMeta = [];
+    if (ex.shop_type) sMeta.push(`🏷️ <b>ဆိုင်အမျိုးအစား:</b> ${escapeHtml(ex.shop_type)}`);
+    if (ex.hours) sMeta.push(`🕒 <b>ဖွင့်ချိန်:</b> ${escapeHtml(ex.hours)}`);
+    if (ex.off_days) sMeta.push(`🚫 <b>ပိတ်ရက်:</b> ${escapeHtml(ex.off_days)}`);
+    if (sMeta.length) sections.push(`<div class="info-box">${sMeta.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.items) && ex.items.length) {
+      sections.push(`<div class="info-box"><b>🛍️ ရောင်းချသည့် ပစ္စည်းများ:</b> ${ex.items.map(escapeHtml).join("၊ ")}</div>`);
+    }
+  }
+
+  // 12. Bank / Gov Office / Custom
+  if (!["ambulance", "hospital", "bus", "restaurant", "hotel", "cafe_drink", "jobs", "realestate", "owai", "shop_dir"].includes(catId) && !STORY_CATS.has(catId)) {
+    const oMeta = [];
+    if (ex.hours) oMeta.push(`🕒 <b>ဖွင့်ချိန်:</b> ${escapeHtml(ex.hours)}`);
+    if (ex.off_days) oMeta.push(`🚫 <b>ပိတ်ရက်:</b> ${escapeHtml(ex.off_days)}`);
+    if (ex.has_atm) oMeta.push(`💳 ၂၄ နာရီ ATM ရှိသည်`);
+    if (oMeta.length) sections.push(`<div class="info-box">${oMeta.join("<br>")}</div>`);
+
+    if (Array.isArray(ex.services) && ex.services.length) {
+      sections.push(
+        `<div class="info-box"><b>📋 ဝန်ဆောင်မှုများ</b><ul style="margin:4px 0 0 16px;">${ex.services
+          .map((s) => `<li>${escapeHtml(s)}</li>`)
+          .join("")}</ul></div>`
+      );
+    }
+  }
+
+  return sections.join("");
+}
+
+function openFullDetailModal(id, item, isProduct = false) {
+  if (!item) return;
+  const modal = document.getElementById("detailModal");
+  const body = document.getElementById("detailModalBody");
+  if (!modal || !body) return;
+
+  const displayName = item.name_mm || item.name_en || item.shop_name || "အသေးစိတ်";
+  const ratingInfo = getRatingSummary(id);
+  const phones = parsePhones(item.phone);
+  const itemCity = item.city || "ဟင်္သာတ";
+
+  if (isProduct) {
+    const gallery = Array.isArray(item.gallery) ? item.gallery : [];
+    const galleryHtml = gallery.length
+      ? `<div style="display:flex; gap:6px; overflow-x:auto; margin-bottom:10px;">
+           ${gallery.map((u) => `<img src="${escapeHtml(u)}" style="width:68px; height:68px; object-fit:cover; border-radius:8px; border:1px solid #CBD5E1;" />`).join("")}
+         </div>`
+      : "";
+
+    body.innerHTML = `
+      <div style="font-size:0.78rem; color:#0F3D6E; font-weight:700; margin-bottom:4px;">
+        🏙️ ${escapeHtml(itemCity)} ${item.sku ? `• SKU: ${escapeHtml(item.sku)}` : ""}
+      </div>
+      <h2 style="margin:0 0 8px; font-size:1.12rem; color:#0F172A;">${escapeHtml(displayName)}</h2>
+      <img src="${item.image_url || "/assets/logo.png"}" style="width:100%; max-height:240px; object-fit:cover; border-radius:12px; margin-bottom:8px;" />
+      ${galleryHtml}
+      <div style="font-size:1.08rem; font-weight:700; color:#0F3D6E; margin-bottom:8px;">
+        💰 ${Number(item.price || 0).toLocaleString()} MMK
+        ${Number(item.original_price) > Number(item.price) ? `<del style="color:#94A3B8; font-size:0.86rem;">${Number(item.original_price).toLocaleString()} MMK</del>` : ""}
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:0.86rem; font-weight:700; color:#B45309;">⭐ ${ratingInfo.avg} (${ratingInfo.count} ခု)</span>
+        <button type="button" id="dmRateBtn" class="rate-mini-btn" style="padding:5px 10px; font-size:0.8rem;">⭐ Rating ပေး / ကြည့်ရန်</button>
+      </div>
+      ${item.shop_name ? `<div class="info-box">🏪 <b>ဆိုင်အမည်:</b> ${escapeHtml(item.shop_name)}</div>` : ""}
+      ${item.description ? `<div class="info-box" style="white-space:pre-line;">${escapeHtml(item.description)}</div>` : ""}
+      <div class="card-actions" style="margin-top:10px;">
+        <button type="button" class="act-btn act-cart" id="dmAddCartBtn" style="padding:10px; font-size:0.9rem;">🛒 ခြင်းထဲထည့်မည်</button>
+        ${phones.length ? `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}" style="padding:10px; font-size:0.9rem;">📞 ဖုန်းခေါ်</a>` : ""}
+        <button type="button" class="act-btn act-share" id="dmShareBtn" style="padding:10px 14px;">🔗</button>
+      </div>
+    `;
+
+    modal.classList.add("open");
+    document.getElementById("dmAddCartBtn").onclick = () => {
+      addToCart(id);
+      modal.classList.remove("open");
+    };
+    document.getElementById("dmRateBtn").onclick = () => {
+      modal.classList.remove("open");
+      openRatingModal(id, displayName);
+    };
+    document.getElementById("dmShareBtn").onclick = () => shareItem(id, displayName);
+    return;
+  }
+
+  // Listing Full Detail
+  const locked = isItemLocked(id, item);
+  const extraHtml = buildCategoryExtraHTML(item.category, item.extra || {});
+
+  body.innerHTML = `
+    <div style="font-size:0.78rem; color:#0F3D6E; font-weight:700; margin-bottom:4px;">
+      🏙️ ${escapeHtml(itemCity)} • ${escapeHtml(getCategoryLabel(item.category))}
+    </div>
+    <h2 style="margin:0 0 4px; font-size:1.12rem; color:#0F172A;">${escapeHtml(displayName)}</h2>
+    ${item.name_en ? `<div style="font-size:0.82rem; color:#64748B; margin-bottom:8px;">${escapeHtml(item.name_en)}</div>` : ""}
+
+    <img src="${item.image_url || "/assets/logo.png"}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin-bottom:10px;" />
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:0.86rem; font-weight:700; color:#B45309;">⭐ ${ratingInfo.avg} (${ratingInfo.count} ခု)</span>
+      <button type="button" id="dmRateBtn" class="rate-mini-btn" style="padding:5px 10px; font-size:0.8rem;">⭐ Rating ပေး / ကြည့်ရန်</button>
+    </div>
+
+    ${extraHtml}
+
+    ${!locked && item.address ? `<div class="info-box">📍 <b>လိပ်စာ:</b> ${escapeHtml(item.address)}</div>` : ""}
+    ${!locked && item.phone ? `<div class="info-box">📞 <b>ဖုန်းနံပါတ်:</b> ${escapeHtml(item.phone)}</div>` : ""}
+    ${item.description ? `<div class="info-box" style="white-space:pre-line;">${escapeHtml(item.description)}</div>` : ""}
+
+    ${
+      locked
+        ? `<button type="button" class="act-btn act-lock" id="dmUnlockBtn" style="width:100%; padding:10px; font-size:0.9rem;">🔒 ဖုန်းနှင့် လိပ်စာကြည့်ရန် (Access Code)</button>`
+        : `
+          <div class="card-actions" style="margin-top:10px;">
+            ${
+              phones.length === 1
+                ? `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}" style="padding:9px; font-size:0.86rem;">📞 ဖုန်းခေါ်</a>`
+                : phones.length > 1
+                ? `<button type="button" class="act-btn act-call" id="dmMultiPhoneBtn" style="padding:9px; font-size:0.86rem;">📞 ဖုန်းခေါ် (${phones.length})</button>`
+                : ""
+            }
+            ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank" rel="noopener" style="padding:9px; font-size:0.86rem;">🗺️ Maps</a>` : ""}
+            <button type="button" class="act-btn act-share" id="dmShareBtn" style="padding:9px 12px;">🔗 Share</button>
+          </div>
+          ${
+            item.messenger || item.viber || item.telegram
+              ? `<div class="social-row" style="margin-top:8px;">
+                   ${item.messenger ? `<a class="social-chip soc-msgr" href="${item.messenger}" target="_blank">Messenger</a>` : ""}
+                   ${item.viber ? `<a class="social-chip soc-viber" href="${item.viber}" target="_blank">Viber</a>` : ""}
+                   ${item.telegram ? `<a class="social-chip soc-tg" href="${item.telegram}" target="_blank">Telegram</a>` : ""}
+                 </div>`
+              : ""
+          }
+        `
+    }
+  `;
+
+  modal.classList.add("open");
+  document.getElementById("dmRateBtn").onclick = () => {
+    modal.classList.remove("open");
+    openRatingModal(id, displayName);
+  };
+  document.getElementById("dmShareBtn")?.addEventListener("click", () => shareItem(id, displayName));
+  document.getElementById("dmMultiPhoneBtn")?.addEventListener("click", () => openPhoneChooserModal(displayName, item.phone));
+  document.getElementById("dmUnlockBtn")?.addEventListener("click", () => {
+    modal.classList.remove("open");
+    openUnlockFlow(id);
+  });
+}
+
+document.getElementById("closeDetailModal")?.addEventListener("click", () => {
+  document.getElementById("detailModal")?.classList.remove("open");
+});
+
+// ==========================================
+// E-COMMERCE SHOPPING CART & CHECKOUT
+// ==========================================
+function addToCart(productId) {
+  const prod = allProducts[productId];
+  if (!prod) return;
+  const existing = cart.find((c) => c.id === productId);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cart.push({
+      id: productId,
+      name: prod.name_mm || "Product",
+      price: Number(prod.price) || 0,
+      qty: 1
+    });
+  }
+  saveCart();
+  showToast(`🛒 "${prod.name_mm}" ကို ခြင်းထဲထည့်ပြီးပါပြီ`);
+}
+
+function renderCartModal() {
+  const listEl = document.getElementById("cartItemsList");
+  const totalEl = document.getElementById("cartTotalAmount");
+  if (!listEl || !totalEl) return;
+
+  if (!cart.length) {
+    listEl.innerHTML = `<p style="text-align:center; color:#64748B; padding:16px 0; font-size:0.86rem;">ဈေးဝယ်ခြင်းထဲတွင် ပစ္စည်းမရှိသေးပါ။</p>`;
+    totalEl.textContent = "0 ကျပ်";
+    return;
+  }
+
+  let total = 0;
+  listEl.innerHTML = cart
+    .map((item, idx) => {
+      const sub = item.price * item.qty;
+      total += sub;
+      return `
+        <div class="cart-row">
+          <div style="flex:1; min-width:0;">
+            <b>${escapeHtml(item.name)}</b><br>
+            <small style="color:#64748B;">${item.price.toLocaleString()} × ${item.qty} = <b>${sub.toLocaleString()} ကျပ်</b></small>
+          </div>
+          <div class="cart-qty-btns">
+            <button type="button" data-cart-dec="${idx}">−</button>
+            <b>${item.qty}</b>
+            <button type="button" data-cart-inc="${idx}">+</button>
+            <button type="button" data-cart-del="${idx}" style="color:#DC2626;">✕</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  totalEl.textContent = `${total.toLocaleString()} ကျပ်`;
+
+  listEl.querySelectorAll("[data-cart-dec]").forEach((b) => {
+    b.onclick = () => {
+      const i = Number(b.dataset.cartDec);
+      if (cart[i].qty > 1) cart[i].qty -= 1;
+      else cart.splice(i, 1);
+      saveCart();
+      renderCartModal();
+    };
+  });
+  listEl.querySelectorAll("[data-cart-inc]").forEach((b) => {
+    b.onclick = () => {
+      const i = Number(b.dataset.cartInc);
+      cart[i].qty += 1;
+      saveCart();
+      renderCartModal();
+    };
+  });
+  listEl.querySelectorAll("[data-cart-del]").forEach((b) => {
+    b.onclick = () => {
+      cart.splice(Number(b.dataset.cartDel), 1);
+      saveCart();
+      renderCartModal();
+    };
+  });
+}
+
+document.getElementById("cartOpenBtn")?.addEventListener("click", () => {
+  const cCity = document.getElementById("cCity");
+  if (cCity && !cCity.value && selectedCity !== "all") cCity.value = selectedCity;
+  renderCartModal();
+  document.getElementById("cartModal")?.classList.add("open");
+});
+
+document.getElementById("closeCartModal")?.addEventListener("click", () => {
+  document.getElementById("cartModal")?.classList.remove("open");
+});
+
+document.getElementById("checkoutForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!cart.length) {
+    showToast("ဈေးဝယ်ခြင်းထဲတွင် ပစ္စည်းအရင်ထည့်ပါ။");
+    return;
+  }
+
+  const btn = document.getElementById("submitOrderBtn");
+  btn.disabled = true;
+  btn.textContent = "အော်ဒါတင်နေပါသည်...";
+
+  const customerName = document.getElementById("cName").value.trim();
+  const phone = document.getElementById("cPhone").value.trim();
+  const city = document.getElementById("cCity").value.trim();
+  const address = document.getElementById("cAddress").value.trim();
+  const paymentMethod = document.getElementById("cPayment").value;
+  const total = cart.reduce((sum, it) => sum + it.price * it.qty, 0);
+
+  try {
+    await push(ref(db, "orders"), {
+      guestId,
+      customerName,
+      phone,
+      city,
+      address,
+      paymentMethod,
+      items: cart,
+      total,
+      status: "pending",
+      ts: Date.now()
+    });
+
+    // Forward Order Notification to Telegram Group
+    const summaryLines = cart.map((i) => `• ${i.name} x${i.qty} (${(i.price * i.qty).toLocaleString()} ကျပ်)`).join("\n");
+    const tgText = `🛒 အော်ဒါအသစ်ဝင်ပါသည်!\n👤 ဝယ်သူ: ${customerName}\n📞 ဖုန်း: ${phone}\n🏙️ မြို့: ${city}\n📍 လိပ်စာ: ${address}\n💳 ငွေချေမှု: ${paymentMethod}\n${summaryLines}\n💰 စုစုပေါင်း: ${total.toLocaleString()} ကျပ်`;
+
+    fetch("/api/telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guestId, text: tgText })
+    }).catch(() => {});
+
+    cart = [];
+    saveCart();
+    document.getElementById("checkoutForm").reset();
+    document.getElementById("cartModal")?.classList.remove("open");
+    showToast("✅ အော်ဒါတင်ပြီးပါပြီ! Admin မှ ဆက်သွယ်ပေးပါမည်။");
+  } catch (_) {
+    showToast("အော်ဒါတင်ရာတွင် အမှားဖြစ်နေပါသည်။");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✅ အော်ဒါတင်မည်";
+  }
+});
+
+// ==========================================
+// MULTI-PHONE CHOOSER MODAL
+// ==========================================
 function openPhoneChooserModal(placeName, rawPhone) {
   const phones = parsePhones(rawPhone);
   if (!phones.length) return;
-
   if (phones.length === 1) {
     window.location.href = `tel:${phones[0].replace(/[^+\d]/g, "")}`;
     return;
@@ -308,7 +1202,7 @@ function openPhoneChooserModal(placeName, rawPhone) {
       return `
         <a
           href="tel:${cleanTel}"
-          style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:#F0FDF4; border:1px solid #16A34A; color:#15803D; border-radius:10px; text-decoration:none; font-weight:700; font-size:0.98rem;"
+          style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:#F0FDF4; border:1px solid #16A34A; color:#15803D; border-radius:10px; text-decoration:none; font-weight:700; font-size:0.95rem;"
         >
           <span>📞 ${escapeHtml(num)}</span>
           <span style="font-size:0.82rem;">ခေါ်မည် →</span>
@@ -324,9 +1218,7 @@ function openPhoneChooserModal(placeName, rawPhone) {
         <button type="button" id="closePhoneModalBtn" style="background:none; border:none; font-size:1.2rem; cursor:pointer;">✕</button>
       </div>
       <p style="margin:0 0 12px; font-size:0.84rem; color:#475569;">${escapeHtml(placeName || "")}</p>
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        ${buttonsHtml}
-      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">${buttonsHtml}</div>
     </div>
   `;
 
@@ -334,284 +1226,6 @@ function openPhoneChooserModal(placeName, rawPhone) {
   document.getElementById("closePhoneModalBtn").onclick = () => modal.remove();
   modal.addEventListener("click", (e) => {
     if (e.target === modal) modal.remove();
-  });
-}
-
-// Full Detail Modal (Preserves Call, Share, Rating + Shows Bus/Hotel Prices, Highlights & Full Info)
-function openFullDetailModal(id, item) {
-  if (!item) return;
-  const existing = document.getElementById("fullDetailModal");
-  if (existing) existing.remove();
-
-  const locked = isItemLocked(id, item);
-  const displayName = item.name_mm || item.name_en || item.shop_name || "အသေးစိတ်";
-  const ratingInfo = getRatingSummary(id);
-  const phones = parsePhones(item.phone);
-  const highlights = Array.isArray(item.highlights) ? item.highlights.filter(Boolean) : [];
-  const catLabels = Array.isArray(item.categories) && item.categories.length
-    ? item.categories.map((c) => getCategoryLabel(currentModule, c))
-    : [getCategoryLabel(currentModule, item.category)];
-
-  const modal = document.createElement("div");
-  modal.id = "fullDetailModal";
-  modal.style.cssText =
-    "position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:998; display:flex; align-items:center; justify-content:center; padding:16px;";
-
-  const pricingRows = [];
-  if (item.bus_price) {
-    pricingRows.push(`<div style="padding:8px 10px; background:#F0F9FF; border-radius:8px; font-size:0.88rem;"><b>🚌 ကားဂိတ် (၁ ဦး ဈေးနှုန်း):</b> ${escapeHtml(item.bus_price)}</div>`);
-  }
-  if (item.hotel_single_price) {
-    pricingRows.push(`<div style="padding:8px 10px; background:#FEFCE8; border-radius:8px; font-size:0.88rem;"><b>🛏️ တည်းခိုခန်း / Hotel (၁ ဦး ဈေးနှုန်း):</b> ${escapeHtml(item.hotel_single_price)}</div>`);
-  }
-  if (item.hotel_double_price) {
-    pricingRows.push(`<div style="padding:8px 10px; background:#FEFCE8; border-radius:8px; font-size:0.88rem;"><b>🛏️🛏️ တည်းခိုခန်း / Hotel (၂ ဦး ဈေးနှုန်း):</b> ${escapeHtml(item.hotel_double_price)}</div>`);
-  }
-  if (item.price) {
-    pricingRows.push(`<div style="padding:8px 10px; background:#F0FDF4; border-radius:8px; font-size:0.88rem;"><b>💰 ဈေးနှုန်း:</b> ${Number(item.price).toLocaleString()} ကျပ်</div>`);
-  }
-
-  const highlightsHtml = highlights.length
-    ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:10px 0;">
-         ${highlights.map((h) => `<span style="background:#EFF6FF; color:#0F3D6E; border:1px solid #BFDBFE; padding:4px 10px; border-radius:999px; font-size:0.8rem; font-weight:600;">${escapeHtml(h)}</span>`).join("")}
-       </div>`
-    : "";
-
-  const contactBlock = locked
-    ? `<button type="button" class="act-btn act-lock" id="detailModalUnlockBtn" style="width:100%;">🔒 ဖုန်းနှင့် လိပ်စာကြည့်ရန် (Access Code)</button>`
-    : `
-      <div class="card-actions" style="margin-top:10px;">
-        ${
-          phones.length === 1
-            ? `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}">📞 ဖုန်းခေါ်</a>`
-            : phones.length > 1
-            ? `<button type="button" class="act-btn act-call" id="detailModalMultiPhoneBtn">📞 ဖုန်းခေါ် (${phones.length})</button>`
-            : ""
-        }
-        ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank" rel="noopener">🗺️ Maps</a>` : ""}
-        <button type="button" class="act-btn act-share" id="detailModalShareBtn">🔗 Share</button>
-      </div>
-      ${
-        item.messenger || item.viber || item.telegram
-          ? `<div class="social-row" style="margin-top:8px;">
-               ${item.messenger ? `<a class="social-chip soc-msgr" href="${item.messenger}" target="_blank">Messenger</a>` : ""}
-               ${item.viber ? `<a class="social-chip soc-viber" href="${item.viber}" target="_blank">Viber</a>` : ""}
-               ${item.telegram ? `<a class="social-chip soc-tg" href="${item.telegram}" target="_blank">Telegram</a>` : ""}
-             </div>`
-          : ""
-      }
-    `;
-
-  modal.innerHTML = `
-    <div style="background:#fff; border-radius:16px; max-width:480px; width:100%; padding:20px; max-height:90vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
-        <div>
-          <div style="font-size:0.78rem; color:#0F3D6E; font-weight:700; margin-bottom:4px;">${catLabels.map(escapeHtml).join(" • ")}</div>
-          <h2 style="margin:0; color:#0F172A; font-size:1.15rem;">${escapeHtml(displayName)}</h2>
-          ${item.name_en ? `<div style="font-size:0.85rem; color:#64748B;">${escapeHtml(item.name_en)}</div>` : ""}
-        </div>
-        <button type="button" id="closeFullDetailBtn" style="background:#F1F5F9; border:none; border-radius:8px; padding:4px 10px; font-size:1.1rem; cursor:pointer;">✕</button>
-      </div>
-
-      <img src="${item.image_url || "/assets/logo.png"}" alt="${escapeHtml(displayName)}" style="width:100%; max-height:230px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />
-
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-        <span style="font-size:0.88rem; font-weight:700; color:#B45309;">⭐ ${ratingInfo.avg} (${ratingInfo.count} ခု)</span>
-        <button type="button" id="detailModalRateBtn" style="padding:5px 12px; font-size:0.82rem; border-radius:8px; border:1px solid #0F3D6E; background:#EFF6FF; color:#0F3D6E; cursor:pointer; font-weight:600;">
-          ⭐ Rating ပေး / ကြည့်ရန်
-        </button>
-      </div>
-
-      ${pricingRows.length ? `<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">${pricingRows.join("")}</div>` : ""}
-
-      ${highlightsHtml}
-
-      <div style="font-size:0.88rem; color:#334155; display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
-        ${item.shop_name ? `<div>🏪 <b>ဆိုင်:</b> ${escapeHtml(item.shop_name)}</div>` : ""}
-        ${item.opening_hours ? `<div>🕒 <b>ဝန်ဆောင်ချိန်:</b> ${escapeHtml(item.opening_hours)}</div>` : ""}
-        ${!locked && item.address ? `<div>📍 <b>လိပ်စာ:</b> ${escapeHtml(item.address)}</div>` : ""}
-        ${!locked && item.phone ? `<div>📞 <b>ဖုန်းနံပါတ်:</b> ${escapeHtml(item.phone)}</div>` : ""}
-      </div>
-
-      ${item.description ? `<div style="font-size:0.9rem; line-height:1.6; color:#1E293B; background:#F8FAFC; padding:12px; border-radius:10px; border:1px solid #E2E8F0; white-space:pre-line;">${escapeHtml(item.description)}</div>` : ""}
-
-      ${contactBlock}
-    </div>
-  `;
-
-  document.body.appendChild(modal);
-  document.getElementById("closeFullDetailBtn").onclick = () => modal.remove();
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) modal.remove();
-  });
-  document.getElementById("detailModalRateBtn")?.addEventListener("click", () => {
-    modal.remove();
-    openRatingModal(id, displayName);
-  });
-  document.getElementById("detailModalShareBtn")?.addEventListener("click", () => shareItem(id, displayName));
-  document.getElementById("detailModalMultiPhoneBtn")?.addEventListener("click", () => openPhoneChooserModal(displayName, item.phone));
-  document.getElementById("detailModalUnlockBtn")?.addEventListener("click", () => {
-    modal.remove();
-    openUnlockFlow(id);
-  });
-}
-
-function renderCards() {
-  const grid = document.getElementById("cardsGrid");
-  if (!grid) return;
-
-  const source = currentModule === "shop" ? allProducts : allListings;
-  const q = searchQuery.trim().toLowerCase();
-
-  const entries = Object.entries(source)
-    .filter(([_id, item]) => {
-      if (!item || item.is_hidden) return false;
-
-      if (currentCategory !== "all") {
-        const matchesMulti = Array.isArray(item.categories) && item.categories.includes(currentCategory);
-        if (!matchesMulti && item.category !== currentCategory) return false;
-      } else if (currentModule !== "shop" && (item.module || "directory") !== currentModule) {
-        return false;
-      }
-
-      if (q) {
-        const hay = `${item.name_mm || ""} ${item.name_en || ""} ${item.keywords || ""} ${item.address || ""} ${item.description || ""} ${item.shop_name || ""} ${item.bus_price || ""} ${item.hotel_single_price || ""} ${item.hotel_double_price || ""}`.toLowerCase();
-        return hay.includes(q);
-      }
-      return true;
-    })
-    .sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
-
-  if (entries.length === 0) {
-    grid.innerHTML = `<div class="empty-state">ရှာဖွေမှုနှင့် ကိုက်ညီသော အချက်အလက် မရှိသေးပါ။</div>`;
-    return;
-  }
-
-  grid.innerHTML = entries
-    .map(([id, item]) => {
-      const locked = isItemLocked(id, item);
-      const imgUrl = item.image_url || "/assets/logo.png";
-      const isFreeAmb = item.category === "ambulance" && isEmergencyAmbulanceFree();
-      const displayName = item.name_mm || item.name_en || item.shop_name || "Unnamed";
-      const ratingInfo = getRatingSummary(id);
-      const phones = parsePhones(item.phone);
-
-      let phoneBtnHtml = "";
-      if (phones.length === 1) {
-        phoneBtnHtml = `<a class="act-btn act-call" href="tel:${phones[0].replace(/[^+\d]/g, "")}">📞 ဖုန်းခေါ်</a>`;
-      } else if (phones.length > 1) {
-        phoneBtnHtml = `
-          <button
-            type="button"
-            class="act-btn act-call"
-            data-phones="${encodeURIComponent(item.phone)}"
-            data-pname="${encodeURIComponent(displayName)}"
-          >
-            📞 ဖုန်းခေါ် (${phones.length})
-          </button>
-        `;
-      }
-
-      const quickPriceLine = item.bus_price
-        ? `<div class="card-sub">🚌 ၁ ဦး: ${escapeHtml(item.bus_price)}</div>`
-        : item.hotel_single_price || item.hotel_double_price
-        ? `<div class="card-sub">🏨 ၁ ဦး: ${escapeHtml(item.hotel_single_price || "-")} | ၂ ဦး: ${escapeHtml(item.hotel_double_price || "-")}</div>`
-        : "";
-
-      return `
-        <article class="card" data-open-detail="${id}" style="cursor:pointer;">
-          <div class="card-img-wrap">
-            <img src="${imgUrl}" alt="${escapeHtml(displayName)}" loading="lazy" />
-            <span class="badge-cat">${escapeHtml(getCategoryLabel(currentModule, item.category))}</span>
-            ${isFreeAmb ? `<span class="badge-free">အရေးပေါ် FREE</span>` : ""}
-          </div>
-          <div class="card-body">
-            <div class="card-title">${escapeHtml(displayName)}</div>
-            ${item.name_en ? `<div class="card-sub">${escapeHtml(item.name_en)}</div>` : ""}
-            ${item.price ? `<div class="card-price">${Number(item.price).toLocaleString()} ကျပ်</div>` : ""}
-            ${quickPriceLine}
-            ${item.address ? `<div class="card-sub">📍 ${escapeHtml(item.address)}</div>` : ""}
-            ${item.description ? `<div class="card-desc">${escapeHtml(item.description)}</div>` : ""}
-
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 4px; flex-wrap:wrap;">
-              <span style="font-size:0.84rem; font-weight:700; color:#B45309;">
-                ⭐ ${ratingInfo.avg} (${ratingInfo.count} ခု)
-              </span>
-              <button
-                type="button"
-                data-rate-id="${id}"
-                data-rate-name="${encodeURIComponent(displayName)}"
-                style="padding:4px 10px; font-size:0.78rem; border-radius:8px; border:1px solid #0F3D6E; background:#EFF6FF; color:#0F3D6E; cursor:pointer; font-weight:600;"
-              >
-                ⭐ Rating ပေး / ကြည့်ရန်
-              </button>
-            </div>
-
-            ${
-              locked
-                ? `
-              <div class="card-actions">
-                <button class="act-btn act-lock" data-unlock="${id}">🔒 ဖုန်းနှင့် လိပ်စာကြည့်ရန် (Access Code)</button>
-              </div>
-            `
-                : `
-              <div class="card-actions">
-                ${phoneBtnHtml}
-                ${item.map_url ? `<a class="act-btn act-map" href="${item.map_url}" target="_blank" rel="noopener">🗺️ Maps</a>` : ""}
-                <button class="act-btn act-share" data-share="${id}" data-title="${escapeHtml(displayName)}">🔗 Share</button>
-              </div>
-              ${
-                item.messenger || item.viber || item.telegram
-                  ? `
-                <div class="social-row">
-                  ${item.messenger ? `<a class="social-chip soc-msgr" href="${item.messenger}" target="_blank">Messenger</a>` : ""}
-                  ${item.viber ? `<a class="social-chip soc-viber" href="${item.viber}" target="_blank">Viber</a>` : ""}
-                  ${item.telegram ? `<a class="social-chip soc-tg" href="${item.telegram}" target="_blank">Telegram</a>` : ""}
-                </div>
-              `
-                  : ""
-              }
-            `
-            }
-          </div>
-        </article>
-      `;
-    })
-    .join("");
-
-  // Card ကို နှိပ်ရင် အသေးစိတ် Modal ဖွင့်မည် (အတွင်းခလုတ်များကို နှိပ်လျှင် သီးသန့်အလုပ်လုပ်မည်)
-  grid.querySelectorAll("[data-open-detail]").forEach((cardEl) => {
-    cardEl.addEventListener("click", (e) => {
-      if (e.target.closest("a, button")) return;
-      const cid = cardEl.dataset.openDetail;
-      const itemData = allListings[cid] || allProducts[cid];
-      openFullDetailModal(cid, itemData);
-    });
-  });
-
-  grid.querySelectorAll("[data-share]").forEach((btn) => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      shareItem(btn.dataset.share, btn.dataset.title);
-    };
-  });
-  grid.querySelectorAll("[data-unlock]").forEach((btn) => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      openUnlockFlow(btn.dataset.unlock);
-    };
-  });
-  grid.querySelectorAll("[data-rate-id]").forEach((btn) => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      openRatingModal(btn.dataset.rateId, decodeURIComponent(btn.dataset.rateName));
-    };
-  });
-  grid.querySelectorAll("[data-phones]").forEach((btn) => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      openPhoneChooserModal(decodeURIComponent(btn.dataset.pname), decodeURIComponent(btn.dataset.phones));
-    };
   });
 }
 
@@ -642,7 +1256,7 @@ function openRatingModal(placeId, placeName) {
       </p>
 
       <form id="verifiedRatingForm" style="display:flex; flex-direction:column; gap:8px;">
-        <select id="rStars" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;">
+        <select id="rStars" class="form-input" required style="margin:0;">
           <option value="">ကြယ်ပွင့် (Rating) ရွေးပါ *</option>
           <option value="5">⭐⭐⭐⭐⭐ (5 - အလွန်ကောင်း)</option>
           <option value="4">⭐⭐⭐⭐ (4 - ကောင်း)</option>
@@ -650,15 +1264,13 @@ function openRatingModal(placeId, placeName) {
           <option value="2">⭐⭐ (2 - ညံ့)</option>
           <option value="1">⭐ (1 - အလွန်ညံ့)</option>
         </select>
-        <input id="rName" type="text" placeholder="သင့်နာမည်အပြည့်အစုံ *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
-        <input id="rPhone" type="tel" placeholder="သင့်ဖုန်းနံပါတ် *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
-        <input id="rAddress" type="text" placeholder="သင့်နေရပ်လိပ်စာ *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
-        <textarea id="rComment" rows="2" placeholder="ဝန်ဆောင်မှုအပေါ် မှတ်ချက် *" required style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;"></textarea>
+        <input id="rName" type="text" class="form-input" placeholder="သင့်နာမည်အပြည့်အစုံ *" required style="margin:0;" />
+        <input id="rPhone" type="tel" class="form-input" placeholder="သင့်ဖုန်းနံပါတ် *" required style="margin:0;" />
+        <input id="rAddress" type="text" class="form-input" placeholder="သင့်နေရပ်လိပ်စာ *" required style="margin:0;" />
+        <textarea id="rComment" rows="2" class="form-input" placeholder="ဝန်ဆောင်မှုအပေါ် မှတ်ချက် *" required style="margin:0;"></textarea>
         <label style="font-size:0.82rem; font-weight:600; color:#0F3D6E;">သက်သေပုံ (ဘောက်ချာ / ဝန်ဆောင်မှုဓာတ်ပုံ) *</label>
-        <input id="rProofFile" type="file" accept="image/*" required style="padding:7px; border:1px solid #CBD5E1; border-radius:10px; font-family:inherit;" />
-        <button type="submit" id="rSubmitBtn" style="margin-top:4px; padding:10px; background:#0F3D6E; color:#fff; border:none; border-radius:10px; font-weight:700; cursor:pointer;">
-          Rating တင်မည်
-        </button>
+        <input id="rProofFile" type="file" accept="image/*" class="form-input" required style="margin:0;" />
+        <button type="submit" id="rSubmitBtn" class="primary-full-btn" style="margin-top:4px;">Rating တင်မည်</button>
       </form>
     </div>
   `;
@@ -704,11 +1316,6 @@ function openRatingModal(placeId, placeName) {
       return;
     }
 
-    if (!IMGBB_API_KEY || IMGBB_API_KEY === "YOUR_IMGBB_API_KEY") {
-      showToast("သက်သေပုံတင်ရန် IMGBB_API_KEY လိုအပ်ပါသည်။");
-      return;
-    }
-
     const btn = document.getElementById("rSubmitBtn");
     btn.disabled = true;
     btn.textContent = "သက်သေပုံ တင်နေသည်...";
@@ -716,12 +1323,9 @@ function openRatingModal(placeId, placeName) {
     try {
       const fd = new FormData();
       fd.append("image", proofFile);
-      const imgRes = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-        method: "POST",
-        body: fd
-      });
+      const imgRes = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: fd });
       const imgData = await imgRes.json();
-      if (!imgData.success) throw new Error("Proof image upload failed");
+      if (!imgData.success) throw new Error("Upload failed");
 
       await push(ref(db, `ratings/${placeId}`), {
         placeName,
@@ -744,10 +1348,12 @@ function openRatingModal(placeId, placeName) {
   };
 }
 
-// Share / Copy Link
+// ==========================================
+// SHARE, DEEP LINK, VOUCHER, NAV & CHAT
+// ==========================================
 async function shareItem(id, title) {
   const shareUrl = `${window.location.origin}/place/${id}`;
-  const shareText = `${title} - Hinthada ဟင်္သာတမြို့ Portal`;
+  const shareText = `${title} - Myanmar Local Super Portal`;
   if (navigator.share) {
     try {
       await navigator.share({ title: shareText, text: shareText, url: shareUrl });
@@ -755,26 +1361,22 @@ async function shareItem(id, title) {
     } catch (_) {}
   }
   await navigator.clipboard.writeText(shareUrl);
-  showToast("လင့်ခ်ကို Copy ကူးပြီးပါပြီ! Social မှာ Share နိုင်ပါပြီ။");
+  showToast("လင့်ခ်ကို Copy ကူးပြီးပါပြီ!");
 }
 
-// Deep Link Handler
 let deepLinkHandled = false;
 function checkDeepLink() {
   if (deepLinkHandled) return;
   const hash = window.location.hash;
   if (!hash.startsWith("#item=")) return;
   const id = hash.replace("#item=", "");
+  const isProd = !!allProducts[id];
   const item = allListings[id] || allProducts[id];
   if (!item || item.is_hidden) return;
   deepLinkHandled = true;
-  openFullDetailModal(id, item);
+  openFullDetailModal(id, item, isProd);
 }
-document.getElementById("closeDetailModal")?.addEventListener("click", () => {
-  document.getElementById("detailModal")?.classList.remove("open");
-});
 
-// Voucher / Paywall Flow
 async function openUnlockFlow(itemId) {
   pendingUnlockId = itemId;
   const savedCode = localStorage.getItem("htd_voucher_code");
@@ -806,15 +1408,11 @@ async function consumeVoucherCredit(code, itemId, silent = false) {
     return false;
   }
   if (v.max_views > 0 && (v.used_views || 0) >= v.max_views) {
-    if (!silent && msgEl) msgEl.textContent = "ဤ Code ၏ ကြည့်ရှုခွင့် အကြိမ်အရေအတွက် ပြည့်သွားပါပြီ။";
+    if (!silent && msgEl) msgEl.textContent = "ဤ Code ၏ ကြည့်ရှုခွင့် ပြည့်သွားပါပြီ။";
     return false;
   }
 
-  await update(vRef, {
-    activated_at: activatedAt,
-    used_views: (v.used_views || 0) + 1
-  });
-
+  await update(vRef, { activated_at: activatedAt, used_views: (v.used_views || 0) + 1 });
   localStorage.setItem("htd_voucher_code", clean);
   if (v.max_views === 0) {
     localStorage.setItem("htd_active_pass", JSON.stringify({ code: clean, expiresAt, unlimitedTime: true }));
@@ -828,8 +1426,7 @@ async function consumeVoucherCredit(code, itemId, silent = false) {
 
 document.getElementById("activateVoucherBtn")?.addEventListener("click", () => {
   const code = document.getElementById("voucherCodeInput")?.value || "";
-  if (!code.trim()) return;
-  consumeVoucherCredit(code, pendingUnlockId, false);
+  if (code.trim()) consumeVoucherCredit(code, pendingUnlockId, false);
 });
 document.getElementById("voucherStatusBtn")?.addEventListener("click", () => {
   pendingUnlockId = null;
@@ -839,10 +1436,10 @@ document.getElementById("closeVoucherModal")?.addEventListener("click", () => {
   document.getElementById("voucherModal")?.classList.remove("open");
 });
 
-// Navigation & Search
 function switchModule(mod, cat = "all") {
   currentModule = mod;
   currentCategory = cat;
+  currentSubFilter = "all";
   document.querySelectorAll(".nav-item").forEach((n) => {
     n.classList.toggle("active", n.dataset.module === mod);
   });
@@ -857,7 +1454,7 @@ document.getElementById("searchInput")?.addEventListener("input", (e) => {
   renderCards();
 });
 
-// Live Chat (Firebase + Telegram Group Forward)
+// Live Chat
 const chatBox = document.getElementById("chatBox");
 document.getElementById("chatFab")?.addEventListener("click", () => chatBox?.classList.toggle("open"));
 document.getElementById("closeChatBtn")?.addEventListener("click", () => chatBox?.classList.remove("open"));
@@ -876,44 +1473,37 @@ onValue(ref(db, `chats/${guestId}/messages`), (snap) => {
   chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
 });
 
-const chatForm = document.getElementById("chatForm");
-if (chatForm) {
-  chatForm.onsubmit = async (e) => {
-    e.preventDefault();
-    const input = document.getElementById("chatInput");
-    const text = input?.value.trim();
-    if (!text) return;
-    input.value = "";
+document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("chatInput");
+  const text = input?.value.trim();
+  if (!text) return;
+  input.value = "";
 
-    await push(ref(db, `chats/${guestId}/messages`), {
-      sender: "user",
-      text,
-      ts: Date.now()
-    });
-    await update(ref(db, `chats/${guestId}`), { lastUpdated: Date.now() });
+  await push(ref(db, `chats/${guestId}/messages`), { sender: "user", text, ts: Date.now() });
+  await update(ref(db, `chats/${guestId}`), { lastUpdated: Date.now() });
 
-    fetch("/api/telegram", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ guestId, text })
-    }).catch(() => {});
-  };
-}
+  fetch("/api/telegram", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ guestId, text })
+  }).catch(() => {});
+});
 
 // Init
+updateCartBadge();
+renderCitySelector();
 renderCategoryPills();
 renderCards();
 
-// Logo သို့မဟုတ် Hinthada နာမည်ကို ၃ ချက်နှိပ်လျှင် Admin Dashboard ဝင်ရန် & Body နောက်ခံ Logo ချိတ်ရန်
+// Logo 3-Tap Admin Shortcut & Watermark
 (() => {
-  const headerLogo = document.querySelector(
-    "header img, .header img, .topbar img, .brand img, img[src*='logo'], img[src*='icon']"
-  );
+  const headerLogo = document.querySelector("#brandLogoArea img, header img");
   if (!headerLogo) return;
-
   document.documentElement.style.setProperty("--bg-logo", `url("${headerLogo.src}")`);
 
-  const tapArea = headerLogo.parentElement || headerLogo;
+  const tapArea = document.getElementById("brandLogoArea") || headerLogo.parentElement;
+  if (!tapArea) return;
   tapArea.style.cursor = "pointer";
   tapArea.style.userSelect = "none";
 
@@ -924,7 +1514,6 @@ renderCards();
     e.preventDefault();
     logoTapCount++;
     clearTimeout(logoTapTimer);
-
     if (logoTapCount >= 3) {
       logoTapCount = 0;
       window.location.href = "/admin.html";
