@@ -358,6 +358,95 @@ document.getElementById("editCatBtn")?.addEventListener("click", async () => {
   renderCategoryUI(key);
 });
 
+
+// ==========================================
+// SUB-CATEGORIES MANAGEMENT (CAFE & SHOPS)
+// ==========================================
+const DEFAULT_SUBCATEGORIES = {
+  cafe_drink: ["☕ Coffee", "🧋 Drink", "🍿 Snack"],
+  shop_dir: ["💄 အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"]
+};
+
+let subCategoriesMap = {
+  cafe_drink: [...DEFAULT_SUBCATEGORIES.cafe_drink],
+  shop_dir: [...DEFAULT_SUBCATEGORIES.shop_dir]
+};
+
+function renderSubCategoriesManager() {
+  const targetSel = document.getElementById("subCatTargetSelect");
+  const listWrap = document.getElementById("subCatManageList");
+  if (!targetSel || !listWrap) return;
+
+  const key = targetSel.value || "shop_dir";
+  const items = subCategoriesMap[key] || [];
+
+  listWrap.innerHTML = items.length
+    ? items
+        .map(
+          (lbl, idx) => `
+          <span style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:999px; font-size:0.82rem; font-weight:600;">
+            <span>${esc(lbl)}</span>
+            <button type="button" data-edit-sub="${idx}" style="background:none; border:none; cursor:pointer; font-size:0.8rem;" title="ပြင်ရန်">✏️</button>
+            <button type="button" data-del-sub="${idx}" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:700;" title="ဖျက်ရန်">✕</button>
+          </span>
+        `
+        )
+        .join("")
+    : `<p style="font-size:0.82rem; color:#64748B;">အမျိုးအစားခွဲ မရှိသေးပါ။</p>`;
+
+  listWrap.querySelectorAll("[data-edit-sub]").forEach((btn) => {
+    btn.onclick = async () => {
+      const idx = Number(btn.dataset.editSub);
+      const oldVal = items[idx];
+      const nextVal = prompt("အမျိုးအစားခွဲ နာမည်ပြင်ဆင်ရန်:", oldVal);
+      if (!nextVal || !nextVal.trim()) return;
+      const updated = [...items];
+      updated[idx] = nextVal.trim();
+      await set(ref(db, `settings/subcategories/${key}`), updated);
+    };
+  });
+
+  listWrap.querySelectorAll("[data-del-sub]").forEach((btn) => {
+    btn.onclick = async () => {
+      const idx = Number(btn.dataset.delSub);
+      if (!confirm(`"${items[idx]}" ကို ဖျက်ပစ်မှာ သေချာပါသလား?`)) return;
+      const updated = items.filter((_, i) => i !== idx);
+      await set(ref(db, `settings/subcategories/${key}`), updated);
+    };
+  });
+}
+
+onValue(ref(db, "settings/subcategories"), (snap) => {
+  const val = snap.val() || {};
+  subCategoriesMap = {
+    cafe_drink: Array.isArray(val.cafe_drink) && val.cafe_drink.length ? val.cafe_drink : [...DEFAULT_SUBCATEGORIES.cafe_drink],
+    shop_dir: Array.isArray(val.shop_dir) && val.shop_dir.length ? val.shop_dir : [...DEFAULT_SUBCATEGORIES.shop_dir]
+  };
+  renderSubCategoriesManager();
+});
+
+document.getElementById("subCatTargetSelect")?.addEventListener("change", renderSubCategoriesManager);
+
+async function addSubCategoryItem(targetKey, rawLabel) {
+  const clean = String(rawLabel || "").trim();
+  if (!clean) return false;
+  const current = subCategoriesMap[targetKey] || [];
+  if (current.includes(clean)) {
+    alert("ဤအမျိုးအစား ရှိပြီးသား ဖြစ်ပါသည်။");
+    return false;
+  }
+  await set(ref(db, `settings/subcategories/${targetKey}`), [...current, clean]);
+  return true;
+}
+
+document.getElementById("addSubCatManageBtn")?.addEventListener("click", async () => {
+  const targetKey = document.getElementById("subCatTargetSelect")?.value || "shop_dir";
+  const inp = document.getElementById("newSubCatInput");
+  if (!inp || !inp.value.trim()) return;
+  const ok = await addSubCategoryItem(targetKey, inp.value);
+  if (ok) inp.value = "";
+});
+
 // ==========================================
 // MULTIPLE PHONE NUMBERS (+ / ✕)
 // ==========================================
@@ -606,13 +695,19 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
 
   if (catId === "cafe_drink") {
     const subTypes = Array.isArray(existingExtra.sub_types) ? existingExtra.sub_types : [];
+    const options = subCategoriesMap.cafe_drink || DEFAULT_SUBCATEGORIES.cafe_drink;
+    const mergedOpts = [...new Set([...options, ...subTypes])];
     box.innerHTML = `
       <div class="dyn-box">
-        <h3>☕ အစားအသောက်ဆိုင် (Coffee / Drink / Snack)</h3>
+        <h3>☕ အစားအသောက်ဆိုင် အချက်အလက်များ</h3>
         <div class="dyn-row" style="margin-bottom:8px;">
-          <label class="chk-pill"><input type="checkbox" class="cafe-sub-chk" value="Coffee" ${subTypes.includes("Coffee") ? "checked" : ""} /> ☕ Coffee</label>
-          <label class="chk-pill"><input type="checkbox" class="cafe-sub-chk" value="Drink" ${subTypes.includes("Drink") ? "checked" : ""} /> 🧋 Drink</label>
-          <label class="chk-pill"><input type="checkbox" class="cafe-sub-chk" value="Snack" ${subTypes.includes("Snack") ? "checked" : ""} /> 🍿 Snack</label>
+          ${mergedOpts
+            .map(
+              (opt) =>
+                `<label class="chk-pill"><input type="checkbox" class="cafe-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} /> ${esc(opt)}</label>`
+            )
+            .join("")}
+          <button type="button" class="btn-mini" id="quickAddCafeSubBtn">➕ အမျိုးအစားသစ်</button>
           <label class="chk-pill"><input type="checkbox" id="ext_cafe_delivery" ${existingExtra.has_delivery ? "checked" : ""} /> 🛵 Delivery</label>
         </div>
         <div class="dyn-row" style="margin-bottom:8px;">
@@ -626,6 +721,13 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
         <button type="button" class="btn-mini" id="addCafeFoodBtn">➕ အစားအစာ / မုန့် ထပ်တိုးရန်</button>
       </div>
     `;
+    document.getElementById("quickAddCafeSubBtn").onclick = async () => {
+      const name = prompt("ထပ်တိုးလိုသော အမျိုးအစားခွဲ (ဥပမာ - �� Ice Cream):");
+      if (!name) return;
+      const checkedNow = [...document.querySelectorAll(".cafe-sub-chk:checked")].map((c) => c.value);
+      const ok = await addSubCategoryItem("cafe_drink", name);
+      if (ok) renderDynamicCategoryForm("cafe_drink", { ...existingExtra, sub_types: [...checkedNow, name.trim()] });
+    };
     const addDrink = (d = {}) =>
       addRepeaterRow("cafeDrinksContainer", `<div class="dyn-row"><input type="text" class="drink-name" placeholder="Coffee / Drink အမည်" value="${esc(d.name || "")}" /><input type="text" class="drink-price" placeholder="ဈေးနှုန်း (ကျပ်)" value="${esc(d.price || "")}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
     const addFood = (f = {}) =>
@@ -765,11 +867,24 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
   }
 
   if (catId === "shop_dir") {
+    const subTypes = Array.isArray(existingExtra.sub_types) ? existingExtra.sub_types : [];
+    const options = subCategoriesMap.shop_dir || DEFAULT_SUBCATEGORIES.shop_dir;
+    const mergedOpts = [...new Set([...options, ...subTypes])];
     box.innerHTML = `
       <div class="dyn-box">
         <h3>🏪 ဆိုင် အချက်အလက်များ</h3>
+        <label style="margin-bottom:6px;"><b>🏷️ ဆိုင်အမျိုးအစား ရွေးချယ်ရန် (တစ်ခုထက်ပိုရွေးနိုင်သည်)</b></label>
         <div class="dyn-row" style="margin-bottom:8px;">
-          <input type="text" id="ext_shop_type" placeholder="ဆိုင်အမျိုးအစား (လူသုံးကုန် / အလှအပ / ဆေးဝါး / မုန့်)" value="${esc(existingExtra.shop_type || "")}" />
+          ${mergedOpts
+            .map(
+              (opt) =>
+                `<label class="chk-pill"><input type="checkbox" class="shop-sub-chk" value="${esc(opt)}" ${subTypes.includes(opt) ? "checked" : ""} /> ${esc(opt)}</label>`
+            )
+            .join("")}
+          <button type="button" class="btn-mini" id="quickAddShopSubBtn">➕ ဆိုင်အမျိုးအစားသစ်</button>
+        </div>
+        <div class="dyn-row" style="margin-bottom:8px;">
+          <input type="text" id="ext_shop_type" placeholder="အခြားမှတ်ချက် (ဥပမာ - လက်လီ/လက္ကား)" value="${esc(existingExtra.shop_type || "")}" />
           <input type="text" id="ext_shop_hours" placeholder="🕒 ဖွင့်ချိန် - ပိတ်ချိန်" value="${esc(existingExtra.hours || "")}" />
           <input type="text" id="ext_shop_off" placeholder="🚫 ပိတ်ရက်" value="${esc(existingExtra.off_days || "")}" />
         </div>
@@ -777,6 +892,13 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
         <button type="button" class="btn-mini" id="addShopItemBtn">➕ ရောင်းချသည့် ပစ္စည်း ထပ်တိုးရန်</button>
       </div>
     `;
+    document.getElementById("quickAddShopSubBtn").onclick = async () => {
+      const name = prompt("ထပ်တိုးလိုသော ဆိုင်အမျိုးအစား (ဥပမာ - 💻 Computer):");
+      if (!name) return;
+      const checkedNow = [...document.querySelectorAll(".shop-sub-chk:checked")].map((c) => c.value);
+      const ok = await addSubCategoryItem("shop_dir", name);
+      if (ok) renderDynamicCategoryForm("shop_dir", { ...existingExtra, sub_types: [...checkedNow, name.trim()] });
+    };
     const addItem = (txt = "") =>
       addRepeaterRow("shopItemsContainer", `<div class="dyn-row"><input type="text" class="shop-item-txt" placeholder="အဓိက ရောင်းချသည့် ပစ္စည်း" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
     (existingExtra.items?.length ? existingExtra.items : [""]).forEach(addItem);
@@ -967,8 +1089,10 @@ async function collectDynamicExtraData(catId) {
   }
 
   if (catId === "shop_dir") {
+    const sub_types = [...document.querySelectorAll(".shop-sub-chk:checked")].map((c) => c.value);
     const items = [...document.querySelectorAll("#shopItemsContainer .shop-item-txt")].map((i) => i.value.trim()).filter(Boolean);
     return {
+      sub_types,
       shop_type: document.getElementById("ext_shop_type")?.value.trim() || "",
       hours: document.getElementById("ext_shop_hours")?.value.trim() || "",
       off_days: document.getElementById("ext_shop_off")?.value.trim() || "",

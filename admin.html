@@ -123,6 +123,23 @@
         <div id="categoryOrderList"></div>
       </div>
 
+      <!-- 5A-2. Sub-Categories Management -->
+      <div class="card">
+        <h2>🏷️ ကဏ္ဍခွဲငယ်များ (Sub-Categories) စီမံရန်</h2>
+        <p style="font-size:0.8rem; color:#64748B; margin-bottom:8px;">
+          ☕ အစားအသောက်ဆိုင် နှင့် 🏪 ဆိုင်များ အောက်တွင် ကြည့်ရှုသူများ စစ်ထုတ်ရွေးချယ်နိုင်မည့် အမျိုးအစားခွဲများကို စိတ်ကြိုက် အတိုး/အလျှော့ ပြုလုပ်နိုင်ပါသည်။
+        </p>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <select id="subCatTargetSelect" style="flex:1; min-width:140px; margin:0;">
+            <option value="shop_dir">🏪 ဆိုင်များ (Shops)</option>
+            <option value="cafe_drink">☕ အစားအသောက်ဆိုင်</option>
+          </select>
+          <input type="text" id="newSubCatInput" placeholder="ဥပမာ - 💄 အလှကုန် / 📱 Phone" style="flex:2; min-width:150px; margin:0;" />
+          <button type="button" id="addSubCatManageBtn" class="btn btn-primary">➕ ထည့်</button>
+        </div>
+        <div id="subCatManageList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
       <!-- 5B. Cities Management -->
       <div class="card">
         <h2>🏙️ မြို့နာမည်များ စီမံရန် (တစ်နိုင်ငံလုံး)</h2>

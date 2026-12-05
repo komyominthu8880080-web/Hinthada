@@ -50,6 +50,15 @@ const MYANMAR_DAYS = ["တနင်္ဂနွေ", "တနင်္လာ", "�
 // ==========================================
 // STATE & LOCAL CACHE
 // ==========================================
+const DEFAULT_SUBCATEGORIES = {
+  cafe_drink: ["☕ Coffee", "🧋 Drink", "🍿 Snack"],
+  shop_dir: ["💄 အလှကုန်", "🧴 လူသုံးကုန်", "📱 Phone", "👗 အဝတ်အထည်", "💊 ဆေးဆိုင်", "🎁 လက်ဆောင်/မုန့်"]
+};
+let subCategoriesMap = JSON.parse(localStorage.getItem("htd_cache_subcats") || "null") || {
+  cafe_drink: [...DEFAULT_SUBCATEGORIES.cafe_drink],
+  shop_dir: [...DEFAULT_SUBCATEGORIES.shop_dir]
+};
+
 let citiesList = JSON.parse(localStorage.getItem("htd_cache_cities") || "null") || [...DEFAULT_CITIES];
 let orderedCategories = JSON.parse(localStorage.getItem("htd_cache_cat_order") || "null") || [...DEFAULT_CATEGORIES_ARR];
 let allListings = JSON.parse(localStorage.getItem("htd_cache_listings") || "{}");
@@ -350,6 +359,17 @@ onValue(ref(db, "settings"), (snap) => {
     citiesList = settings.cities;
     localStorage.setItem("htd_cache_cities", JSON.stringify(citiesList));
   }
+  if (settings.subcategories && typeof settings.subcategories === "object") {
+    subCategoriesMap = {
+      cafe_drink: Array.isArray(settings.subcategories.cafe_drink) && settings.subcategories.cafe_drink.length
+        ? settings.subcategories.cafe_drink
+        : [...DEFAULT_SUBCATEGORIES.cafe_drink],
+      shop_dir: Array.isArray(settings.subcategories.shop_dir) && settings.subcategories.shop_dir.length
+        ? settings.subcategories.shop_dir
+        : [...DEFAULT_SUBCATEGORIES.shop_dir]
+    };
+    localStorage.setItem("htd_cache_subcats", JSON.stringify(subCategoriesMap));
+  }
   if (Array.isArray(settings.category_order) && settings.category_order.length) {
     const existingIds = new Set(settings.category_order.map((c) => c.id));
     const missing = DEFAULT_CATEGORIES_ARR.filter((d) => !existingIds.has(d.id));
@@ -588,16 +608,14 @@ function renderSmartFilterBar() {
         `<button type="button" class="sub-chip ${currentSubFilter === p.id ? "active" : ""}" data-sub="${p.id}">${p.label}</button>`
       );
     });
-  } else if (currentCategory === "cafe_drink") {
-    const cafeChips = [
-      { id: "all", label: "အားလုံး" },
-      { id: "Coffee", label: "☕ Coffee" },
-      { id: "Drink", label: "🧋 Drink" },
-      { id: "Snack", label: "🍿 Snack" }
-    ];
-    cafeChips.forEach((ch) => {
+  } else if (currentCategory === "cafe_drink" || currentCategory === "shop_dir") {
+    const subList = subCategoriesMap[currentCategory] || DEFAULT_SUBCATEGORIES[currentCategory] || [];
+    chips.push(
+      `<button type="button" class="sub-chip ${currentSubFilter === "all" ? "active" : ""}" data-sub="all">အားလုံး</button>`
+    );
+    subList.forEach((lbl) => {
       chips.push(
-        `<button type="button" class="sub-chip ${currentSubFilter === ch.id ? "active" : ""}" data-sub="${ch.id}">${ch.label}</button>`
+        `<button type="button" class="sub-chip ${currentSubFilter === lbl ? "active" : ""}" data-sub="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`
       );
     });
   }
@@ -696,9 +714,15 @@ function renderCards() {
           return false;
         }
 
-        if (currentCategory === "cafe_drink" && currentSubFilter !== "all") {
-          const subs = item.extra?.sub_types || [];
-          if (!subs.includes(currentSubFilter)) return false;
+        if ((currentCategory === "cafe_drink" || currentCategory === "shop_dir") && currentSubFilter !== "all") {
+          const subs = Array.isArray(item.extra?.sub_types) ? item.extra.sub_types : [];
+          const cleanTarget = splitIconAndText(currentSubFilter).text.toLowerCase();
+          const matched = subs.some((s) => {
+            const cleanSub = splitIconAndText(s).text.toLowerCase();
+            return s === currentSubFilter || cleanSub === cleanTarget || cleanSub.includes(cleanTarget);
+          });
+          const fallbackShopType = String(item.extra?.shop_type || "").toLowerCase();
+          if (!matched && (!cleanTarget || !fallbackShopType.includes(cleanTarget))) return false;
         }
       }
 
@@ -1085,7 +1109,10 @@ function buildCategoryExtraHTML(catId, ex = {}) {
 
   if (catId === "shop_dir") {
     const sMeta = [];
-    if (ex.shop_type) sMeta.push(`🏷️ <b>ဆိုင်အမျိုးအစား:</b> ${escapeHtml(ex.shop_type)}`);
+    if (Array.isArray(ex.sub_types) && ex.sub_types.length) {
+      sMeta.push(`🏷️ <b>အမျိုးအစား:</b> ${ex.sub_types.map(escapeHtml).join(" • ")}`);
+    }
+    if (ex.shop_type) sMeta.push(`📌 <b>မှတ်ချက်:</b> ${escapeHtml(ex.shop_type)}`);
     if (ex.hours) sMeta.push(`🕒 <b>ဖွင့်ချိန်:</b> ${escapeHtml(ex.hours)}`);
     if (ex.off_days) sMeta.push(`🚫 <b>ပိတ်ရက်:</b> ${escapeHtml(ex.off_days)}`);
     if (sMeta.length) sections.push(`<div class="info-box">${sMeta.join("<br>")}</div>`);
