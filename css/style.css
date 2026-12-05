@@ -967,3 +967,10 @@ body::before {
 .toast.show { display: block; }
 .brand-text { min-width: 0; overflow: hidden; }
 .brand-title, .brand-sub { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 400px) {
+  .app-install-strip { padding: 8px 10px; gap: 6px; }
+  .app-install-title { font-size: 0.75rem; }
+  .app-install-sub { font-size: 0.64rem; }
+  .app-install-cta { padding: 6px 10px; font-size: 0.74rem; }
+}

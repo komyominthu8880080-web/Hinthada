@@ -1802,9 +1802,7 @@ function openInstallGuideModal() {
 (function initAppInstallUI() {
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   const strip = document.getElementById("appInstallStrip");
-  if (isStandalone && strip) {
-    strip.style.display = "none";
-  }
+  /* Keep visible on mobile */
   document.getElementById("installAppMainBtn")?.addEventListener("click", async () => {
     if (deferredPrompt) {
       deferredPrompt.prompt();

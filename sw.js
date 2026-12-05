@@ -1,4 +1,4 @@
-const CACHE_NAME = "hinthada-portal-v1796443349";
+const CACHE_NAME = "htd-v1796443582";
 const STATIC_ASSETS = [
   '/',
   '/index.html',
