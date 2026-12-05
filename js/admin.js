@@ -694,10 +694,20 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
           <label class="chk-pill"><input type="checkbox" id="ext_hosp_24h" ${existingExtra.emergency_24h ? "checked" : ""} /> 🚨 ၂၄ နာရီ အရေးပေါ်</label>
           <label class="chk-pill"><input type="checkbox" id="ext_hosp_lab" ${existingExtra.has_lab ? "checked" : ""} /> 🧪 ဓာတ်ခွဲခန်း / X-Ray</label>
         </div>
+        <div id="hospExtraContainer" style="margin-bottom:8px;"></div>
+        <button type="button" class="btn-mini" id="addHospExtraBtn" style="margin-bottom:10px;">➕ အခြားဝန်ဆောင်မှု / အချက်အလက် ထပ်တိုးရန်</button>
         <div id="doctorsContainer"></div>
         <button type="button" class="btn-mini" id="addDoctorBtn">➕ ဆရာဝန် / ဆရာမ အချိန်ဇယား ထပ်တိုးရန်</button>
       </div>
     `;
+    const addHospExtra = (txt = "") =>
+      addRepeaterRow(
+        "hospExtraContainer",
+        `<div class="dyn-row"><input type="text" class="hosp-extra-item" placeholder="ဥပမာ - Ultrasound / ECG ရှိသည် / ဆေးဆိုင်တွဲလျက်ရှိသည်" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`
+      );
+    (existingExtra.extra_notes || []).forEach(addHospExtra);
+    document.getElementById("addHospExtraBtn").onclick = () => addHospExtra("");
+
     const addDoc = (d = {}) =>
       addRepeaterRow(
         "doctorsContainer",
@@ -1060,6 +1070,7 @@ async function collectDynamicExtraData(catId) {
   if (catId === "ambulance") return { service_type: document.getElementById("ext_amb_service")?.value.trim() || "" };
 
   if (catId === "hospital") {
+    const extra_notes = [...document.querySelectorAll("#hospExtraContainer .hosp-extra-item")].map((i) => i.value.trim()).filter(Boolean);
     const doctors = [...document.querySelectorAll("#doctorsContainer .dyn-group")]
       .map((g) => ({
         name: g.querySelector(".doc-name")?.value.trim() || "",
@@ -1071,6 +1082,7 @@ async function collectDynamicExtraData(catId) {
     return {
       emergency_24h: !!document.getElementById("ext_hosp_24h")?.checked,
       has_lab: !!document.getElementById("ext_hosp_lab")?.checked,
+      extra_notes,
       doctors
     };
   }

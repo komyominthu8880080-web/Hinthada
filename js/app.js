@@ -915,6 +915,9 @@ function buildCategoryExtraHTML(catId, ex = {}) {
     const tags = [];
     if (ex.emergency_24h) tags.push("🚨 ၂၄ နာရီ အရေးပေါ် လက်ခံသည်");
     if (ex.has_lab) tags.push("🧪 ဓာတ်ခွဲခန်း / X-Ray / Ultrasound ရှိသည်");
+    if (Array.isArray(ex.extra_notes) && ex.extra_notes.length) {
+      ex.extra_notes.forEach((n) => tags.push(`✨ ${escapeHtml(n)}`));
+    }
     if (tags.length) sections.push(`<div class="info-box">${tags.join("<br>")}</div>`);
 
     if (Array.isArray(ex.doctors) && ex.doctors.length) {
