@@ -666,35 +666,26 @@ function renderModernSubCategoryPills({ containerEl, targetKey, checkboxClass, a
   }
 }
 
-async function renderDynamicCategoryForm(catId, existingExtra = {}) {
-  const rawCat = String(catId || "").trim().toLowerCase();
-  if (rawCat.includes("hospital") || rawCat.includes("clinic") || rawCat.includes("ဆေးရုံ") || rawCat.includes("ဆေးခန်း")) {
-    catId = "hospital";
-  }
-  const box = document.getElementById("dynamicCategoryFields");
-  if (!box) return;
+async function renderDynamicCategoryForm(catId) {
+  const raw = String(catId || "").trim().toLowerCase();
+  let normCat = raw;
+  if (raw.includes("ambulance") || raw.includes("လူနာတင်")) normCat = "ambulance";
+  else if (raw.includes("hospital") || raw.includes("clinic") || raw.includes("ဆေးရုံ") || raw.includes("ဆေးခန်း")) normCat = "hospital";
+  else if (raw.includes("bus") || raw.includes("ကားဂိတ်")) normCat = "bus";
+  else if (raw.includes("restaurant") || raw.includes("စားသောက်ဆိုင်")) normCat = "restaurant";
+  else if (raw.includes("hotel") || raw.includes("ဟိုတယ်") || raw.includes("တည်းခို")) normCat = "hotel";
+  else if (raw.includes("cafe") || raw.includes("drink") || raw.includes("အစားအသောက်")) normCat = "cafe_drink";
+  else if (raw.includes("owai") || raw.includes("အိုးဝေ")) normCat = "owai";
+  else if (raw.includes("shop") || raw.includes("ဆိုင်များ")) normCat = "shop_dir";
+  else if (raw.includes("bank") || raw.includes("gov") || raw.includes("ဘဏ်") || raw.includes("အစိုးရ")) normCat = "bank_gov";
+  else if (raw.includes("job") || raw.includes("အလုပ်")) normCat = "jobs";
+  else if (raw.includes("estate") || raw.includes("အိမ်ခြံမြေ")) normCat = "real_estate";
 
-  const modSel = document.getElementById("lModule");
-  if (modSel) {
-    if (["jobs", "realestate", "news", "events"].includes(catId)) modSel.value = "community";
-    else if (["pagoda", "attraction", "history"].includes(catId)) modSel.value = "guide";
-    else modSel.value = "directory";
-  }
-
-  if (catId === "ambulance") {
-    box.innerHTML = `
-      <div class="dyn-box">
-        <h3>🚑 Ambulance အရေးပေါ် အချက်အလက်</h3>
-        <div class="dyn-row">
-          <input type="text" id="ext_amb_service" placeholder="ဝန်ဆောင်မှု (ဥပမာ - ၂၄ နာရီ အခမဲ့ လူနာတင်ယာဉ် / အောက်ဆီဂျင်)" value="${esc(existingExtra.service_type || "")}" />
-        </div>
-      </div>
-    `;
-    return;
+  if (normCat === "ambulance") {
+    return { service_info: document.getElementById("ext_amb_service")?.value.trim() || "" };
   }
 
-
-  if (catId === "hospital") {
+  if (normCat === "hospital") {
     const hosp_tags = [...document.querySelectorAll(".hosp-tag-chk:checked")].map((c) => c.value);
     const extra_notes = [...document.querySelectorAll("#hospExtraContainer .hosp-extra-item")].map((i) => i.value.trim()).filter(Boolean);
     const doctors = [...document.querySelectorAll("#doctorsContainer .dyn-group")]
@@ -717,73 +708,7 @@ async function renderDynamicCategoryForm(catId, existingExtra = {}) {
     };
   }
 
-
-  if (catId === "hospital") {
-    const initialTags = Array.isArray(existingExtra.hosp_tags)
-      ? existingExtra.hosp_tags
-      : [
-          ...(existingExtra.emergency_24h ? ["🚨 ၂၄ နာရီ အရေးပေါ်"] : []),
-          ...(existingExtra.has_lab ? ["🧪 ဓာတ်ခွဲခန်း / X-Ray"] : [])
-        ];
-    const formState = { ...existingExtra, sub_types: initialTags };
-
-    box.innerHTML = `
-      <div class="dyn-box">
-        <h3>🏥 ဆေးရုံ / ဆေးခန်း အချက်အလက်များ</h3>
-        <label style="margin-bottom:4px;"><b>🏷️ ဝန်ဆောင်မှုများ ရွေးချယ်ရန် (✏️ နှိပ်ပြီး စာသားပြင်နိုင်သည်)</b></label>
-        <div id="hospTagsPillsWrap" class="dyn-row" style="margin-bottom:8px;"></div>
-        <div class="dyn-row" style="margin-bottom:8px;">
-          <input type="text" id="ext_hosp_hours" placeholder="🕒 ဖွင့်ချိန် - ပိတ်ချိန် (ဥပမာ - ၂၄ နာရီ / 8:00 AM - 8:00 PM)" value="${esc(existingExtra.hours || "")}" />
-          <input type="text" id="ext_hosp_booking" placeholder="📋 Booking / စမ်းသပ်ခ မှတ်ချက် (ဥပမာ - ဖုန်းကြိုဆက်နိုင်သည်)" value="${esc(existingExtra.booking_note || "")}" />
-        </div>
-        <div id="hospExtraContainer" style="margin-bottom:8px;"></div>
-        <button type="button" class="btn-mini" id="addHospExtraBtn" style="margin-bottom:10px;">➕ အခြားဝန်ဆောင်မှု / အချက်အလက် ထပ်တိုးရန်</button>
-        <div id="doctorsContainer"></div>
-        <button type="button" class="btn-mini" id="addDoctorBtn">➕ ဆရာဝန် / ဆရာမ အချိန်ဇယား ထပ်တိုးရန်</button>
-      </div>
-    `;
-
-    renderModernSubCategoryPills({
-      containerEl: document.getElementById("hospTagsPillsWrap"),
-      targetKey: "hosp_tags",
-      checkboxClass: "hosp-tag-chk",
-      addBtnLabel: "➕ အချက်အလက်သစ်",
-      existingExtra: formState,
-      catId: "hospital"
-    });
-
-    const addHospExtra = (txt = "") =>
-      addRepeaterRow(
-        "hospExtraContainer",
-        `<div class="dyn-row"><input type="text" class="hosp-extra-item" placeholder="ဥပမာ - Ultrasound / ECG / မျက်စိစမ်းသပ်ခန်း ရှိသည်" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`
-      );
-    (existingExtra.extra_notes || []).forEach(addHospExtra);
-    document.getElementById("addHospExtraBtn").onclick = () => addHospExtra("");
-
-    const addDoc = (d = {}) =>
-      addRepeaterRow(
-        "doctorsContainer",
-        `
-        <div class="dyn-row">
-          <input type="text" class="doc-name" placeholder="ဆရာဝန် / ဆရာမ အမည် & အထူးကု *" value="${esc(d.name || "")}" />
-          <button type="button" class="btn-del-mini" data-remove-group>✕</button>
-        </div>
-        <div class="dyn-row">
-          <input type="text" class="doc-days" placeholder="📅 ပြသသည့်နေ့ (ဥပမာ - တနင်္လာ မှ သောကြာ)" value="${esc(d.days || "")}" />
-          <input type="text" class="doc-morning" placeholder="☀️ မနက်ပိုင်း ပြသချိန်" value="${esc(d.morning || "")}" />
-        </div>
-        <div class="dyn-row">
-          <input type="text" class="doc-evening" placeholder="🌙 ညနေပိုင်း ပြသချိန်" value="${esc(d.evening || "")}" />
-          <input type="text" class="doc-off" placeholder="🚫 ပိတ်ရက်" value="${esc(d.off_days || "")}" />
-        </div>
-      `
-      );
-    (existingExtra.doctors?.length ? existingExtra.doctors : [{}]).forEach(addDoc);
-    document.getElementById("addDoctorBtn").onclick = () => addDoc({});
-    return;
-  }
-
-  if (catId === "bus") {
+  if (normCat === "bus") {
     const extra_notes = [...document.querySelectorAll("#busExtraContainer .bus-extra-item")].map((i) => i.value.trim()).filter(Boolean);
     const routes = [...document.querySelectorAll("#busRoutesContainer .dyn-group")]
       .map((g) => ({
@@ -802,62 +727,54 @@ async function renderDynamicCategoryForm(catId, existingExtra = {}) {
     };
   }
 
-  if (catId === "restaurant") {
-    const foods = [...document.querySelectorAll("#restFoodsContainer .dyn-group")]
-      .map((g) => ({ name: g.querySelector(".menu-name")?.value.trim() || "", price: g.querySelector(".menu-price")?.value.trim() || "" }))
-      .filter((x) => x.name);
-    const drinks = [...document.querySelectorAll("#restDrinksContainer .dyn-group")]
-      .map((g) => ({ name: g.querySelector(".drink-name")?.value.trim() || "", price: g.querySelector(".drink-price")?.value.trim() || "" }))
-      .filter((x) => x.name);
+  if (normCat === "restaurant") {
+    const menu = [...document.querySelectorAll("#restMenuContainer .dyn-group")]
+      .map((g) => ({
+        name: g.querySelector(".menu-name")?.value.trim() || "",
+        price: g.querySelector(".menu-price")?.value.trim() || ""
+      }))
+      .filter((m) => m.name || m.price);
     return {
+      cuisine: document.getElementById("ext_rest_cuisine")?.value.trim() || "",
       hours: document.getElementById("ext_rest_hours")?.value.trim() || "",
-      unplugged_schedule: document.getElementById("ext_rest_unplugged_info")?.value.trim() || "",
-      has_bar: !!document.getElementById("ext_rest_bar")?.checked,
-      has_unplugged: !!document.getElementById("ext_rest_unplugged")?.checked,
-      has_private_room: !!document.getElementById("ext_rest_private")?.checked,
-      has_delivery: !!document.getElementById("ext_rest_delivery")?.checked,
-      foods,
-      drinks
+      delivery: !!document.getElementById("ext_rest_deli")?.checked,
+      menu
     };
   }
 
-  if (catId === "hotel") {
+  if (normCat === "hotel") {
     const rooms = [...document.querySelectorAll("#hotelRoomsContainer .dyn-group")]
       .map((g) => ({
-        type: g.querySelector(".rm-type")?.value.trim() || "",
-        price_no_pool: g.querySelector(".rm-price-nopool")?.value.trim() || "",
-        price_with_pool: g.querySelector(".rm-price-pool")?.value.trim() || ""
+        type: g.querySelector(".room-type")?.value.trim() || "",
+        price: g.querySelector(".room-price")?.value.trim() || ""
       }))
-      .filter((x) => x.type || x.price_no_pool || x.price_with_pool);
-    const foods = [...document.querySelectorAll("#hotelFoodsContainer .dyn-group")]
-      .map((g) => ({ name: g.querySelector(".menu-name")?.value.trim() || "", price: g.querySelector(".menu-price")?.value.trim() || "" }))
-      .filter((x) => x.name);
-    const drinks = [...document.querySelectorAll("#hotelDrinksContainer .dyn-group")]
-      .map((g) => ({ name: g.querySelector(".drink-name")?.value.trim() || "", price: g.querySelector(".drink-price")?.value.trim() || "" }))
-      .filter((x) => x.name);
+      .filter((r) => r.type || r.price);
     return {
-      checkin_out: document.getElementById("ext_hotel_checkin")?.value.trim() || "",
-      unplugged_schedule: document.getElementById("ext_hotel_unplugged_info")?.value.trim() || "",
-      has_pool: !!document.getElementById("ext_hotel_pool")?.checked,
-      has_bar: !!document.getElementById("ext_hotel_bar")?.checked,
-      has_unplugged: !!document.getElementById("ext_hotel_unplugged")?.checked,
-      has_parking: !!document.getElementById("ext_hotel_parking")?.checked,
-      has_ev: !!document.getElementById("ext_hotel_ev")?.checked,
-      has_breakfast: !!document.getElementById("ext_hotel_breakfast")?.checked,
-      rooms,
-      foods,
-      drinks
+      price_range: document.getElementById("ext_hotel_range")?.value.trim() || "",
+      checkin: document.getElementById("ext_hotel_in")?.value.trim() || "",
+      checkout: document.getElementById("ext_hotel_out")?.value.trim() || "",
+      wifi: !!document.getElementById("ext_hotel_wifi")?.checked,
+      parking: !!document.getElementById("ext_hotel_park")?.checked,
+      breakfast: !!document.getElementById("ext_hotel_bf")?.checked,
+      ac: !!document.getElementById("ext_hotel_ac")?.checked,
+      rooms
     };
   }
 
-  if (catId === "cafe_drink") {
+  if (normCat === "cafe_drink") {
     const sub_types = [...document.querySelectorAll(".cafe-sub-chk:checked")].map((c) => c.value);
     const drinks = [...document.querySelectorAll("#cafeDrinksContainer .dyn-group")]
-      .map((g) => ({ name: g.querySelector(".drink-name")?.value.trim() || "", price: g.querySelector(".drink-price")?.value.trim() || "" }))
-      .filter((x) => x.name);
+      .map((g) => ({
+        name: g.querySelector(".drink-name")?.value.trim() || "",
+        price: g.querySelector(".drink-price")?.value.trim() || ""
+      }))
+      .filter((d) => d.name || d.price);
     const foods = [...document.querySelectorAll("#cafeFoodsContainer .dyn-group")]
-      .map((g) => ({ name: g.querySelector(".menu-name")?.value.trim() || "", price: g.querySelector(".menu-price")?.value.trim() || "" }))
-      .filter((x) => x.name);
+      .map((g) => ({
+        name: g.querySelector(".menu-name")?.value.trim() || "",
+        price: g.querySelector(".menu-price")?.value.trim() || ""
+      }))
+      .filter((f) => f.name || f.price);
     return {
       sub_types,
       has_delivery: !!document.getElementById("ext_cafe_delivery")?.checked,
@@ -867,64 +784,17 @@ async function renderDynamicCategoryForm(catId, existingExtra = {}) {
     };
   }
 
-  if (catId === "jobs") {
-    const positions = [...document.querySelectorAll("#jobPositionsContainer .dyn-group")]
-      .map((g) => ({ role: g.querySelector(".job-role")?.value.trim() || "", salary: g.querySelector(".job-salary")?.value.trim() || "" }))
-      .filter((x) => x.role);
-    const skills = [...document.querySelectorAll("#jobSkillsContainer .job-skill")].map((i) => i.value.trim()).filter(Boolean);
+  if (normCat === "owai") {
     return {
-      job_type: document.getElementById("ext_job_type")?.value.trim() || "",
-      work_hours: document.getElementById("ext_job_hours")?.value.trim() || "",
-      positions,
-      skills
+      driver_name: document.getElementById("ext_owai_driver")?.value.trim() || "",
+      vehicle_no: document.getElementById("ext_owai_plate")?.value.trim() || "",
+      service_area: document.getElementById("ext_owai_area")?.value.trim() || "",
+      rate_info: document.getElementById("ext_owai_rate")?.value.trim() || "",
+      available_24h: !!document.getElementById("ext_owai_24h")?.checked
     };
   }
 
-  if (catId === "realestate") {
-    const extra_notes = [...document.querySelectorAll("#reExtraContainer .re-extra-item")].map((i) => i.value.trim()).filter(Boolean);
-    return {
-      re_mode: document.getElementById("ext_re_mode")?.value || "sale",
-      sale_price: document.getElementById("ext_re_sale_price")?.value.trim() || "",
-      sale_size: document.getElementById("ext_re_sale_size")?.value.trim() || "",
-      house_type: document.getElementById("ext_re_house_type")?.value.trim() || "",
-      land_doc: document.getElementById("ext_re_land_doc")?.value.trim() || "",
-      has_water: !!document.getElementById("ext_re_water")?.checked,
-      has_electric: !!document.getElementById("ext_re_electric")?.checked,
-      rent_price: document.getElementById("ext_re_rent_price")?.value.trim() || "",
-      rent_size: document.getElementById("ext_re_rent_size")?.value.trim() || "",
-      max_family: document.getElementById("ext_re_max_family")?.value.trim() || "",
-      bath_type: document.getElementById("ext_re_bath_type")?.value || "သီးသန့်သုံး",
-      extra_notes
-    };
-  }
-
-  if (catId === "owai") {
-    const rates = [...document.querySelectorAll("#owaiRatesContainer .dyn-group")]
-      .map((g) => ({ distance: g.querySelector(".ow-kilo")?.value.trim() || "", price: g.querySelector(".ow-price")?.value.trim() || "" }))
-      .filter((x) => x.distance || x.price);
-    return {
-      waiting_fee: document.getElementById("ext_owai_wait")?.value.trim() || "",
-      night_available: !!document.getElementById("ext_owai_night")?.checked,
-      rates
-    };
-  }
-
-  if (STORY_CATS.has(catId)) {
-    const groups = [...document.querySelectorAll("#storyBlocksContainer .dyn-group")];
-    const story_blocks = [];
-    for (const g of groups) {
-      const text = g.querySelector(".story-text")?.value.trim() || "";
-      let image_url = g.querySelector(".story-img-url")?.value.trim() || "";
-      const fileInp = g.querySelector(".story-file");
-      if (fileInp && fileInp.files && fileInp.files[0]) {
-        image_url = await uploadToImgBB(fileInp.files[0]);
-      }
-      if (text || image_url) story_blocks.push({ text, image_url });
-    }
-    return { story_blocks };
-  }
-
-  if (catId === "shop_dir") {
+  if (normCat === "shop_dir") {
     const sub_types = [...document.querySelectorAll(".shop-sub-chk:checked")].map((c) => c.value);
     const items = [...document.querySelectorAll("#shopItemsContainer .shop-item-txt")].map((i) => i.value.trim()).filter(Boolean);
     return {
@@ -936,12 +806,53 @@ async function renderDynamicCategoryForm(catId, existingExtra = {}) {
     };
   }
 
-  const services = [...document.querySelectorAll("#orgServicesContainer .org-srv-txt")].map((i) => i.value.trim()).filter(Boolean);
+  if (normCat === "bank_gov") {
+    const services = [...document.querySelectorAll("#bgServicesContainer .bg-svc-txt")].map((i) => i.value.trim()).filter(Boolean);
+    return {
+      branch_code: document.getElementById("ext_bg_branch")?.value.trim() || "",
+      hours: document.getElementById("ext_bg_hours")?.value.trim() || "",
+      off_days: document.getElementById("ext_bg_off")?.value.trim() || "",
+      services
+    };
+  }
+
+  if (normCat === "jobs") {
+    const requirements = [...document.querySelectorAll("#jobReqContainer .job-req-txt")].map((i) => i.value.trim()).filter(Boolean);
+    return {
+      position: document.getElementById("ext_job_pos")?.value.trim() || "",
+      salary: document.getElementById("ext_job_sal")?.value.trim() || "",
+      job_type: document.getElementById("ext_job_type")?.value.trim() || "",
+      deadline: document.getElementById("ext_job_dead")?.value.trim() || "",
+      requirements
+    };
+  }
+
+  if (normCat === "real_estate") {
+    const features = [...document.querySelectorAll("#reFeatContainer .re-feat-txt")].map((i) => i.value.trim()).filter(Boolean);
+    return {
+      deal_type: document.getElementById("ext_re_deal")?.value || "ရောင်းမည်",
+      price: document.getElementById("ext_re_price")?.value.trim() || "",
+      area_size: document.getElementById("ext_re_area")?.value.trim() || "",
+      ownership: document.getElementById("ext_re_owner")?.value.trim() || "",
+      features
+    };
+  }
+
+  const highlights = [...document.querySelectorAll("#genHighlightsContainer .gen-hl-txt")].map((i) => i.value.trim()).filter(Boolean);
+  const story_blocks = [];
+  for (const g of document.querySelectorAll("#storyBlocksContainer .dyn-group")) {
+    const text = g.querySelector(".story-text")?.value.trim() || "";
+    let image_url = g.querySelector(".story-img-url")?.value.trim() || "";
+    const fileInp = g.querySelector(".story-file");
+    if (fileInp && fileInp.files && fileInp.files[0]) {
+      image_url = await uploadToImgBB(fileInp.files[0]);
+    }
+    if (text || image_url) story_blocks.push({ text, image_url });
+  }
   return {
-    hours: document.getElementById("ext_org_hours")?.value.trim() || "",
-    off_days: document.getElementById("ext_org_off")?.value.trim() || "",
-    has_atm: !!document.getElementById("ext_bank_atm")?.checked,
-    services
+    event_date: document.getElementById("ext_gen_date")?.value.trim() || "",
+    highlights,
+    story_blocks
   };
 }
 
