@@ -191,9 +191,9 @@ function parsePhones(rawPhone) {
 
 function splitIconAndText(label) {
   const str = String(label || "").trim();
-  const spaceIdx = str.indexOf(" ");
-  if (spaceIdx > 0 && spaceIdx <= 4) {
-    return { icon: str.slice(0, spaceIdx), text: str.slice(spaceIdx + 1).trim() };
+  const m = str.match(/^(\S+)\s+(.+)$/);
+  if (m && !/^[A-Za-z0-9\u1000-\u109F]/.test(m[1])) {
+    return { icon: m[1], text: m[2].trim() };
   }
   return { icon: "📌", text: str };
 }

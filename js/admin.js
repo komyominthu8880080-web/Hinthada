@@ -261,6 +261,7 @@ function renderCategoryUI(selectedKey = "") {
             <button type="button" data-move-cat="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>⬆️</button>
             <button type="button" data-move-cat="${idx}" data-dir="1" ${idx === orderedCategories.length - 1 ? "disabled" : ""}>⬇️</button>
             <button type="button" data-rename-cat="${esc(c.id)}" style="background:#FEF3C7;">✏️</button>
+            ${String(c.id).startsWith("cat_") ? `<button type="button" data-del-cat="${esc(c.id)}" style="background:#FEE2E2; color:#DC2626;">🗑️</button>` : ""}
           </div>
         </div>
       `
@@ -287,6 +288,15 @@ function renderCategoryUI(selectedKey = "") {
         const nextName = prompt("Category နာမည် ပြင်ဆင်ရန်:", item.label);
         if (!nextName || !nextName.trim()) return;
         const copy = orderedCategories.map((x) => (x.id === cid ? { ...x, label: nextName.trim() } : x));
+        await saveOrderedCategories(copy);
+      };
+    });
+
+    orderWrap.querySelectorAll("[data-del-cat]").forEach((btn) => {
+      btn.onclick = async () => {
+        const cid = btn.dataset.delCat;
+        if (!confirm("ဤ Category အပိုကို ဖျက်ပစ်မှာ သေချာပါသလား?")) return;
+        const copy = orderedCategories.filter((x) => x.id !== cid);
         await saveOrderedCategories(copy);
       };
     });
