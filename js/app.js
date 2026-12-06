@@ -485,7 +485,7 @@ function getCategoryCount(catId) {
   if (currentModule === "shop") {
     const prods = Object.values(allProducts).filter((p) => p && !p.is_hidden && matchesCity(p));
     if (catId === "all") return prods.length;
-    return prods.filter((p) => (Array.isArray(p.categories) ? p.categories.includes(catId) : window.productMatchesCategory(p, catId))).length;
+    return prods.filter((p) => window.productMatchesCategory(p, catId)).length;
   }
 
   const items = Object.values(allListings).filter((i) => i && !i.is_hidden && matchesCity(i));
@@ -698,8 +698,12 @@ function renderCards() {
 
       if (isShop) {
         if (currentCategory !== "all") {
-          const cats = Array.isArray(item.categories) ? item.categories : [item.category];
-          if (!cats.includes(currentCategory)) return false;
+          if (!window.productMatchesCategory(item, currentCategory)) return false;
+          if (window.__activeShopSubCat && window.__activeShopSubCat !== "all") {
+            const resolved = window.resolveProductMainAndSub ? window.resolveProductMainAndSub(item) : { sub: "" };
+            const itemCats = Array.isArray(item.categories) ? item.categories : [];
+            if (resolved.sub !== window.__activeShopSubCat && !itemCats.includes(window.__activeShopSubCat)) return false;
+          }
         }
         const price = Number(item.price) || 0;
         if (currentSubFilter === "under_10k" && price >= 10000) return false;
@@ -2177,106 +2181,9 @@ if (typeof onValue === "function" && typeof ref === "function" && typeof db !== 
 // ==========================================
 
 // ==========================================
-// NORMALIZE_ALL_PRODUCTS_CATS
-setInterval(() => {
-  try {
-    if (typeof allProducts !== "undefined" && allProducts && typeof allProducts === "object") {
-      Object.values(allProducts).forEach((p) => {
-        if (!p || typeof p !== "object") return;
-        const raw = Array.isArray(p.categories) ? p.categories : p.category ? [p.category] : [];
-        const norm = new Set(raw.map((x) => String(x || "").trim()));
-        if (norm.has("အဝတ်အထည်") || norm.has("အဝတ်အထည်/အလှအပ")) {
-          norm.add("fashion");
-          norm.add("အဝတ်အထည်");
-        }
-        if (norm.has("အစားအသောက်")) norm.add("food");
-        if (norm.has("ဒေသထွက်ကုန်")) norm.add("local_product");
-        if (norm.has("အထွေထွေပစ္စည်း")) norm.add("general");
-        if (norm.has("လျှပ်စစ်/ဖုန်းပစ္စည်း") || norm.has("လျှပ်စစ်/ဖုန်း")) norm.add("electronics");
-        p.categories = [...norm];
-        if (!p.category && p.categories.length) p.category = p.categories[0];
-      });
-    }
-  } catch (_) {}
-}, 800);
-
-// CLEAN UNIFIED CATEGORY MATCHER & AUTO-NORMALIZER
-// ==========================================
-window.normalizeCatLabel = function(c) {
-  const s = String(c || "").trim();
-  if (s === "အဝတ်အထည်/အလှအပ") return "အဝတ်အထည်";
-  return s;
-};
-
-window.productMatchesCategory = function(product, catIdOrObj) {
-  const rawTarget = typeof catIdOrObj === "object" && catIdOrObj !== null
-    ? (catIdOrObj.id || catIdOrObj.label || "")
-    : String(catIdOrObj || "");
-  const cleanTarget = rawTarget.replace(/^[^\w\u1000-\u109F]+/, "").trim();
-  if (!cleanTarget || cleanTarget === "all" || cleanTarget === "အားလုံး") return true;
-  const q = window.normalizeCatLabel(cleanTarget).toLowerCase();
-
-  const aliasMap = {
-    food: ["food", "အစားအသောက်"],
-    local_product: ["local_product", "ဒေသထွက်ကုန်"],
-    general: ["general", "အထွေထွေပစ္စည်း"],
-    delivery: ["delivery"],
-    fashion: ["fashion", "အဝတ်အထည်"],
-    electronics: ["electronics", "လျှပ်စစ်/ဖုန်း", "လျှပ်စစ်/ဖုန်းပစ္စည်း"]
-  };
-
-  const accepted = new Set([q]);
-  Object.entries(aliasMap).forEach(([k, vals]) => {
-    if (k === q || vals.some((v) => v.toLowerCase() === q)) {
-      accepted.add(k);
-      vals.forEach((v) => accepted.add(v.toLowerCase()));
-    }
-  });
-
-  const prodCats = (Array.isArray(product?.categories) ? product.categories : product?.category ? [product.category] : [])
-    .map((x) => window.normalizeCatLabel(String(x || "").replace(/^[^\w\u1000-\u109F]+/, "")).toLowerCase())
-    .filter(Boolean);
-
-  return prodCats.some((pc) => {
-    for (const acc of accepted) {
-      if (pc === acc || pc.includes(acc) || acc.includes(pc)) return true;
-    }
-    return false;
-  });
-};
-
-// Sync custom categories from Firebase settings/ecom_categories into ECOM_CATEGORIES
-if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
-  onValue(ref(db, "settings/ecom_categories"), (snap) => {
-    const val = snap.val();
-    const list = Array.isArray(val) ? val : val && typeof val === "object" ? Object.values(val) : [];
-    if (Array.isArray(val) && val.includes("အဝတ်အထည်/အလှအပ") && typeof set === "function") {
-      const cleaned = [...new Set(val.map((c) => (c === "အဝတ်အထည်/အလှအပ" ? "အဝတ်အထည်" : c)))];
-      set(ref(db, "settings/ecom_categories"), cleaned).catch(() => {});
-    }
-    try {
-      if (typeof ECOM_CATEGORIES !== "undefined" && Array.isArray(ECOM_CATEGORIES)) {
-        list.forEach((catName) => {
-          const clean = window.normalizeCatLabel(catName);
-          if (!clean) return;
-          const exists = ECOM_CATEGORIES.some(
-            (item) => window.productMatchesCategory({ categories: [clean] }, item.id) || (item.label && item.label.includes(clean))
-          );
-          if (!exists) {
-            ECOM_CATEGORIES.push({ id: clean, label: "🛍️ " + clean });
-          }
-        });
-        if (typeof renderEcomCategories === "function") renderEcomCategories();
-        if (typeof renderCategoryGrid === "function") renderCategoryGrid();
-        if (typeof renderAll === "function") renderAll();
-      }
-    } catch (_) {}
-  });
-}
-
 
 // =========================================================
-// TWO-TIER MAIN + SUB-CATEGORY STOREFRONT & AUTO-MIGRATION
+// CLEAN TWO-TIER STOREFRONT ENGINE (MAIN + SUB-CATEGORIES)
 // =========================================================
 window.__STORE_CATEGORY_TREE = {
   "အစားအသောက်": ["ကိတ်မုန့်", "အအေး/ကော်ဖီ", "ထမင်း/ဟင်း", "အကြော်/အကင်", "မုန့်မျိုးစုံ"],
@@ -2286,7 +2193,13 @@ window.__STORE_CATEGORY_TREE = {
   "အထွေထွေပစ္စည်း": ["အလှကုန်/တစ်ကိုယ်ရည်သုံး", "အိမ်သုံးပစ္စည်း", "လက်ဆောင်ပစ္စည်း"],
   "Delivery": ["မြို့တွင်းအမြန်ပို့", "အဝေးပြေးကားဂိတ်ပို့"]
 };
-window.__activeStoreSubCat = "all";
+window.__activeShopSubCat = "all";
+
+window.normalizeCatLabel = function(c) {
+  const s = String(c || "").trim();
+  if (s === "အဝတ်အထည်/အလှအပ") return "အဝတ်အထည်";
+  return s;
+};
 
 window.resolveProductMainAndSub = function(p) {
   const tree = window.__STORE_CATEGORY_TREE || {};
@@ -2296,11 +2209,11 @@ window.resolveProductMainAndSub = function(p) {
 
   if (!main) {
     for (const c of raw) {
-      const norm = window.normalizeCatLabel ? window.normalizeCatLabel(c) : String(c || "").trim();
+      const norm = window.normalizeCatLabel(c);
       if (tree[norm]) { main = norm; break; }
     }
     for (const c of raw) {
-      const norm = window.normalizeCatLabel ? window.normalizeCatLabel(c) : String(c || "").trim();
+      const norm = window.normalizeCatLabel(c);
       if (!tree[norm]) {
         for (const [mKey, subList] of Object.entries(tree)) {
           if (Array.isArray(subList) && subList.includes(norm)) {
@@ -2315,10 +2228,6 @@ window.resolveProductMainAndSub = function(p) {
   return { main, sub };
 };
 
-// Upgrade productMatchesCategory so:
-// 1) Main Category cards count & match all products under that Main Category (including sub-categories like ကိတ်မုန့် -> အစားအသောက်)
-// 2) Active Sub-Category pill filters down further when selected
-const _baseProductMatchesCategory = window.productMatchesCategory;
 window.productMatchesCategory = function(product, catIdOrObj) {
   const rawTarget = typeof catIdOrObj === "object" && catIdOrObj !== null
     ? (catIdOrObj.id || catIdOrObj.label || "")
@@ -2326,38 +2235,6 @@ window.productMatchesCategory = function(product, catIdOrObj) {
   const cleanTarget = rawTarget.replace(/^[^\w\u1000-\u109F]+/, "").trim();
   if (!cleanTarget || cleanTarget === "all" || cleanTarget === "အားလုံး") return true;
 
-  const { main, sub } = window.resolveProductMainAndSub(product);
-  const enriched = {
-    ...product,
-    categories: [...new Set([...(Array.isArray(product?.categories) ? product.categories : []), main, sub].filter(Boolean))]
-  };
-
-  const mainMatched = _baseProductMatchesCategory ? _baseProductMatchesCategory(enriched, catIdOrObj) : true;
-  if (!mainMatched) return false;
-
-  // Apply sub-category filter ONLY when filtering the active product list (not when counting main category cards)
-  if (window.__isFilteringActiveGrid && window.__activeStoreSubCat && window.__activeStoreSubCat !== "all") {
-    return sub === window.__activeStoreSubCat || (enriched.categories || []).includes(window.__activeStoreSubCat);
-  }
-  return true;
-};
-
-window.renderStoreSubCategoryPills = function() {
-  const heading = [...document.querySelectorAll("*")].find(
-    (el) => el.children.length === 0 && el.textContent.trim().includes("ကဏ္ဍများ ရွေးချယ်ရန်")
-  );
-  const gridCard = heading?.parentElement;
-  if (!gridCard) return;
-
-  let pillBar = document.getElementById("storeSubCategoryPillBar");
-  if (!pillBar) {
-    pillBar = document.createElement("div");
-    pillBar.id = "storeSubCategoryPillBar";
-    pillBar.style.cssText = "display:none; flex-wrap:wrap; gap:6px; margin-top:10px; padding-top:10px; border-top:1px dashed #CBD5E1;";
-    gridCard.appendChild(pillBar);
-  }
-
-  const curCat = typeof currentCategory !== "undefined" ? String(currentCategory || "all") : "all";
   const idToMain = {
     food: "အစားအသောက်",
     local_product: "ဒေသထွက်ကုန်",
@@ -2366,160 +2243,116 @@ window.renderStoreSubCategoryPills = function() {
     general: "အထွေထွေပစ္စည်း",
     delivery: "Delivery"
   };
-  const activeMain = idToMain[curCat] || curCat;
-  const subs = window.__STORE_CATEGORY_TREE?.[activeMain];
+  const targetMain = idToMain[cleanTarget] || window.normalizeCatLabel(cleanTarget);
+  const { main, sub } = window.resolveProductMainAndSub(product);
+  const allProdCats = [
+    main,
+    sub,
+    ...(Array.isArray(product?.categories) ? product.categories : product?.category ? [product.category] : [])
+  ].map((x) => window.normalizeCatLabel(x)).filter(Boolean);
 
-  if (!Array.isArray(subs) || !subs.length || curCat === "all") {
-    pillBar.style.display = "none";
-    window.__activeStoreSubCat = "all";
+  return allProdCats.includes(targetMain);
+};
+
+window.renderShopSubCategoryPills = function() {
+  const bar = document.getElementById("smartFilterBar");
+  if (!bar) return;
+
+  let pillRow = document.getElementById("shopSubCatPillRow");
+  if (currentModule !== "shop" || currentCategory === "all") {
+    if (pillRow) pillRow.remove();
+    window.__activeShopSubCat = "all";
     return;
   }
 
-  const prodObj = (typeof allProducts !== "undefined" && allProducts) ? allProducts : {};
-  const prodArr = Object.values(prodObj).filter((p) => p && !p.paused && p.status !== "pending" && p.status !== "rejected");
+  const idToMain = {
+    food: "အစားအသောက်",
+    local_product: "ဒေသထွက်ကုန်",
+    fashion: "အဝတ်အထည်",
+    electronics: "လျှပ်စစ်/ဖုန်း",
+    general: "အထွေထွေပစ္စည်း",
+    delivery: "Delivery"
+  };
+  const activeMain = idToMain[currentCategory] || currentCategory;
+  const subs = window.__STORE_CATEGORY_TREE?.[activeMain] || [];
+  if (!subs.length) {
+    if (pillRow) pillRow.remove();
+    return;
+  }
 
-  pillBar.style.display = "flex";
-  const pills = ["all", ...subs];
-  pillBar.innerHTML = pills.map((s) => {
+  if (!pillRow) {
+    pillRow = document.createElement("div");
+    pillRow.id = "shopSubCatPillRow";
+    pillRow.style.cssText = "display:flex; flex-wrap:wrap; gap:6px; width:100%; margin-top:8px; padding-top:8px; border-top:1px dashed #CBD5E1;";
+    bar.parentElement?.insertBefore(pillRow, bar.nextSibling);
+  }
+
+  const prods = Object.values(allProducts || {}).filter((p) => p && !p.is_hidden && matchesCity(p));
+  const mainProds = prods.filter((p) => window.resolveProductMainAndSub(p).main === activeMain);
+
+  const items = ["all", ...subs];
+  pillRow.innerHTML = items.map((s) => {
     const isAll = s === "all";
-    const active = window.__activeStoreSubCat === s;
+    const active = window.__activeShopSubCat === s;
     const cnt = isAll
-      ? prodArr.filter((p) => window.resolveProductMainAndSub(p).main === activeMain).length
-      : prodArr.filter((p) => {
+      ? mainProds.length
+      : mainProds.filter((p) => {
           const r = window.resolveProductMainAndSub(p);
-          return r.main === activeMain && (r.sub === s || (p.categories || []).includes(s));
+          return r.sub === s || (Array.isArray(p.categories) && p.categories.includes(s));
         }).length;
     return `
-      <button type="button" data-subcat="${s}" style="
-        border: 1px solid ${active ? "#0F3D6E" : "#CBD5E1"};
-        background: ${active ? "#0F3D6E" : "#FFFFFF"};
-        color: ${active ? "#FFFFFF" : "#1E293B"};
-        padding: 5px 12px;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        cursor: pointer;
-      ">
-        ${isAll ? "✨ အားလုံး (" + cnt + ")" : s + " (" + cnt + ")"}
+      <button type="button" class="sub-chip ${active ? "active" : ""}" data-shop-sub="${escapeHtml(s)}">
+        ${isAll ? `✨ အားလုံး (${cnt})` : `${escapeHtml(s)} (${cnt})`}
       </button>
     `;
   }).join("");
 
-  pillBar.querySelectorAll("[data-subcat]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      window.__activeStoreSubCat = btn.dataset.subcat;
-      window.renderStoreSubCategoryPills();
-      if (typeof renderAll === "function") renderAll();
-    });
+  pillRow.querySelectorAll("[data-shop-sub]").forEach((btn) => {
+    btn.onclick = () => {
+      window.__activeShopSubCat = btn.dataset.shopSub;
+      window.renderShopSubCategoryPills();
+      renderCards();
+    };
   });
 };
 
-// Wrap renderAll so sub-category filtering & sub-category pills update cleanly on every render
-if (typeof renderAll === "function" && !window.__wrappedRenderAllTwoTier) {
-  window.__wrappedRenderAllTwoTier = true;
-  const _origRenderAll = renderAll;
-  renderAll = function(...args) {
-    if (window.__lastMainCatForSub !== (typeof currentCategory !== "undefined" ? currentCategory : "all")) {
-      window.__lastMainCatForSub = typeof currentCategory !== "undefined" ? currentCategory : "all";
-      window.__activeStoreSubCat = "all";
-    }
-    window.__isFilteringActiveGrid = true;
-    const res = _origRenderAll.apply(this, args);
-    window.__isFilteringActiveGrid = false;
-    window.renderStoreSubCategoryPills();
-    return res;
-  };
-}
+// Hook into renderSmartFilterBar & renderCards so sub-category pills always stay synced
+const _origRenderSmartFilterBar = renderSmartFilterBar;
+renderSmartFilterBar = function(...args) {
+  if (window.__prevCatForShopSub !== currentCategory) {
+    window.__prevCatForShopSub = currentCategory;
+    window.__activeShopSubCat = "all";
+  }
+  const r = _origRenderSmartFilterBar.apply(this, args);
+  window.renderShopSubCategoryPills();
+  return r;
+};
 
-// Live sync with Firebase settings/ecom_category_tree & auto-migrate existing Cheese Cake ("ကိတ်မုန့်")
-if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
-  onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
-    const val = snap.val();
-    if (val && typeof val === "object") {
-      window.__STORE_CATEGORY_TREE = { ...window.__STORE_CATEGORY_TREE, ...val };
+// Listen to Firebase category tree & auto-migrate existing products
+onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
+  const val = snap.val();
+  if (val && typeof val === "object") {
+    window.__STORE_CATEGORY_TREE = { ...window.__STORE_CATEGORY_TREE, ...val };
+  }
+  if (currentModule === "shop") {
+    renderCategoryGrid();
+    renderCards();
+  }
+});
+
+onValue(ref(db, "products"), (snap) => {
+  const obj = snap.val() || {};
+  Object.entries(obj).forEach(([pid, p]) => {
+    if (!p || typeof p !== "object") return;
+    const { main, sub } = window.resolveProductMainAndSub(p);
+    if (main && (!p.main_category || !(p.categories || []).includes(main))) {
+      const merged = [...new Set([main, sub, ...(Array.isArray(p.categories) ? p.categories : [])].filter(Boolean))];
+      update(ref(db, `products/${pid}`), {
+        main_category: main,
+        sub_category: sub || p.sub_category || "",
+        category: main,
+        categories: merged
+      }).catch(() => {});
     }
-    if (typeof renderAll === "function") renderAll();
   });
-
-  onValue(ref(db, "products"), (snap) => {
-    const obj = snap.val() || {};
-    Object.entries(obj).forEach(([pid, p]) => {
-      if (!p || typeof p !== "object") return;
-      const { main, sub } = window.resolveProductMainAndSub(p);
-      if (main && (!p.main_category || !(p.categories || []).includes(main))) {
-        const mergedCats = [...new Set([main, sub, ...(Array.isArray(p.categories) ? p.categories : [])].filter(Boolean))];
-        if (typeof update === "function") {
-          update(ref(db, `products/${pid}`), {
-            main_category: main,
-            sub_category: sub || p.sub_category || "",
-            category: main,
-            categories: mergedCats
-          }).catch(() => {});
-        }
-      }
-    });
-  });
-}
-
-// =========================================================
-// SELF_HEALING_TWO_TIER_UI_V3
-// =========================================================
-(function() {
-  const LABEL_TO_MAIN = {
-    "အစားအသောက်": "အစားအသောက်",
-    "ဒေသထွက်ကုန်": "ဒေသထွက်ကုန်",
-    "အဝတ်အထည်": "အဝတ်အထည်",
-    "လျှပ်စစ်/ဖုန်း": "လျှပ်စစ်/ဖုန်း",
-    "အထွေထွေပစ္စည်း": "အထွေထွေပစ္စည်း",
-    "Delivery": "Delivery"
-  };
-
-  function getLiveProductsArray() {
-    const obj = (typeof allProducts !== "undefined" && allProducts && typeof allProducts === "object")
-      ? allProducts
-      : (window.__latestStoreProductsMap || {});
-    return Object.values(obj).filter((p) => p && !p.paused && p.status !== "pending" && p.status !== "rejected");
-  }
-
-  function refreshMainCardBadgesAndPills() {
-    const prods = getLiveProductsArray();
-    const heading = [...document.querySelectorAll("*")].find(
-      (el) => el.children.length === 0 && el.textContent.trim().includes("ကဏ္ဍများ ရွေးချယ်ရန်")
-    );
-    const grid = heading?.parentElement?.querySelector("div");
-    if (!grid) return;
-
-    [...grid.children].forEach((card) => {
-      const txt = card.textContent || "";
-      let matchedMain = null;
-      for (const mainName of Object.keys(LABEL_TO_MAIN)) {
-        if (txt.includes(mainName)) {
-          matchedMain = mainName;
-          break;
-        }
-      }
-      if (matchedMain) {
-        const cnt = prods.filter((p) => window.resolveProductMainAndSub(p).main === matchedMain).length;
-        // Find the badge element inside the card (usually a span/div with a number)
-        const badge = [...card.querySelectorAll("span, div")].find(
-          (el) => el.children.length === 0 && /^\d+$/.test(el.textContent.trim())
-        );
-        if (badge && badge.textContent.trim() !== String(cnt)) {
-          badge.textContent = String(cnt);
-        }
-      }
-    });
-
-    if (typeof window.renderStoreSubCategoryPills === "function") {
-      window.renderStoreSubCategoryPills();
-    }
-  }
-
-  if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
-    onValue(ref(db, "products"), (snap) => {
-      window.__latestStoreProductsMap = snap.val() || {};
-      setTimeout(refreshMainCardBadgesAndPills, 150);
-    });
-  }
-  setInterval(refreshMainCardBadgesAndPills, 900);
-})();
+});

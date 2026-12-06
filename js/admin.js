@@ -1968,6 +1968,8 @@ document.getElementById("productForm").onsubmit = async (e) => {
       .filter(Boolean);
 
     const payload = {
+      ...collect14Fields_p(),
+      ...readTwoTierCategory_p(),
       vendor_id: vendorId,
       city: document.getElementById("pCity")?.value || "ဟင်္သာတ",
       name_mm: document.getElementById("pNameMm").value.trim(),
@@ -1982,8 +1984,7 @@ document.getElementById("productForm").onsubmit = async (e) => {
       expiry_date: document.getElementById("pExpiryDate")?.value || "",
       variants,
       cod_allowed: document.getElementById("pCodAllowed")?.value === "true",
-      category: primaryCat,
-      categories: checkedCats.length ? checkedCats : [primaryCat],
+      
       phone: document.getElementById("pPhone").value.trim(),
       image_url: imgUrl,
       gallery,

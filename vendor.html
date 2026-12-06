@@ -132,8 +132,31 @@ if ('serviceWorker' in navigator) {
             </select>
           </div>
         </div>
-        <label>အမျိုးအစားများ (Category Chips)</label>
-        <div id="vCatChipsWrap" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+        
+        <div id="vpTwoTierCatBox" style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:12px; padding:12px; margin:10px 0;">
+          <div style="font-weight:800; color:#0F3D6E; font-size:0.88rem; margin-bottom:8px;">🗂️ ကဏ္ဍ ရွေးချယ်ရန် (ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ)</div>
+          <div class="form-row">
+            <div>
+              <label style="margin-top:0;">၁။ ပင်မကဏ္ဍ (Main Category) *</label>
+              <select id="vpMainCatSelect" style="margin:0;">
+                <option value="အစားအသောက်">🍱 အစားအသောက်</option>
+                <option value="ဒေသထွက်ကုန်">🌾 ဒေသထွက်ကုန်</option>
+                <option value="အဝတ်အထည်">👕 အဝတ်အထည်</option>
+                <option value="လျှပ်စစ်/ဖုန်း">📱 လျှပ်စစ်/ဖုန်း</option>
+                <option value="အထွေထွေပစ္စည်း">📦 အထွေထွေပစ္စည်း</option>
+                <option value="Delivery">🛵 Delivery</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">၂။ ကဏ္ဍခွဲ (Sub-Category)</label>
+              <select id="vpSubCatSelect" style="margin:0;">
+                <option value="">-- ကဏ္ဍခွဲ ရွေးချယ်ပါ --</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="vCatChipsWrap" style="display:none;"></div>
         <div class="form-row">
           <div><label>ပင်မ ပစ္စည်းပုံ Upload</label><input type="file" id="vpProdImgFile" accept="image/*" /></div>
           <div><label>သို့မဟုတ် Image URL</label><input type="url" id="vpProdImgUrl" placeholder="https://..." /></div>
@@ -221,6 +244,6 @@ if ('serviceWorker' in navigator) {
     <button type="button" class="admin-nav-btn" data-vtab="vtab-profile">🏪 ဆိုင်အချက်အလက်</button>
   </nav>
 
-  <script type="module" src="/js/vendor.js?v=1796550932"></script>
+  <script type="module" src="/js/vendor.js?v=1796552586"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, onValue, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, onValue, push, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { firebaseConfig, IMGBB_API_KEY } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -378,8 +378,7 @@ document.getElementById("vProductForm").onsubmit = async (e) => {
       expiry_date: document.getElementById("vpProdExpiry").value || "",
       variants,
       cod_allowed: document.getElementById("vpProdCod").value === "true",
-      category: cats[0] || "general",
-      categories: cats.length ? cats : ["general"],
+      
       image_url: imgUrl,
       gallery,
       description: document.getElementById("vpProdDesc").value.trim(),
