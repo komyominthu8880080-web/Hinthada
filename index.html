@@ -10,6 +10,11 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css?v=1796542630" />
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update()));
+}
+</script>
 </head>
 <body>
   <!-- Compact Top Header -->
@@ -193,6 +198,6 @@
     </button>
   </nav>
 
-  <script type="module" src="/js/app.js?v=1796550565"></script>
+  <script type="module" src="/js/app.js?v=1796550932"></script>
 </body>
 </html>

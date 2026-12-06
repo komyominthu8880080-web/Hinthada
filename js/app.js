@@ -2460,3 +2460,66 @@ if (typeof onValue === "function" && typeof ref === "function" && typeof db !== 
     });
   });
 }
+
+// =========================================================
+// SELF_HEALING_TWO_TIER_UI_V3
+// =========================================================
+(function() {
+  const LABEL_TO_MAIN = {
+    "အစားအသောက်": "အစားအသောက်",
+    "ဒေသထွက်ကုန်": "ဒေသထွက်ကုန်",
+    "အဝတ်အထည်": "အဝတ်အထည်",
+    "လျှပ်စစ်/ဖုန်း": "လျှပ်စစ်/ဖုန်း",
+    "အထွေထွေပစ္စည်း": "အထွေထွေပစ္စည်း",
+    "Delivery": "Delivery"
+  };
+
+  function getLiveProductsArray() {
+    const obj = (typeof allProducts !== "undefined" && allProducts && typeof allProducts === "object")
+      ? allProducts
+      : (window.__latestStoreProductsMap || {});
+    return Object.values(obj).filter((p) => p && !p.paused && p.status !== "pending" && p.status !== "rejected");
+  }
+
+  function refreshMainCardBadgesAndPills() {
+    const prods = getLiveProductsArray();
+    const heading = [...document.querySelectorAll("*")].find(
+      (el) => el.children.length === 0 && el.textContent.trim().includes("ကဏ္ဍများ ရွေးချယ်ရန်")
+    );
+    const grid = heading?.parentElement?.querySelector("div");
+    if (!grid) return;
+
+    [...grid.children].forEach((card) => {
+      const txt = card.textContent || "";
+      let matchedMain = null;
+      for (const mainName of Object.keys(LABEL_TO_MAIN)) {
+        if (txt.includes(mainName)) {
+          matchedMain = mainName;
+          break;
+        }
+      }
+      if (matchedMain) {
+        const cnt = prods.filter((p) => window.resolveProductMainAndSub(p).main === matchedMain).length;
+        // Find the badge element inside the card (usually a span/div with a number)
+        const badge = [...card.querySelectorAll("span, div")].find(
+          (el) => el.children.length === 0 && /^\d+$/.test(el.textContent.trim())
+        );
+        if (badge && badge.textContent.trim() !== String(cnt)) {
+          badge.textContent = String(cnt);
+        }
+      }
+    });
+
+    if (typeof window.renderStoreSubCategoryPills === "function") {
+      window.renderStoreSubCategoryPills();
+    }
+  }
+
+  if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
+    onValue(ref(db, "products"), (snap) => {
+      window.__latestStoreProductsMap = snap.val() || {};
+      setTimeout(refreshMainCardBadgesAndPills, 150);
+    });
+  }
+  setInterval(refreshMainCardBadgesAndPills, 900);
+})();

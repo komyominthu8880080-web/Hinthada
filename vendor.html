@@ -11,6 +11,11 @@
     .v-badge-rejected { background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; }
       #vProductDrawer .drawer-sheet { padding-bottom: 90px !important; }
   </style>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update()));
+}
+</script>
 </head>
 <body>
   <header class="admin-header">
@@ -216,6 +221,6 @@
     <button type="button" class="admin-nav-btn" data-vtab="vtab-profile">🏪 ဆိုင်အချက်အလက်</button>
   </nav>
 
-  <script type="module" src="/js/vendor.js?v=1796550565"></script>
+  <script type="module" src="/js/vendor.js?v=1796550932"></script>
 </body>
 </html>
