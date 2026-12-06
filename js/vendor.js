@@ -303,6 +303,8 @@ document.getElementById("vOpenNewProductBtn").onclick = () => {
   document.getElementById("vpEditId").value = "";
   document.getElementById("vProductFormTitle").textContent = "🛒 ပစ္စည်းအသစ်တင်ရန်";
   renderVendorCatChips([]);
+  if (typeof fill14Fields_vp === "function") fill14Fields_vp({});
+  if (typeof fillTwoTierCategory_vp === "function") fillTwoTierCategory_vp({});
   openVendorDrawer();
 };
 document.getElementById("vCloseDrawerBtn").onclick = closeVendorDrawer;
@@ -325,6 +327,8 @@ function openVendorProductEdit(id) {
   document.getElementById("vpProdDesc").value = p.description || "";
   document.getElementById("vpProdHidden").checked = !!p.is_hidden;
   renderVendorCatChips(Array.isArray(p.categories) ? p.categories : []);
+  if (typeof fill14Fields_vp === "function") fill14Fields_vp(p);
+  if (typeof fillTwoTierCategory_vp === "function") fillTwoTierCategory_vp(p);
   openVendorDrawer();
 }
 
@@ -660,6 +664,7 @@ function fillTwoTierCategory_vp(p = {}) {
 
 (function initTwoTier_vp() {
   const mainSel = document.getElementById("vpMainCatSelect");
+  syncSubCatDropdown_vp(mainSel?.value || "အစားအသောက်", "");
   mainSel?.addEventListener("change", () => syncSubCatDropdown_vp(mainSel.value, ""));
 
   const quickAddBtn = document.getElementById("vpAddSubCatBtn");
