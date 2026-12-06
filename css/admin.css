@@ -714,28 +714,64 @@ input:focus, select:focus, textarea:focus {
 .acc-btn.btn-del { background: #FEE2E2; color: #DC2626; }
 
 
-/* Vivid Active Tab Indicator on Bottom Navigation */
+
+
+/* Clean, Perfectly Aligned Bottom Navigation Bar */
+.admin-bottom-nav {
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: space-around !important;
+  height: 60px !important;
+  padding: 4px 6px !important;
+  box-sizing: border-box !important;
+  background: #FFFFFF !important;
+  border-top: 1px solid #E2E8F0 !important;
+  z-index: 900 !important;
+}
 .admin-bottom-nav .admin-nav-btn {
-  transition: all 0.2s ease;
-  border-radius: 12px;
-  margin: 4px 3px;
-  padding: 6px 4px;
-  position: relative;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  margin: 0 2px !important;
+  padding: 4px 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  font-size: 0.74rem !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  border-radius: 10px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #475569 !important;
+  position: relative !important;
+  transform: none !important;
+  transition: background 0.18s ease, color 0.18s ease !important;
 }
 .admin-bottom-nav .admin-nav-btn.active {
   background: linear-gradient(135deg, #0F3D6E 0%, #1D4ED8 100%) !important;
   color: #FFFFFF !important;
   font-weight: 800 !important;
-  box-shadow: 0 4px 12px rgba(15, 61, 110, 0.28);
-  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(15, 61, 110, 0.25) !important;
+  transform: none !important;
 }
 .admin-bottom-nav .admin-nav-btn.active::after {
   content: "";
   position: absolute;
   top: 0;
-  left: 24%;
-  right: 24%;
+  left: 28%;
+  right: 28%;
   height: 3px;
   background: #F59E0B;
-  border-radius: 0 0 4px 4px;
+  border-radius: 0 0 3px 3px;
+}
+.admin-bottom-nav .nav-badge {
+  position: absolute !important;
+  top: 3px !important;
+  right: 14% !important;
+  font-size: 0.65rem !important;
+  padding: 1px 5px !important;
 }
