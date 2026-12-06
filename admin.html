@@ -334,8 +334,311 @@ if ('serviceWorker' in navigator) {
     </section>
 
     <!-- Floating Quick Add Button -->
-    </div>
+    <button type="button" id="adminQuickFab" class="admin-fab">➕ အသစ်ထည့်မည်</button>
 
-  <script type="module" src="/js/admin.js?v=1796552586"></script>
+    <!-- Sticky Bottom Navigation (5 Tabs) -->
+    <nav class="admin-bottom-nav">
+      <button type="button" class="admin-nav-btn active" data-tab="tab-listings">
+        <span class="ico">📍</span>
+        <span>လိပ်စာ</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-tab="tab-products">
+        <span class="ico">🛒</span>
+        <span>ပစ္စည်း</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-tab="tab-orders">
+        <span class="ico">📦</span>
+        <span>Orders</span>
+        <span class="nav-badge" id="badgeOrders">0</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-tab="tab-chat">
+        <span class="ico">💬</span>
+        <span>Chat</span>
+        <span class="nav-badge" id="badgeChats">0</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-tab="tab-manage">
+        <span class="ico">⚙️</span>
+        <span>စီမံရန်</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- SLIDE-UP DRAWER 1: Add / Edit Listing -->
+  <div id="listingDrawer" class="drawer-backdrop">
+    <div class="drawer-sheet">
+      <div class="drawer-head">
+        <h2 id="listingFormTitle" style="margin:0; font-size:1.02rem; color:var(--primary);">လိပ်စာ / သတင်း အသစ်ထည့်ရန်</h2>
+        <button type="button" id="closeListingDrawerBtn" class="btn" style="background:#FEE2E2; color:#DC2626; border:1px solid #FCA5A5; border-radius:999px; padding:4px 10px;">✕</button>
+      </div>
+      <form id="listingForm">
+        <input type="hidden" id="editListingId" />
+        <div class="grid-2">
+          <div>
+            <label>��️ မြို့နာမည် (City) *</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="lCity" style="flex:1; margin:0;"></select>
+              <button type="button" id="addCityBtn" class="btn btn-primary" style="padding:8px 11px;">➕</button>
+            </div>
+          </div>
+          <div>
+            <label>ကဏ္ဍခွဲ (Category) *</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="lCategory" style="flex:1; margin:0;"></select>
+              <button type="button" id="addCatBtn" class="btn btn-primary" style="padding:8px 11px;">➕</button>
+              <button type="button" id="editCatBtn" class="btn" style="padding:8px 11px; background:#E2E8F0;">✏️</button>
+            </div>
+          </div>
+          <div>
+            <label>အမျိုးအစား (Module)</label>
+            <select id="lModule">
+              <option value="directory">မြို့တွင်းလမ်းညွှန် (Directory)</option>
+              <option value="community">သတင်း / အလုပ် / အိမ်ခြံမြေ (Community)</option>
+              <option value="guide">ခရီးသွားနှင့် ဗဟုသုတ (City Guide)</option>
+            </select>
+          </div>
+          <div>
+            <label>နာမည် / ခေါင်းစဉ် (မြန်မာလို) *</label>
+            <input type="text" id="lNameMm" required placeholder="ဥပမာ - ဟင်္သာတ လူမှုကူညီရေးအသင်း" />
+          </div>
+          <div>
+            <label>နာမည် (English လို)</label>
+            <input type="text" id="lNameEn" placeholder="English Name (Optional)" />
+          </div>
+          <div>
+            <label>ရှာဖွေရန် Keywords</label>
+            <input type="text" id="lKeywords" placeholder="ရှာဖွေရလွယ်ကူစေရန် စကားလုံးများ" />
+          </div>
+          <div>
+            <label>ဖုန်းနံပါတ်များ</label>
+            <div id="phoneList" style="display:flex; flex-direction:column; gap:6px;">
+              <div class="phone-row" style="display:flex; gap:6px; align-items:center;">
+                <input type="tel" class="phone-input" placeholder="09123456789" style="margin:0; flex:1;" />
+              </div>
+            </div>
+            <button type="button" id="addPhoneBtn" class="btn-mini" style="margin-top:6px;">➕ ဖုန်းနံပါတ် ထပ်တိုးရန်</button>
+            <input type="hidden" id="lPhone" />
+          </div>
+          <div>
+            <label>လိပ်စာ / တည်နေရာ</label>
+            <input type="text" id="lAddress" placeholder="ဗိုလ်ချုပ်လမ်း၊ ဟင်္သာတမြို့" />
+          </div>
+          <div>
+            <label>Google Maps URL</label>
+            <input type="url" id="lMapUrl" placeholder="https://maps.google.com/?q=..." />
+          </div>
+          <div>
+            <label>Messenger Link</label>
+            <input type="url" id="lMessenger" placeholder="https://m.me/..." />
+          </div>
+          <div>
+            <label>Viber Link</label>
+            <input type="text" id="lViber" placeholder="viber://chat?number=+959..." />
+          </div>
+          <div>
+            <label>Telegram Link</label>
+            <input type="url" id="lTelegram" placeholder="https://t.me/..." />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label>အဓိက မျက်နှာဖုံးပုံ (ImgBB Upload)</label>
+            <input type="file" id="lImageFile" accept="image/*" />
+            <input type="url" id="lImageUrl" placeholder="သို့မဟုတ် Image URL တိုက်ရိုက်ထည့်ပါ" />
+          </div>
+        </div>
+
+        <div id="dynamicCategoryFields"></div>
+
+        <label>အကျဉ်းချုပ် / ထပ်ဆောင်း ဖော်ပြချက်</label>
+        <textarea id="lDesc" rows="3" placeholder="အခြားသိလိုသည်များ ထည့်သွင်းရန်..."></textarea>
+
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          <input type="checkbox" id="lFreeAlways" style="width:auto; margin:0;" />
+          Paywall ဖွင့်ထားလည်း အမြဲတမ်း အခမဲ့ပြမည်
+        </label>
+
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; color:#B91C1C; font-weight:600;">
+          <input type="checkbox" id="lHidden" style="width:auto; margin:0;" />
+          🙈 Public ဘက်တွင် ခဏဖျောက်ထားမည်
+        </label>
+
+        <div style="display:flex; gap:8px;">
+          <button type="submit" class="btn btn-primary" id="saveListingBtn" style="flex:1;">သိမ်းဆည်းမည်</button>
+          <button type="button" class="btn" id="cancelEditBtn" style="background:#CBD5E1;">ပိတ်မည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SLIDE-UP DRAWER 2: Add / Edit Product -->
+  <div id="productDrawer" class="drawer-backdrop">
+    <div class="drawer-sheet" style="padding-bottom:90px;">
+      <div class="drawer-head">
+        <h3 id="productFormTitle" style="margin:0;">🛒 ကုန်ပစ္စည်း အသစ်ထည့်ရန် / ပြင်ဆင်ရန်</h3>
+        <button type="button" id="closeProductDrawerBtn" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:999px; width:30px; height:30px; font-weight:800; cursor:pointer;">✕</button>
+      </div>
+      <form id="productForm">
+        <input type="hidden" id="editProductId" />
+        <div class="form-row">
+          <div>
+            <label>ဆိုင်ပိုင်ရှင် (Official Store / Vendor)</label>
+            <select id="pVendorSelect">
+              <option value="official">⭐ ကိုယ်ပိုင် Official Store (Hinthada Mart)</option>
+            </select>
+          </div>
+          <div>
+            <label>ရောင်းချသည့်မြို့ / ပို့ဆောင်နိုင်သည့်မြို့</label>
+            <select id="pCity"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div><label>ပစ္စည်းအမည် *</label><input type="text" id="pNameMm" required placeholder="ဥပမာ - ဟင်္သာတ ပုစွန်ခြောက်ရှယ်" /></div>
+          <div><label>SKU (ပစ္စည်းကုဒ်) *</label><input type="text" id="pSku" placeholder="HTD-001" /></div>
+        </div>
+
+        <div id="pTwoTierCatBox" style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:12px; padding:12px; margin:10px 0;">
+          <div style="font-weight:800; color:#0F3D6E; font-size:0.88rem; margin-bottom:8px;">🗂️ ကဏ္ဍ ရွေးချယ်ရန် (ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ)</div>
+          <div class="form-row">
+            <div>
+              <label style="margin-top:0;">၁။ ပင်မကဏ္ဍ (Main Category) *</label>
+              <select id="pMainCatSelect" style="margin:0;">
+                <option value="အစားအသောက်">🍱 အစားအသောက်</option>
+                <option value="ဒေသထွက်ကုန်">🌾 ဒေသထွက်ကုန်</option>
+                <option value="အဝတ်အထည်">👕 အဝတ်အထည်</option>
+                <option value="လျှပ်စစ်/ဖုန်း">📱 လျှပ်စစ်/ဖုန်း</option>
+                <option value="အထွေထွေပစ္စည်း">📦 အထွေထွေပစ္စည်း</option>
+                <option value="Delivery">🛵 Delivery</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">၂။ ကဏ္ဍခွဲ (Sub-Category)</label>
+              <select id="pSubCatSelect" style="margin:0;">
+                <option value="">-- ကဏ္ဍခွဲ ရွေးချယ်ပါ --</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:6px;">
+            <input type="text" id="pNewSubCatInput" placeholder="ကဏ္ဍခွဲအသစ် ထည့်ရန် (ဥပမာ - ကိတ်မုန့်)" style="margin:0; flex:1; font-size:0.82rem; padding:6px 10px;" />
+            <button type="button" id="pAddSubCatBtn" class="btn btn-secondary" style="padding:6px 12px; font-size:0.8rem;">+ ကဏ္ဍခွဲထည့်</button>
+          </div>
+        </div>
+        <div id="adminEcomCatChips" style="display:none;"></div>
+
+        <div class="form-row">
+          <div><label>ရောင်းဈေး (Sale Price) *</label><input type="number" id="pPrice" required min="0" placeholder="5000" /></div>
+          <div><label>မူရင်းဈေး (Original Price)</label><input type="number" id="pOriginalPrice" min="0" placeholder="6500" /></div>
+        </div>
+
+        <div class="form-row">
+          <div><label>အရင်းဈေး (Cost Price - ကိုယ်ပိုင်ဆိုင်အတွက်)</label><input type="number" id="pCostPrice" min="0" placeholder="3500" /></div>
+          <div>
+            <label>Admin ကော်မရှင် (%) (ဆိုင်ခွဲပစ္စည်းအတွက်)</label>
+            <input type="number" id="pCommissionPct" min="0" max="100" value="0" />
+          </div>
+        </div>
+        <div id="pMarginPreview" style="font-size:0.8rem; font-weight:700; color:#0F3D6E; background:#EFF6FF; padding:6px 10px; border-radius:8px; margin-bottom:8px;">
+          📈 အမြတ်ငွေ / Margin: 0 ကျပ် (0%)
+        </div>
+
+        <div class="form-row">
+          <div><label>လက်ကျန် Stock အရေအတွက် *</label><input type="number" id="pStockQty" min="0" value="20" required /></div>
+          <div><label>သက်တမ်းကုန်ရက် (Expiry Date)</label><input type="date" id="pExpiryDate" /></div>
+        </div>
+
+        <div class="form-row">
+          <div><label>အရောင် / ဆိုဒ် (ကော်မာခံရေးပါ)</label><input type="text" id="pVariants" placeholder="S, M, L သို့မဟုတ် 500g, 1kg" /></div>
+          <div>
+            <label>COD ငွေကောက်ခံမှု</label>
+            <select id="pCodAllowed">
+              <option value="true">✅ COD ရသည်</option>
+              <option value="false">❌ COD မရပစ္စည်း</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div><label>ဆိုင်အမည် / Brand</label><input type="text" id="pShopName" placeholder="Hinthada Mart" /></div>
+          <div><label>ဖုန်း / Viber</label><input type="tel" id="pPhone" placeholder="09123456789" /></div>
+        </div>
+
+        <div class="form-row">
+          <div><label>ပင်မ ပစ္စည်းပုံ (ImgBB Upload)</label><input type="file" id="pImageFile" accept="image/*" /></div>
+          <div><label>သို့မဟုတ် Image URL</label><input type="url" id="pImageUrl" placeholder="https://..." /></div>
+        </div>
+        <div class="form-row">
+          <div><label>အပိုပုံများ တစ်ပြိုင်နက် Upload (Multi-Image)</label><input type="file" id="pMultiImageFiles" accept="image/*" multiple /></div>
+          <div><label>Gallery URLs (ကော်မာခံထည့်နိုင်သည်)</label><input type="text" id="pGalleryUrls" placeholder="https://..., https://..." /></div>
+        </div>
+
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:12px; margin:10px 0;">
+          <div style="font-weight:800; color:#0F3D6E; font-size:0.9rem; margin-bottom:8px;">✨ အသေးစိတ် ကုန်ပစ္စည်း အချက်အလက်များ (၁၄ ချက်)</div>
+          <div class="form-row">
+            <div><label>၁။ ထုတ်လုပ်သည့် Brand</label><input type="text" id="pBrand" placeholder="ဥပမာ - ရွှေဟင်္သာ / Samsung" /></div>
+            <div><label>မူရင်းဒေသ / နိုင်ငံ (Origin)</label><input type="text" id="pOrigin" placeholder="ဥပမာ - ဟင်္သာတ ဒေသထွက် / Thailand" /></div>
+          </div>
+          <div class="form-row">
+            <div><label>၂။ အလေးချိန် / ထုပ်ပိုးမှု ယူနစ်</label><input type="text" id="pUnit" placeholder="ဥပမာ - ၁ ထုပ် (500g) / ၁ ဘူး (250ml)" /></div>
+            <div><label>၃။ ရရှိနိုင်မှု (Stock Type)</label>
+              <select id="pStockType">
+                <option value="ready">✅ အသင့်ရှိ (Ready Stock)</option>
+                <option value="preorder">⏳ ကြိုတင်မှာယူရန် (Pre-order)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div><label>Pre-order ကြာချိန် (Pre-order ဖြစ်လျှင်)</label><input type="text" id="pLeadTime" placeholder="ဥပမာ - ၃၀ မိနစ် / ၂ ရက်ကြိုမှာရန်" /></div>
+            <div><label>၄။ အာမခံနှင့် လဲလှယ်ခွင့် (Warranty & Return)</label><input type="text" id="pWarranty" placeholder="ဥပမာ - အာမခံ ၆ လ / ၂၄ နာရီအတွင်း လဲလှယ်နိုင်" /></div>
+          </div>
+          <label>၅။ ထိန်းသိမ်းပုံ / ပါဝင်ပစ္စည်း / ဗူးတွင်းပါပစ္စည်းများ</label>
+          <input type="text" id="pStorageInfo" placeholder="ဥပမာ - အအေးခန်းထဲထားရန် (သို့) ဗူးထဲတွင် အားသွင်းကြိုးပါဝင်သည်" />
+          <div class="form-row">
+            <div><label>၆။ လက်ကား အနည်းဆုံးအရေအတွက် (Wholesale Min Qty)</label><input type="number" id="pWholesaleMinQty" min="0" placeholder="ဥပမာ - 5" /></div>
+            <div><label>လက်ကားဈေးနှုန်း (၁ ခုလျှင် ကျပ်)</label><input type="number" id="pWholesalePrice" min="0" placeholder="ဥပမာ - 4500" /></div>
+          </div>
+          <div class="form-row">
+            <div><label>၇။ Video Link (TikTok / YouTube / FB Reel)</label><input type="url" id="pVideoUrl" placeholder="https://www.tiktok.com/..." /></div>
+            <div><label>၈။ အပိုထည့်စရာများ (Paid Add-ons)</label><input type="text" id="pAddons" placeholder="အသားပို:1000, လက်ဆောင်ဗူး:1500" /></div>
+          </div>
+          <div class="form-row">
+            <div><label>၉။ အနည်းဆုံး မှာယူရမည့် အရေအတွက် (Min Qty)</label><input type="number" id="pMinQty" min="1" value="1" /></div>
+            <div><label>အများဆုံး မှာယူနိုင်သည့် အရေအတွက် (Max Qty)</label><input type="number" id="pMaxQty" min="0" placeholder="ကန့်သတ်မထားလျှင် 0" /></div>
+          </div>
+          <div class="form-row">
+            <div><label>၁၀။ လျှော့ဈေး ကုန်ဆုံးမည့်အချိန် (Flash Sale End)</label><input type="datetime-local" id="pPromoEnd" /></div>
+            <div><label>၁၁။ ပို့ဆောင်နိုင်သည့် နယ်ပယ်</label>
+              <select id="pDeliveryScope">
+                <option value="local">🏙️ ဟင်္သာတမြို့တွင်းသာ ပို့နိုင်သည်</option>
+                <option value="nationwide">🇲🇲 တစ်နိုင်ငံလုံး ကားဂိတ်မှ ပို့နိုင်သည်</option>
+              </select>
+            </div>
+          </div>
+          <label>၁၂။ ပစ္စည်းကိုင်တွယ်ပို့ဆောင်မှု သတိပေးချက် (Handling Tags)</label>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <label class="chk-pill"><input type="checkbox" class="p-htag" value="🍷 ကွဲရှလွယ် (Fragile)" /> 🍷 ကွဲရှလွယ် (Fragile)</label>
+            <label class="chk-pill"><input type="checkbox" class="p-htag" value="❄️ အအေးခန်း/ရေခဲ (Cold)" /> ❄️ အအေးခန်း/ရေခဲ (Cold)</label>
+            <label class="chk-pill"><input type="checkbox" class="p-htag" value="🔥 ပူပူနွေးနွေးပို့ရန် (Hot)" /> 🔥 ပူပူနွေးနွေးပို့ရန် (Hot)</label>
+          </div>
+          <label>၁၃။ အဓိက ထူးခြားချက် (၃) ချက် (ကော်မာခံရေးပါ)</label>
+          <input type="text" id="pHighlights" placeholder="ဥပမာ - ဆိုးဆေးလုံးဝမပါ, လတ်ဆတ်သန့်ရှင်း, အရသာထူးကဲ" />
+          <label>၁၄။ ရှာဖွေရလွယ်ကူစေမည့် စကားလုံးများ (Search Keywords)</label>
+          <input type="text" id="pKeywords" placeholder="ဥပမာ - ပုစွန်ခြောက်, ပုဇွန်ခြောက်, dried shrimp" />
+        </div>
+
+        <label>ပစ္စည်း အသေးစိတ်အချက်အလက်</label>
+        <textarea id="pDesc" rows="3" placeholder="အရွယ်အစား၊ အလေးချိန်၊ အသုံးပြုပုံနှင့် အာမခံချက်များ..."></textarea>
+
+        <div class="form-row" style="margin-bottom:10px;">
+          <label class="chk-pill"><input type="checkbox" id="pApproved" checked /> ✅ Approved (Website တွင် ပြသမည်)</label>
+          <label class="chk-pill"><input type="checkbox" id="pHidden" /> 🙈 Public တွင် ခဏဖျောက်ထားမည်</label>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="submit" id="saveProductBtn" class="btn btn-primary" style="flex:1;">ပစ္စည်း သိမ်းဆည်းမည်</button>
+          <button type="button" id="cancelEditProductBtn" class="btn" style="background:#E2E8F0;">ပိတ်မည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/js/admin.js?v=1796553557"></script>
 </body>
 </html>
