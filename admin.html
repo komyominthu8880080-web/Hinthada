@@ -275,7 +275,27 @@
             <button type="submit" class="btn btn-success">Code အသစ်ထုတ်မည်</button>
           </div>
         </form>
-        <div id="vouchersTable" style="margin-top:10px;"></div>
+              <div class="card" style="border-left:4px solid #0F3D6E;">
+        <h3 style="margin-top:0;">🖼️ ImgBB API Key သတ်မှတ်ရန် (ပုံ Upload တင်ရန်)</h3>
+        <p style="font-size:0.8rem; color:#475569; margin-top:0;">
+          <a href="https://api.imgbb.com/" target="_blank"><b>api.imgbb.com</b></a> မှ ရရှိသော အခမဲ့ API Key ကို ထည့်သွင်းသိမ်းဆည်းပါ။ သိမ်းဆည်းပြီးပါက Admin နှင့် ဆိုင်ရှင်များ ပုံများကို တိုက်ရိုက် Upload တင်နိုင်ပါမည်။
+        </p>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="imgbbApiKeyInput" placeholder="ဥပမာ - 8a9b1c2d3e4f5g6h7i8j9k0l..." style="margin:0; flex:1;" />
+          <button type="button" id="saveImgbbKeyBtn" class="btn btn-primary">သိမ်းမည်</button>
+        </div>
+      </div>
+
+      <div class="card" style="border-left:4px solid #16A34A;">
+        <h3 style="margin-top:0;">🚚 E-commerce ပို့ဆောင်ခ (Flat Delivery Fee) သတ်မှတ်ရန်</h3>
+        <p style="font-size:0.8rem; color:#475569; margin-top:0;">ဆိုင်ပေါင်းစုံမှ ပစ္စည်းများကို Admin Team မှ စုစည်းပို့ဆောင်ပေးမည်ဖြစ်၍ အော်ဒါတစ်ကြိမ်လျှင် ပုံသေ Delivery ခ တစ်ကြိမ်သာ ယူပါမည်။</p>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="flatDeliveryFeeInput" placeholder="ဥပမာ - 2000" min="0" style="margin:0; flex:1;" />
+          <button type="button" id="saveDeliveryFeeBtn" class="btn btn-primary">သိမ်းမည်</button>
+        </div>
+      </div>
+
+<div id="vouchersTable" style="margin-top:10px;"></div>
       </div>
 
       <!-- 5F. Data Backup -->
@@ -742,6 +762,6 @@
       </form>
     </div>
   </div>
-          <script type="module" src="/js/admin.js?v=1796546022"></script>
+          <script type="module" src="/js/admin.js?v=1796546200"></script>
 </body>
 </html>
