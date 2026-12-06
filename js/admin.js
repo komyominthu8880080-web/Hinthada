@@ -2384,3 +2384,48 @@ document.getElementById("downloadBackupBtn")?.addEventListener("click", () => {
   a.click();
   URL.revokeObjectURL(url);
 });
+
+
+// Guaranteed Vendor Create/Edit Form Handler
+(function bindVendorFormSafely() {
+  const form = document.getElementById("vendorCreateForm");
+  if (!form) return;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn ? submitBtn.textContent : "ဆိုင်အကောင့် သိမ်းဆည်းမည်";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "သိမ်းနေပါသည်...";
+    }
+    try {
+      const payload = {
+        shop_name: document.getElementById("vNewShopName").value.trim(),
+        email: document.getElementById("vNewEmail").value.trim(),
+        uid: document.getElementById("vNewUid").value.trim(),
+        default_commission: Number(document.getElementById("vNewComm").value || 10),
+        phone: document.getElementById("vNewPhone").value.trim(),
+        telegram_chat_id: document.getElementById("vNewTgId").value.trim(),
+        city: "ဟင်္သာတ",
+        created_at: Date.now()
+      };
+      const editId = document.getElementById("editVendorId").value;
+      if (editId) {
+        await update(ref(db, `vendors/${editId}`), payload);
+      } else {
+        await push(ref(db, "vendors"), payload);
+      }
+      form.reset();
+      document.getElementById("editVendorId").value = "";
+      alert("✅ ဆိုင်ရှင်အကောင့် ချိတ်ဆက်သိမ်းဆည်းပြီးပါပြီ!");
+    } catch (err) {
+      console.error("Vendor Save Error:", err);
+      alert("❌ သိမ်းမရပါ: " + (err.message || err.code || "Firebase Rules စစ်ဆေးပါ"));
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
+  };
+})();
