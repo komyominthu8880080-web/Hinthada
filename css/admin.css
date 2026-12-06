@@ -712,3 +712,30 @@ input:focus, select:focus, textarea:focus {
 .acc-btn.btn-dup { background: #EFF6FF; color: #0F3D6E; }
 .acc-btn.btn-edit { background: #FEF3C7; color: #92400E; }
 .acc-btn.btn-del { background: #FEE2E2; color: #DC2626; }
+
+
+/* Vivid Active Tab Indicator on Bottom Navigation */
+.admin-bottom-nav .admin-nav-btn {
+  transition: all 0.2s ease;
+  border-radius: 12px;
+  margin: 4px 3px;
+  padding: 6px 4px;
+  position: relative;
+}
+.admin-bottom-nav .admin-nav-btn.active {
+  background: linear-gradient(135deg, #0F3D6E 0%, #1D4ED8 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px rgba(15, 61, 110, 0.28);
+  transform: translateY(-2px);
+}
+.admin-bottom-nav .admin-nav-btn.active::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 3px;
+  background: #F59E0B;
+  border-radius: 0 0 4px 4px;
+}
