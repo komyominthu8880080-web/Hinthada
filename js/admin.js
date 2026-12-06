@@ -87,7 +87,7 @@ document.getElementById("adminQuickFab")?.addEventListener("click", () => {
   else openListingDrawer(false);
 });
 
-async function uploadToImgBB(file) {
+var uploadToImgBB = async function(file) {
   if (!file) return null;
   if (!IMGBB_API_KEY || IMGBB_API_KEY === "YOUR_IMGBB_API_KEY") {
     alert("js/firebase-config.js ထဲတွင် IMGBB_API_KEY ကို အရင်ထည့်ပါ။");
@@ -2429,3 +2429,71 @@ document.getElementById("downloadBackupBtn")?.addEventListener("click", () => {
     }
   };
 })();
+
+
+// ==========================================
+// DYNAMIC IMGBB API KEY + AUTO IMAGE COMPRESSION
+// ==========================================
+let dynamicImgbbApiKey = (typeof IMGBB_API_KEY !== "undefined" && IMGBB_API_KEY && !IMGBB_API_KEY.includes("YOUR_")) ? IMGBB_API_KEY : "";
+
+onValue(ref(db, "settings/imgbb_api_key"), (snap) => {
+  const k = (snap.val() || "").trim();
+  if (k) dynamicImgbbApiKey = k;
+  const inp = document.getElementById("imgbbApiKeyInput");
+  if (inp && k) inp.value = k;
+});
+
+document.getElementById("saveImgbbKeyBtn")?.addEventListener("click", async () => {
+  const keyVal = (document.getElementById("imgbbApiKeyInput")?.value || "").trim();
+  if (!keyVal) return alert("ImgBB API Key ကို အရင်ရိုက်ထည့်ပါခင်ဗျာ။");
+  await set(ref(db, "settings/imgbb_api_key"), keyVal);
+  dynamicImgbbApiKey = keyVal;
+  alert("✅ ImgBB API Key သိမ်းဆည်းပြီးပါပြီ! ယခုမှစ၍ ပုံများ တိုက်ရိုက် Upload တင်နိုင်ပါပြီ။");
+});
+
+async function compressImageForUpload(file, maxDim = 1280, quality = 0.82) {
+  if (!file || !file.type.startsWith("image/") || file.type === "image/gif") return file;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", quality);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
+uploadToImgBB = async function(file) {
+  if (!file) return null;
+  const activeKey = dynamicImgbbApiKey || (typeof IMGBB_API_KEY !== "undefined" ? IMGBB_API_KEY : "");
+  if (!activeKey || activeKey.includes("YOUR_")) {
+    throw new Error("ImgBB API Key မထည့်ရသေးပါ။ Admin > စီမံရန် (Settings) ထဲတွင် ImgBB API Key အရင်ထည့်ပေးပါ။");
+  }
+  const optimized = await compressImageForUpload(file);
+  const fd = new FormData();
+  fd.append("image", optimized, file.name || "upload.jpg");
+  const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(activeKey)}`, { method: "POST", body: fd });
+  const data = await res.json();
+  if (data.success) return data.data.url;
+  throw new Error(data.error?.message || "ImgBB Upload Failed");
+};

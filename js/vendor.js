@@ -18,7 +18,7 @@ function esc(s) {
   return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-async function uploadToImgBB(file) {
+var uploadToImgBB = async function(file) {
   if (!file) return null;
   const fd = new FormData();
   fd.append("image", file);
@@ -465,3 +465,61 @@ function renderVendorOrders() {
     };
   });
 }
+
+
+// ==========================================
+// DYNAMIC IMGBB API KEY + AUTO IMAGE COMPRESSION (VENDOR)
+// ==========================================
+let vendorDynamicImgbbKey = (typeof IMGBB_API_KEY !== "undefined" && IMGBB_API_KEY && !IMGBB_API_KEY.includes("YOUR_")) ? IMGBB_API_KEY : "";
+
+onValue(ref(db, "settings/imgbb_api_key"), (snap) => {
+  const k = (snap.val() || "").trim();
+  if (k) vendorDynamicImgbbKey = k;
+});
+
+async function vCompressImage(file, maxDim = 1280, quality = 0.82) {
+  if (!file || !file.type.startsWith("image/") || file.type === "image/gif") return file;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", quality);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
+uploadToImgBB = async function(file) {
+  if (!file) return null;
+  const activeKey = vendorDynamicImgbbKey || (typeof IMGBB_API_KEY !== "undefined" ? IMGBB_API_KEY : "");
+  if (!activeKey || activeKey.includes("YOUR_")) {
+    throw new Error("Admin ဘက်မှ ImgBB API Key မထည့်ရသေးပါ။ ခေတ္တ Image URL ဖြင့် တင်နိုင်ပါသည်။");
+  }
+  const optimized = await vCompressImage(file);
+  const fd = new FormData();
+  fd.append("image", optimized, file.name || "upload.jpg");
+  const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(activeKey)}`, { method: "POST", body: fd });
+  const data = await res.json();
+  if (data.success) return data.data.url;
+  throw new Error(data.error?.message || "ImgBB Upload Failed");
+};
