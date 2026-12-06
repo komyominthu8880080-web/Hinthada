@@ -295,6 +295,26 @@
         </div>
       </div>
 
+      <div class="card" style="border-left:4px solid #7C3AED;">
+        <h3 style="margin-top:0;">🗂️ E-commerce ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ (Sub-Categories) စီမံရန်</h3>
+        <p style="font-size:0.8rem; color:#475569; margin-top:0;">
+          ပင်မကဏ္ဍတစ်ခုချင်းစီအောက်တွင် <b>ကိတ်မုန့်၊ အအေး၊ အမျိုးသမီးဝတ်</b> စသည့် ကဏ္ဍခွဲများကို ထည့်သွင်း/ဖျက်သိမ်းနိုင်ပါသည်။ ပြင်ဆင်လိုက်သည်နှင့် ဆိုင်ရှင်နှင့် ဝယ်သူ Website တွင် ချက်ချင်း ပြောင်းလဲပါမည်။
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <select id="adminTreeMainCat" style="margin:0; flex:1; min-width:160px;">
+            <option value="အစားအသောက်">🍱 အစားအသောက်</option>
+            <option value="ဒေသထွက်ကုန်">🌾 ဒေသထွက်ကုန်</option>
+            <option value="အဝတ်အထည်">👕 အဝတ်အထည်</option>
+            <option value="လျှပ်စစ်/ဖုန်း">📱 လျှပ်စစ်/ဖုန်း</option>
+            <option value="အထွေထွေပစ္စည်း">📦 အထွေထွေပစ္စည်း</option>
+            <option value="Delivery">🛵 Delivery</option>
+          </select>
+          <input type="text" id="adminTreeNewSubInput" placeholder="ကဏ္ဍခွဲအမည် (ဥပမာ - ကိတ်မုန့်)" style="margin:0; flex:1.5; min-width:160px;" />
+          <button type="button" id="adminTreeAddSubBtn" class="btn btn-primary">+ ထည့်မည်</button>
+        </div>
+        <div id="adminTreeSubChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
 <div id="vouchersTable" style="margin-top:10px;"></div>
       </div>
 
@@ -828,6 +848,6 @@
       </form>
     </div>
   </div>
-          <script type="module" src="/js/admin.js?v=1796549913"></script>
+          <script type="module" src="/js/admin.js?v=1796550565"></script>
 </body>
 </html>

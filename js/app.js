@@ -2275,104 +2275,188 @@ if (typeof onValue === "function" && typeof ref === "function" && typeof db !== 
 }
 
 
-// UNIFIED_BUYER_CATEGORY_GRID_SYNC
-(function() {
-  const iconForCat = (name) => {
-    const s = String(name || "");
-    if (s.includes("အစား") || s.includes("သောက်")) return "🍱";
-    if (s.includes("ကိတ်") || s.includes("မုန့်")) return "🍰";
-    if (s.includes("ဒေသ") || s.includes("ဆန်") || s.includes("ငါးပိ")) return "🌾";
-    if (s.includes("အဝတ်") || s.includes("ဖက်ရှင်")) return "👕";
-    if (s.includes("လျှပ်စစ်") || s.includes("ဖုန်း")) return "📱";
-    if (s.includes("အလှ") || s.includes("ဆေး")) return "💄";
-    if (s.includes("Delivery") || s.includes("ပို့ဆောင်")) return "🛵";
-    if (s.includes("အထွေထွေ")) return "📦";
-    return "🛍️";
-  };
+// =========================================================
+// TWO-TIER MAIN + SUB-CATEGORY STOREFRONT & AUTO-MIGRATION
+// =========================================================
+window.__STORE_CATEGORY_TREE = {
+  "အစားအသောက်": ["ကိတ်မုန့်", "အအေး/ကော်ဖီ", "ထမင်း/ဟင်း", "အကြော်/အကင်", "မုန့်မျိုးစုံ"],
+  "ဒေသထွက်ကုန်": ["ငါးပိ/ငါးခြောက်", "ဆန်/ဆီ/ပဲ", "ဟင်္သာတဒေသထွက်မုန့်"],
+  "အဝတ်အထည်": ["အမျိုးသမီးဝတ်", "အမျိုးသားဝတ်", "ကလေးဝတ်", "ဖိနပ်/အိတ်"],
+  "လျှပ်စစ်/ဖုန်း": ["ဖုန်းနှင့်ဆက်စပ်ပစ္စည်း", "အိမ်သုံးလျှပ်စစ်ပစ္စည်း", "နာရီ/Gadget"],
+  "အထွေထွေပစ္စည်း": ["အလှကုန်/တစ်ကိုယ်ရည်သုံး", "အိမ်သုံးပစ္စည်း", "လက်ဆောင်ပစ္စည်း"],
+  "Delivery": ["မြို့တွင်းအမြန်ပို့", "အဝေးပြေးကားဂိတ်ပို့"]
+};
+window.__activeStoreSubCat = "all";
 
-  const applyDynamicCatsToStorefront = (rawList) => {
-    const cleanList = [...new Set(
-      (Array.isArray(rawList) ? rawList : [])
-        .map((c) => (window.normalizeCatLabel ? window.normalizeCatLabel(c) : String(c || "").trim()))
-        .filter(Boolean)
-    )];
-    if (!cleanList.length) return;
+window.resolveProductMainAndSub = function(p) {
+  const tree = window.__STORE_CATEGORY_TREE || {};
+  const raw = Array.isArray(p?.categories) ? p.categories : p?.category ? [p.category] : [];
+  let main = p?.main_category || "";
+  let sub = p?.sub_category || "";
 
-    // 1) Sync into ECOM_CATEGORIES or SHOP_CATEGORIES if present in scope
-    try {
-      const targetArr = typeof ECOM_CATEGORIES !== "undefined" && Array.isArray(ECOM_CATEGORIES)
-        ? ECOM_CATEGORIES
-        : typeof SHOP_CATEGORIES !== "undefined" && Array.isArray(SHOP_CATEGORIES)
-        ? SHOP_CATEGORIES
-        : null;
-
-      if (targetArr) {
-        cleanList.forEach((catName) => {
-          const exists = targetArr.some((item) => {
-            const lbl = String(item?.label || item?.name || item || "");
-            return lbl.includes(catName) || (window.productMatchesCategory && window.productMatchesCategory({ categories: [catName] }, item?.id || lbl));
-          });
-          if (!exists) {
-            targetArr.push({ id: catName, label: iconForCat(catName) + " " + catName, icon: iconForCat(catName) });
-          }
-        });
-      }
-    } catch (_) {}
-
-    // 2) Also ensure the visible "ကဏ္ဍများ ရွေးချယ်ရန်" grid renders any missing custom categories (e.g. ကိတ်မုန့်)
-    const heading = [...document.querySelectorAll("*")].find(
-      (el) => el.children.length === 0 && el.textContent.trim().includes("ကဏ္ဍများ ရွေးချယ်ရန်")
-    );
-    const grid = heading?.parentElement?.querySelector("div");
-    if (grid && grid.children.length >= 2) {
-      const templateCard = grid.children[1];
-      const baseClass = templateCard.className.replace(/\bactive\b/g, "").trim();
-      const prodObj = (typeof allProducts !== "undefined" && allProducts) ? allProducts : {};
-      const prodArr = Object.values(prodObj).filter((p) => p && !p.paused && p.status !== "pending" && p.status !== "rejected");
-
-      cleanList.forEach((catName) => {
-        const alreadyInGrid = [...grid.children].some((card) => card.textContent.includes(catName));
-        if (alreadyInGrid) return;
-
-        const count = prodArr.filter((p) =>
-          window.productMatchesCategory ? window.productMatchesCategory(p, catName) : (p.categories || []).includes(catName)
-        ).length;
-
-        const card = document.createElement("div");
-        card.className = baseClass;
-        card.style.cursor = "pointer";
-        card.innerHTML = `
-          <span class="cat-count" style="position:absolute; top:6px; right:8px; background:#0F3D6E; color:#fff; font-size:0.72rem; font-weight:800; min-width:20px; height:20px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; padding:0 5px;">${count}</span>
-          <div style="font-size:1.45rem; line-height:1.2; margin-bottom:4px;">${iconForCat(catName)}</div>
-          <div style="font-size:0.78rem; font-weight:700; color:#1E293B;">${catName}</div>
-        `;
-        if (getComputedStyle(card).position === "static") card.style.position = "relative";
-
-        card.addEventListener("click", () => {
-          [...grid.children].forEach((c) => c.classList.remove("active"));
-          card.classList.add("active");
-          try {
-            if (typeof currentCategory !== "undefined") currentCategory = catName;
-          } catch (_) {}
-          if (typeof renderAll === "function") renderAll();
-          else if (typeof renderProducts === "function") renderProducts();
-        });
-
-        grid.appendChild(card);
-      });
+  if (!main) {
+    for (const c of raw) {
+      const norm = window.normalizeCatLabel ? window.normalizeCatLabel(c) : String(c || "").trim();
+      if (tree[norm]) { main = norm; break; }
     }
+    for (const c of raw) {
+      const norm = window.normalizeCatLabel ? window.normalizeCatLabel(c) : String(c || "").trim();
+      if (!tree[norm]) {
+        for (const [mKey, subList] of Object.entries(tree)) {
+          if (Array.isArray(subList) && subList.includes(norm)) {
+            if (!main) main = mKey;
+            if (!sub) sub = norm;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return { main, sub };
+};
+
+// Upgrade productMatchesCategory so:
+// 1) Main Category cards count & match all products under that Main Category (including sub-categories like ကိတ်မုန့် -> အစားအသောက်)
+// 2) Active Sub-Category pill filters down further when selected
+const _baseProductMatchesCategory = window.productMatchesCategory;
+window.productMatchesCategory = function(product, catIdOrObj) {
+  const rawTarget = typeof catIdOrObj === "object" && catIdOrObj !== null
+    ? (catIdOrObj.id || catIdOrObj.label || "")
+    : String(catIdOrObj || "");
+  const cleanTarget = rawTarget.replace(/^[^\w\u1000-\u109F]+/, "").trim();
+  if (!cleanTarget || cleanTarget === "all" || cleanTarget === "အားလုံး") return true;
+
+  const { main, sub } = window.resolveProductMainAndSub(product);
+  const enriched = {
+    ...product,
+    categories: [...new Set([...(Array.isArray(product?.categories) ? product.categories : []), main, sub].filter(Boolean))]
   };
 
-  if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
-    onValue(ref(db, "settings/ecom_categories"), (snap) => {
-      const val = snap.val();
-      const list = Array.isArray(val) ? val : val && typeof val === "object" ? Object.values(val) : [];
-      window.__latestEcomCats = list;
-      applyDynamicCatsToStorefront(list);
-      setTimeout(() => applyDynamicCatsToStorefront(list), 500);
-    });
-    onValue(ref(db, "products"), () => {
-      if (window.__latestEcomCats) setTimeout(() => applyDynamicCatsToStorefront(window.__latestEcomCats), 250);
-    });
+  const mainMatched = _baseProductMatchesCategory ? _baseProductMatchesCategory(enriched, catIdOrObj) : true;
+  if (!mainMatched) return false;
+
+  // Apply sub-category filter ONLY when filtering the active product list (not when counting main category cards)
+  if (window.__isFilteringActiveGrid && window.__activeStoreSubCat && window.__activeStoreSubCat !== "all") {
+    return sub === window.__activeStoreSubCat || (enriched.categories || []).includes(window.__activeStoreSubCat);
   }
-})();
+  return true;
+};
+
+window.renderStoreSubCategoryPills = function() {
+  const heading = [...document.querySelectorAll("*")].find(
+    (el) => el.children.length === 0 && el.textContent.trim().includes("ကဏ္ဍများ ရွေးချယ်ရန်")
+  );
+  const gridCard = heading?.parentElement;
+  if (!gridCard) return;
+
+  let pillBar = document.getElementById("storeSubCategoryPillBar");
+  if (!pillBar) {
+    pillBar = document.createElement("div");
+    pillBar.id = "storeSubCategoryPillBar";
+    pillBar.style.cssText = "display:none; flex-wrap:wrap; gap:6px; margin-top:10px; padding-top:10px; border-top:1px dashed #CBD5E1;";
+    gridCard.appendChild(pillBar);
+  }
+
+  const curCat = typeof currentCategory !== "undefined" ? String(currentCategory || "all") : "all";
+  const idToMain = {
+    food: "အစားအသောက်",
+    local_product: "ဒေသထွက်ကုန်",
+    fashion: "အဝတ်အထည်",
+    electronics: "လျှပ်စစ်/ဖုန်း",
+    general: "အထွေထွေပစ္စည်း",
+    delivery: "Delivery"
+  };
+  const activeMain = idToMain[curCat] || curCat;
+  const subs = window.__STORE_CATEGORY_TREE?.[activeMain];
+
+  if (!Array.isArray(subs) || !subs.length || curCat === "all") {
+    pillBar.style.display = "none";
+    window.__activeStoreSubCat = "all";
+    return;
+  }
+
+  const prodObj = (typeof allProducts !== "undefined" && allProducts) ? allProducts : {};
+  const prodArr = Object.values(prodObj).filter((p) => p && !p.paused && p.status !== "pending" && p.status !== "rejected");
+
+  pillBar.style.display = "flex";
+  const pills = ["all", ...subs];
+  pillBar.innerHTML = pills.map((s) => {
+    const isAll = s === "all";
+    const active = window.__activeStoreSubCat === s;
+    const cnt = isAll
+      ? prodArr.filter((p) => window.resolveProductMainAndSub(p).main === activeMain).length
+      : prodArr.filter((p) => {
+          const r = window.resolveProductMainAndSub(p);
+          return r.main === activeMain && (r.sub === s || (p.categories || []).includes(s));
+        }).length;
+    return `
+      <button type="button" data-subcat="${s}" style="
+        border: 1px solid ${active ? "#0F3D6E" : "#CBD5E1"};
+        background: ${active ? "#0F3D6E" : "#FFFFFF"};
+        color: ${active ? "#FFFFFF" : "#1E293B"};
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+      ">
+        ${isAll ? "✨ အားလုံး (" + cnt + ")" : s + " (" + cnt + ")"}
+      </button>
+    `;
+  }).join("");
+
+  pillBar.querySelectorAll("[data-subcat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      window.__activeStoreSubCat = btn.dataset.subcat;
+      window.renderStoreSubCategoryPills();
+      if (typeof renderAll === "function") renderAll();
+    });
+  });
+};
+
+// Wrap renderAll so sub-category filtering & sub-category pills update cleanly on every render
+if (typeof renderAll === "function" && !window.__wrappedRenderAllTwoTier) {
+  window.__wrappedRenderAllTwoTier = true;
+  const _origRenderAll = renderAll;
+  renderAll = function(...args) {
+    if (window.__lastMainCatForSub !== (typeof currentCategory !== "undefined" ? currentCategory : "all")) {
+      window.__lastMainCatForSub = typeof currentCategory !== "undefined" ? currentCategory : "all";
+      window.__activeStoreSubCat = "all";
+    }
+    window.__isFilteringActiveGrid = true;
+    const res = _origRenderAll.apply(this, args);
+    window.__isFilteringActiveGrid = false;
+    window.renderStoreSubCategoryPills();
+    return res;
+  };
+}
+
+// Live sync with Firebase settings/ecom_category_tree & auto-migrate existing Cheese Cake ("ကိတ်မုန့်")
+if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
+  onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
+    const val = snap.val();
+    if (val && typeof val === "object") {
+      window.__STORE_CATEGORY_TREE = { ...window.__STORE_CATEGORY_TREE, ...val };
+    }
+    if (typeof renderAll === "function") renderAll();
+  });
+
+  onValue(ref(db, "products"), (snap) => {
+    const obj = snap.val() || {};
+    Object.entries(obj).forEach(([pid, p]) => {
+      if (!p || typeof p !== "object") return;
+      const { main, sub } = window.resolveProductMainAndSub(p);
+      if (main && (!p.main_category || !(p.categories || []).includes(main))) {
+        const mergedCats = [...new Set([main, sub, ...(Array.isArray(p.categories) ? p.categories : [])].filter(Boolean))];
+        if (typeof update === "function") {
+          update(ref(db, `products/${pid}`), {
+            main_category: main,
+            sub_category: sub || p.sub_category || "",
+            category: main,
+            categories: mergedCats
+          }).catch(() => {});
+        }
+      }
+    });
+  });
+}

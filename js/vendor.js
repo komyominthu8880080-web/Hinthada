@@ -364,6 +364,7 @@ document.getElementById("vProductForm").onsubmit = async (e) => {
 
     const payload = {
         ...collect14Fields_vp(),
+        ...readTwoTierCategory_vp(),
       vendor_id: myVendorId,
       shop_name: myVendorData.shop_name || "Vendor Shop",
       city: myVendorData.city || "ဟင်္သာတ",
@@ -593,3 +594,102 @@ onValue(ref(db, "settings/ecom_categories"), (snap) => {
     update(ref(db, "settings"), { ecom_categories: fixed }).catch(() => {});
   }
 });
+
+
+// =========================================================
+// TWO-TIER MAIN + SUB-CATEGORY TREE ENGINE (VP)
+// =========================================================
+window.__DEFAULT_CATEGORY_TREE = {
+  "အစားအသောက်": ["ကိတ်မုန့်", "အအေး/ကော်ဖီ", "ထမင်း/ဟင်း", "အကြော်/အကင်", "မုန့်မျိုးစုံ"],
+  "ဒေသထွက်ကုန်": ["ငါးပိ/ငါးခြောက်", "ဆန်/ဆီ/ပဲ", "ဟင်္သာတဒေသထွက်မုန့်"],
+  "အဝတ်အထည်": ["အမျိုးသမီးဝတ်", "အမျိုးသားဝတ်", "ကလေးဝတ်", "ဖိနပ်/အိတ်"],
+  "လျှပ်စစ်/ဖုန်း": ["ဖုန်းနှင့်ဆက်စပ်ပစ္စည်း", "အိမ်သုံးလျှပ်စစ်ပစ္စည်း", "နာရီ/Gadget"],
+  "အထွေထွေပစ္စည်း": ["အလှကုန်/တစ်ကိုယ်ရည်သုံး", "အိမ်သုံးပစ္စည်း", "လက်ဆောင်ပစ္စည်း"],
+  "Delivery": ["မြို့တွင်းအမြန်ပို့", "အဝေးပြေးကားဂိတ်ပို့"]
+};
+window.__ecomCategoryTree = JSON.parse(JSON.stringify(window.__DEFAULT_CATEGORY_TREE));
+
+function syncSubCatDropdown_vp(selectedMain, selectedSub = "") {
+  const mainSel = document.getElementById("vpMainCatSelect");
+  const subSel = document.getElementById("vpSubCatSelect");
+  if (!mainSel || !subSel) return;
+  const mainVal = selectedMain || mainSel.value || "အစားအသောက်";
+  if (mainSel.value !== mainVal) mainSel.value = mainVal;
+  const subs = Array.isArray(window.__ecomCategoryTree[mainVal]) ? window.__ecomCategoryTree[mainVal] : [];
+  subSel.innerHTML = `<option value="">-- ကဏ္ဍခွဲ မရွေးပါ (ပင်မကဏ္ဍအားလုံး) --</option>` +
+    subs.map((s) => `<option value="${s}" ${s === selectedSub ? "selected" : ""}>${s}</option>`).join("");
+}
+
+function readTwoTierCategory_vp() {
+  const main = (document.getElementById("vpMainCatSelect")?.value || "အစားအသောက်").trim();
+  const sub = (document.getElementById("vpSubCatSelect")?.value || "").trim();
+  const categories = sub ? [main, sub] : [main];
+  return {
+    main_category: main,
+    sub_category: sub,
+    category: main,
+    categories
+  };
+}
+
+function fillTwoTierCategory_vp(p = {}) {
+  const tree = window.__ecomCategoryTree || window.__DEFAULT_CATEGORY_TREE;
+  const rawCats = Array.isArray(p.categories) ? p.categories : p.category ? [p.category] : [];
+  let main = p.main_category || "";
+  let sub = p.sub_category || "";
+
+  if (!main) {
+    // Infer main & sub from legacy categories array (e.g. ["ကိတ်မုန့်"] -> main="အစားအသောက်", sub="ကိတ်မုန့်")
+    for (const c of rawCats) {
+      if (tree[c]) { main = c; break; }
+    }
+    for (const c of rawCats) {
+      if (!tree[c]) {
+        for (const [mKey, subArr] of Object.entries(tree)) {
+          if (Array.isArray(subArr) && subArr.includes(c)) {
+            if (!main) main = mKey;
+            sub = c;
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (!main) main = "အစားအသောက်";
+  syncSubCatDropdown_vp(main, sub);
+}
+
+(function initTwoTier_vp() {
+  const mainSel = document.getElementById("vpMainCatSelect");
+  mainSel?.addEventListener("change", () => syncSubCatDropdown_vp(mainSel.value, ""));
+
+  const quickAddBtn = document.getElementById("vpAddSubCatBtn");
+  const quickAddInp = document.getElementById("vpNewSubCatInput");
+  quickAddBtn?.addEventListener("click", async () => {
+    const main = mainSel?.value || "အစားအသောက်";
+    const val = (quickAddInp?.value || "").trim();
+    if (!val) return;
+    const cur = Array.isArray(window.__ecomCategoryTree[main]) ? window.__ecomCategoryTree[main] : [];
+    if (!cur.includes(val)) {
+      window.__ecomCategoryTree[main] = [...cur, val];
+      await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
+    }
+    syncSubCatDropdown_vp(main, val);
+    if (quickAddInp) quickAddInp.value = "";
+  });
+
+    function renderAdminTreeManager() {}
+
+  onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
+    const val = snap.val();
+    if (val && typeof val === "object") {
+      window.__ecomCategoryTree = { ...window.__DEFAULT_CATEGORY_TREE, ...val };
+    } else {
+      set(ref(db, "settings/ecom_category_tree"), window.__DEFAULT_CATEGORY_TREE).catch(() => {});
+    }
+    const curMain = document.getElementById("vpMainCatSelect")?.value || "အစားအသောက်";
+    const curSub = document.getElementById("vpSubCatSelect")?.value || "";
+    syncSubCatDropdown_vp(curMain, curSub);
+    renderAdminTreeManager();
+  });
+})();
