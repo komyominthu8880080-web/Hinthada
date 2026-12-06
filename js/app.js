@@ -2089,7 +2089,7 @@ window.renderExtendedProductSpecsHTML = function(p) {
 // ==========================================
 // UNIFIED REAL-TIME CATEGORY SYNC (STOREFRONT)
 // ==========================================
-let storefrontDynamicCats = ["အစားအသောက်", "ဒေသထွက်ကုန်", "အဝတ်အထည်/အလှအပ", "လျှပ်စစ်/ဖုန်းပစ္စည်း", "အထွေထွေပစ္စည်း"];
+let storefrontDynamicCats = window.storefrontDynamicCats;
 
 function getSmartCategoryIcon(catName) {
   const c = String(catName || "");
@@ -2172,3 +2172,134 @@ if (typeof onValue === "function" && typeof ref === "function" && typeof db !== 
     window.renderUnifiedStorefrontCategories();
   });
 }
+
+
+// ==========================================
+// DIRECT DOM + STATE SYNC FOR CATEGORIES (V2)
+// ==========================================
+window.storefrontDynamicCats = window.storefrontDynamicCats || [
+  "အစားအသောက်",
+  "ဒေသထွက်ကုန်",
+  "အဝတ်အထည်/အလှအပ",
+  "လျှပ်စစ်/ဖုန်းပစ္စည်း",
+  "အထွေထွေပစ္စည်း"
+];
+
+window.productMatchesCategory = function(product, selectedCat) {
+  if (!selectedCat || selectedCat === "all" || selectedCat === "အားလုံး") return true;
+  const target = String(selectedCat).trim();
+  const rawList = Array.isArray(product?.categories)
+    ? product.categories
+    : product?.category
+    ? [product.category]
+    : [];
+  const targetParts = target.split("/").map((s) => s.trim()).filter(Boolean);
+  return rawList.some((c) => {
+    const val = String(c || "").trim();
+    if (!val) return false;
+    if (val === target || val.includes(target) || target.includes(val)) return true;
+    const valParts = val.split("/").map((s) => s.trim()).filter(Boolean);
+    return targetParts.some((tp) => valParts.includes(tp));
+  });
+};
+
+window.syncAllCategoryCardsInDOM = function() {
+  // Find the container holding "ဒေသထွက်ကုန်" or "အစားအသောက်" cards
+  const allEls = [...document.querySelectorAll("div, button")];
+  const sampleCard = allEls.find(
+    (el) =>
+      el.children.length <= 4 &&
+      (el.textContent.includes("ဒေသထွက်ကုန်") || el.textContent.includes("အဝတ်အထည်")) &&
+      el.parentElement &&
+      el.parentElement.children.length >= 3
+  );
+  if (!sampleCard || !sampleCard.parentElement) return;
+
+  const grid = sampleCard.parentElement;
+  // Detect active category from existing card or global state
+  const activeEl = [...grid.children].find((ch) => ch.classList.contains("active"));
+  const activeCat = window.__activeUnifiedCat || (activeEl?.dataset?.cat) || "all";
+
+  // Gather products from whichever global/DOM source exists
+  const prodList = Array.isArray(window.__latestStoreProducts)
+    ? window.__latestStoreProducts
+    : Array.isArray(window.allProductsList)
+    ? window.allProductsList
+    : [];
+
+  const sampleClass = sampleCard.className.replace(/\bactive\b/g, "").trim();
+  const catsToRender = ["အားလုံး", ...window.storefrontDynamicCats];
+
+  grid.innerHTML = catsToRender
+    .map((cat) => {
+      const isAll = cat === "အားလုံး";
+      const val = isAll ? "all" : cat;
+      const isAct = activeCat === val || (isAll && activeCat === "all");
+      const cnt = isAll
+        ? prodList.length
+        : prodList.filter((p) => window.productMatchesCategory(p, cat)).length;
+      const icon = isAll
+        ? "✨"
+        : cat.includes("အစား") || cat.includes("မုန့်")
+        ? "🍱"
+        : cat.includes("ဒေသ")
+        ? "🌾"
+        : cat.includes("အဝတ်") || cat.includes("အလှ")
+        ? "👗"
+        : cat.includes("လျှပ်စစ်") || cat.includes("ဖုန်း")
+        ? "📱"
+        : cat.includes("Delivery")
+        ? "🛵"
+        : "📦";
+      return `
+        <div class="${sampleClass} ${isAct ? "active" : ""}" data-cat="${val}" data-category="${val}" style="cursor:pointer;">
+          <span class="cat-count-badge" style="position:absolute; top:6px; right:8px; background:#0F3D6E; color:#fff; font-size:0.7rem; font-weight:800; padding:1px 6px; border-radius:999px;">${cnt}</span>
+          <div style="font-size:1.35rem; margin-bottom:4px;">${icon}</div>
+          <div style="font-size:0.78rem; font-weight:700; line-height:1.25;">${cat}</div>
+        </div>
+      `;
+    })
+    .join("");
+
+  // Ensure relative positioning for badges
+  [...grid.children].forEach((card) => {
+    if (getComputedStyle(card).position === "static") card.style.position = "relative";
+    card.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const chosen = card.dataset.cat;
+      window.__activeUnifiedCat = chosen;
+      // Sync with any existing category variables/functions in app.js
+      try {
+        if (typeof currentCategory !== "undefined") currentCategory = chosen;
+        if (typeof selectedCategory !== "undefined") selectedCategory = chosen;
+        if (typeof activeCategory !== "undefined") activeCategory = chosen;
+      } catch (_) {}
+      window.syncAllCategoryCardsInDOM();
+      if (typeof window.__triggerProductRender === "function") window.__triggerProductRender();
+    });
+  });
+};
+
+// Listen to Firebase products and settings/ecom_categories directly so counts and categories are ALWAYS 100% live
+if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
+  onValue(ref(db, "settings/ecom_categories"), (snap) => {
+    const val = snap.val();
+    if (Array.isArray(val) && val.length) {
+      window.storefrontDynamicCats = val.filter(Boolean);
+    } else if (val && typeof val === "object") {
+      window.storefrontDynamicCats = Object.values(val).filter(Boolean);
+    }
+    window.syncAllCategoryCardsInDOM();
+  });
+
+  onValue(ref(db, "products"), (snap) => {
+    const obj = snap.val() || {};
+    window.__latestStoreProducts = Object.entries(obj)
+      .map(([id, p]) => ({ id, ...p }))
+      .filter((p) => !p.paused && p.status !== "pending" && p.status !== "rejected");
+    window.syncAllCategoryCardsInDOM();
+  });
+}
+
+setTimeout(() => window.syncAllCategoryCardsInDOM(), 400);
+setTimeout(() => window.syncAllCategoryCardsInDOM(), 1500);
