@@ -2084,3 +2084,91 @@ window.renderExtendedProductSpecsHTML = function(p) {
     </div>
   `;
 };
+
+
+// ==========================================
+// UNIFIED REAL-TIME CATEGORY SYNC (STOREFRONT)
+// ==========================================
+let storefrontDynamicCats = ["အစားအသောက်", "ဒေသထွက်ကုန်", "အဝတ်အထည်/အလှအပ", "လျှပ်စစ်/ဖုန်းပစ္စည်း", "အထွေထွေပစ္စည်း"];
+
+function getSmartCategoryIcon(catName) {
+  const c = String(catName || "");
+  if (c.includes("အစား") || c.includes("မုန့်") || c.includes("သောက်")) return "🍱";
+  if (c.includes("ဒေသ") || c.includes("ဆန်") || c.includes("ငါးပိ")) return "🌾";
+  if (c.includes("အဝတ်") || c.includes("အလှ") || c.includes("ဖက်ရှင်")) return "👗";
+  if (c.includes("လျှပ်စစ်") || c.includes("ဖုန်း") || c.includes("နာရီ")) return "📱";
+  if (c.includes("ဆေး") || c.includes("ကျန်းမာ")) return "💊";
+  if (c.includes("ကလေး") || c.includes("အရုပ်")) return "🧸";
+  if (c.includes("အိမ်") || c.includes("မီးဖို")) return "🏠";
+  if (c.includes("Delivery") || c.includes("ပို့ဆောင်")) return "🛵";
+  return "🛍️";
+}
+
+function productMatchesCategory(product, selectedCat) {
+  if (!selectedCat || selectedCat === "all" || selectedCat === "အားလုံး") return true;
+  const target = String(selectedCat).trim();
+  const rawList = Array.isArray(product.categories)
+    ? product.categories
+    : product.category
+    ? [product.category]
+    : [];
+  const targetParts = target.split("/").map((s) => s.trim()).filter(Boolean);
+  return rawList.some((c) => {
+    const val = String(c || "").trim();
+    if (!val) return false;
+    if (val === target || val.includes(target) || target.includes(val)) return true;
+    const valParts = val.split("/").map((s) => s.trim()).filter(Boolean);
+    return targetParts.some((tp) => valParts.includes(tp));
+  });
+}
+
+window.renderUnifiedStorefrontCategories = function() {
+  const grid = document.getElementById("ecomCategoryGrid") || document.querySelector(".ecom-cat-grid, .cat-grid");
+  if (!grid) return;
+
+  const list = Array.isArray(window.allProductsList) ? window.allProductsList : [];
+  const activeCat = window.currentEcomCategory || "all";
+
+  const allCard = `
+    <div class="ecom-cat-card cat-card ${activeCat === "all" ? "active" : ""}" data-cat="all" style="cursor:pointer;">
+      <span class="cat-badge">${list.length}</span>
+      <div class="cat-icon">✨</div>
+      <div class="cat-label">အားလုံး</div>
+    </div>
+  `;
+
+  const catCards = storefrontDynamicCats.map((cat) => {
+    const count = list.filter((p) => productMatchesCategory(p, cat)).length;
+    const isActive = activeCat === cat;
+    return `
+      <div class="ecom-cat-card cat-card ${isActive ? "active" : ""}" data-cat="${esc(cat)}" style="cursor:pointer;">
+        <span class="cat-badge">${count}</span>
+        <div class="cat-icon">${getSmartCategoryIcon(cat)}</div>
+        <div class="cat-label">${esc(cat)}</div>
+      </div>
+    `;
+  }).join("");
+
+  grid.innerHTML = allCard + catCards;
+
+  grid.querySelectorAll("[data-cat]").forEach((card) => {
+    card.addEventListener("click", () => {
+      window.currentEcomCategory = card.dataset.cat;
+      window.renderUnifiedStorefrontCategories();
+      if (typeof window.renderEcomProducts === "function") window.renderEcomProducts();
+      else if (typeof renderProducts === "function") renderProducts();
+    });
+  });
+};
+
+if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
+  onValue(ref(db, "settings/ecom_categories"), (snap) => {
+    const val = snap.val();
+    if (Array.isArray(val) && val.length) {
+      storefrontDynamicCats = val.filter(Boolean);
+    } else if (val && typeof val === "object") {
+      storefrontDynamicCats = Object.values(val).filter(Boolean);
+    }
+    window.renderUnifiedStorefrontCategories();
+  });
+}
