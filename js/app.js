@@ -2176,7 +2176,6 @@ if (typeof onValue === "function" && typeof ref === "function" && typeof db !== 
 
 // ==========================================
 
-
 // ==========================================
 // CLEAN UNIFIED CATEGORY MATCHER & AUTO-NORMALIZER
 // ==========================================
@@ -2186,9 +2185,13 @@ window.normalizeCatLabel = function(c) {
   return s;
 };
 
-window.productMatchesCategory = function(product, catIdOrLabel) {
-  if (!catIdOrLabel || catIdOrLabel === "all" || catIdOrLabel === "အားလုံး") return true;
-  const q = window.normalizeCatLabel(catIdOrLabel).toLowerCase();
+window.productMatchesCategory = function(product, catIdOrObj) {
+  const rawTarget = typeof catIdOrObj === "object" && catIdOrObj !== null
+    ? (catIdOrObj.id || catIdOrObj.label || "")
+    : String(catIdOrObj || "");
+  const cleanTarget = rawTarget.replace(/^[^\w\u1000-\u109F]+/, "").trim();
+  if (!cleanTarget || cleanTarget === "all" || cleanTarget === "အားလုံး") return true;
+  const q = window.normalizeCatLabel(cleanTarget).toLowerCase();
 
   const aliasMap = {
     food: ["food", "အစားအသောက်"],
@@ -2208,7 +2211,7 @@ window.productMatchesCategory = function(product, catIdOrLabel) {
   });
 
   const prodCats = (Array.isArray(product?.categories) ? product.categories : product?.category ? [product.category] : [])
-    .map((x) => window.normalizeCatLabel(x).toLowerCase())
+    .map((x) => window.normalizeCatLabel(String(x || "").replace(/^[^\w\u1000-\u109F]+/, "")).toLowerCase())
     .filter(Boolean);
 
   return prodCats.some((pc) => {
@@ -2219,23 +2222,31 @@ window.productMatchesCategory = function(product, catIdOrLabel) {
   });
 };
 
-// Auto-normalize any legacy "အဝတ်အထည်/အလှအပ" in Firebase settings & products
+// Sync custom categories from Firebase settings/ecom_categories into ECOM_CATEGORIES
 if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
   onValue(ref(db, "settings/ecom_categories"), (snap) => {
     const val = snap.val();
-    if (Array.isArray(val) && val.includes("အဝတ်အထည်/အလှအပ")) {
+    const list = Array.isArray(val) ? val : val && typeof val === "object" ? Object.values(val) : [];
+    if (Array.isArray(val) && val.includes("အဝတ်အထည်/အလှအပ") && typeof set === "function") {
       const cleaned = [...new Set(val.map((c) => (c === "အဝတ်အထည်/အလှအပ" ? "အဝတ်အထည်" : c)))];
-      if (typeof set === "function") set(ref(db, "settings/ecom_categories"), cleaned).catch(() => {});
+      set(ref(db, "settings/ecom_categories"), cleaned).catch(() => {});
     }
-  });
-
-  onValue(ref(db, "products"), (snap) => {
-    const obj = snap.val() || {};
-    Object.entries(obj).forEach(([pid, p]) => {
-      if (Array.isArray(p?.categories) && p.categories.includes("အဝတ်အထည်/အလှအပ")) {
-        const fixed = [...new Set(p.categories.map((c) => (c === "အဝတ်အထည်/အလှအပ" ? "အဝတ်အထည်" : c)))];
-        if (typeof update === "function") update(ref(db, `products/${pid}`), { categories: fixed }).catch(() => {});
+    try {
+      if (typeof ECOM_CATEGORIES !== "undefined" && Array.isArray(ECOM_CATEGORIES)) {
+        list.forEach((catName) => {
+          const clean = window.normalizeCatLabel(catName);
+          if (!clean) return;
+          const exists = ECOM_CATEGORIES.some(
+            (item) => window.productMatchesCategory({ categories: [clean] }, item.id) || (item.label && item.label.includes(clean))
+          );
+          if (!exists) {
+            ECOM_CATEGORIES.push({ id: clean, label: "🛍️ " + clean });
+          }
+        });
+        if (typeof renderEcomCategories === "function") renderEcomCategories();
+        if (typeof renderCategoryGrid === "function") renderCategoryGrid();
+        if (typeof renderAll === "function") renderAll();
       }
-    });
+    } catch (_) {}
   });
 }
