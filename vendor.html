@@ -136,6 +136,72 @@
         <label>အပိုပုံများ တစ်ပြိုင်နက် Upload (Multi-Image)</label>
         <input type="file" id="vpProdMultiFiles" accept="image/*" multiple />
         <input type="text" id="vpProdGalleryUrls" placeholder="Gallery URLs (ကော်မာခံထည့်နိုင်သည်)" />
+        
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:12px; margin:10px 0;">
+          <div style="font-weight:800; color:#0F3D6E; font-size:0.9rem; margin-bottom:8px;">✨ အသေးစိတ် ကုန်ပစ္စည်း အချက်အလက်များ (၁၄ ချက်)</div>
+
+          <div class="form-row">
+            <div><label>၁။ ထုတ်လုပ်သည့် Brand</label><input type="text" id="vpBrand" placeholder="ဥပမာ - ရွှေဟင်္သာ / Samsung" /></div>
+            <div><label>မူရင်းဒေသ / နိုင်ငံ (Origin)</label><input type="text" id="vpOrigin" placeholder="ဥပမာ - ဟင်္သာတ ဒေသထွက် / Thailand" /></div>
+          </div>
+
+          <div class="form-row">
+            <div><label>၂။ အလေးချိန် / ထုပ်ပိုးမှု ယူနစ်</label><input type="text" id="vpUnit" placeholder="ဥပမာ - ၁ ထုပ် (500g) / ၁ ဘူး (250ml)" /></div>
+            <div><label>၃။ ရရှိနိုင်မှု (Stock Type)</label>
+              <select id="vpStockType">
+                <option value="ready">✅ အသင့်ရှိ (Ready Stock)</option>
+                <option value="preorder">⏳ ကြိုတင်မှာယူရန် (Pre-order)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div><label>Pre-order ကြာချိန် (Pre-order ဖြစ်လျှင်)</label><input type="text" id="vpLeadTime" placeholder="ဥပမာ - ၃၀ မိနစ် / ၂ ရက်ကြိုမှာရန်" /></div>
+            <div><label>၄။ အာမခံနှင့် လဲလှယ်ခွင့် (Warranty & Return)</label><input type="text" id="vpWarranty" placeholder="ဥပမာ - အာမခံ ၆ လ / ၂၄ နာရီအတွင်း လဲလှယ်နိုင်" /></div>
+          </div>
+
+          <label>၅။ ထိန်းသိမ်းပုံ / ပါဝင်ပစ္စည်း / ဗူးတွင်းပါပစ္စည်းများ</label>
+          <input type="text" id="vpStorageInfo" placeholder="ဥပမာ - အအေးခန်းထဲထားရန် (သို့) ဗူးထဲတွင် အားသွင်းကြိုးပါဝင်သည်" />
+
+          <div class="form-row">
+            <div><label>၆။ လက်ကား အနည်းဆုံးအရေအတွက် (Wholesale Min Qty)</label><input type="number" id="vpWholesaleMinQty" min="0" placeholder="ဥပမာ - 5" /></div>
+            <div><label>လက်ကားဈေးနှုန်း (၁ ခုလျှင် ကျပ်)</label><input type="number" id="vpWholesalePrice" min="0" placeholder="ဥပမာ - 4500" /></div>
+          </div>
+
+          <div class="form-row">
+            <div><label>၇။ Video Link (TikTok / YouTube / FB Reel)</label><input type="url" id="vpVideoUrl" placeholder="https://www.tiktok.com/..." /></div>
+            <div><label>၈။ အပိုထည့်စရာများ (Paid Add-ons)</label><input type="text" id="vpAddons" placeholder="အသားပို:1000, လက်ဆောင်ဗူး:1500" /></div>
+          </div>
+
+          <div class="form-row">
+            <div><label>၉။ အနည်းဆုံး မှာယူရမည့် အရေအတွက် (Min Qty)</label><input type="number" id="vpMinQty" min="1" value="1" /></div>
+            <div><label>အများဆုံး မှာယူနိုင်သည့် အရေအတွက် (Max Qty)</label><input type="number" id="vpMaxQty" min="0" placeholder="ကန့်သတ်မထားလျှင် 0" /></div>
+          </div>
+
+          <div class="form-row">
+            <div><label>၁၀။ လျှော့ဈေး ကုန်ဆုံးမည့်အချိန် (Flash Sale End)</label><input type="datetime-local" id="vpPromoEnd" /></div>
+            <div><label>၁၁။ ပို့ဆောင်နိုင်သည့် နယ်ပယ်</label>
+              <select id="vpDeliveryScope">
+                <option value="local">🏙️ ဟင်္သာတမြို့တွင်းသာ ပို့နိုင်သည်</option>
+                <option value="nationwide">🇲🇲 တစ်နိုင်ငံလုံး ကားဂိတ်မှ ပို့နိုင်သည်</option>
+              </select>
+            </div>
+          </div>
+
+          <label>၁၂။ ပစ္စည်းကိုင်တွယ်ပို့ဆောင်မှု သတိပေးချက် (Handling Tags)</label>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <label class="chk-pill"><input type="checkbox" class="vp-htag" value="🍷 ကွဲရှလွယ် (Fragile)" /> 🍷 ကွဲရှလွယ် (Fragile)</label>
+            <label class="chk-pill"><input type="checkbox" class="vp-htag" value="❄️ အအေးခန်း/ရေခဲ (Cold)" /> ❄️ အအေးခန်း/ရေခဲ (Cold)</label>
+            <label class="chk-pill"><input type="checkbox" class="vp-htag" value="🔥 ပူပူနွေးနွေးပို့ရန် (Hot)" /> 🔥 ပူပူနွေးနွေးပို့ရန် (Hot)</label>
+          </div>
+
+          <label>၁၃။ အဓိက ထူးခြားချက် (၃) ချက် (ကော်မာခံရေးပါ)</label>
+          <input type="text" id="vpHighlights" placeholder="ဥပမာ - ဆိုးဆေးလုံးဝမပါ, လတ်ဆတ်သန့်ရှင်း, အရသာထူးကဲ" />
+
+          <label>၁၄။ ရှာဖွေရလွယ်ကူစေမည့် စကားလုံးများ (Search Keywords)</label>
+          <input type="text" id="vpKeywords" placeholder="ဥပမာ - ပုစွန်ခြောက်, ပုဇွန်ခြောက်, dried shrimp" />
+        </div>
+
         <label>ပစ္စည်း အသေးစိတ်အချက်အလက်</label>
         <textarea id="vpProdDesc" rows="3" placeholder="အရွယ်အစား၊ အသုံးပြုပုံနှင့် အာမခံချက်များ..."></textarea>
         <label class="chk-pill" style="margin-bottom:10px;"><input type="checkbox" id="vpProdHidden" /> 🙈 ခေတ္တပိတ်ထားမည်</label>
@@ -150,6 +216,6 @@
     <button type="button" class="admin-nav-btn" data-vtab="vtab-profile">🏪 ဆိုင်အချက်အလက်</button>
   </nav>
 
-  <script type="module" src="/js/vendor.js?v=1796546200"></script>
+  <script type="module" src="/js/vendor.js?v=1796546561"></script>
 </body>
 </html>

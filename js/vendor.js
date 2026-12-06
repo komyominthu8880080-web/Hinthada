@@ -363,6 +363,7 @@ document.getElementById("vProductForm").onsubmit = async (e) => {
     const prevComm = editId ? Number(allProducts[editId]?.commission_pct ?? myVendorData.default_commission ?? 10) : Number(myVendorData.default_commission ?? 10);
 
     const payload = {
+        ...collect14Fields_vp(),
       vendor_id: myVendorId,
       shop_name: myVendorData.shop_name || "Vendor Shop",
       city: myVendorData.city || "ဟင်္သာတ",
@@ -523,3 +524,63 @@ uploadToImgBB = async function(file) {
   if (data.success) return data.data.url;
   throw new Error(data.error?.message || "ImgBB Upload Failed");
 };
+
+
+// ==========================================
+// 14 EXTENDED PRODUCT ATTRIBUTES (VP)
+// ==========================================
+function collect14Fields_vp() {
+  const g = (id) => (document.getElementById("vp" + id)?.value || "").trim();
+  const addonsRaw = g("Addons");
+  const addons = addonsRaw
+    ? addonsRaw.split(",").map((item) => {
+        const parts = item.split(":");
+        return { name: (parts[0] || "").trim(), price: Math.max(0, Number((parts[1] || "0").replace(/[^0-9]/g, ""))) };
+      }).filter((a) => a.name)
+    : [];
+  const handling_tags = [...document.querySelectorAll(".vp-htag:checked")].map((c) => c.value);
+  const highlights = g("Highlights") ? g("Highlights").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3) : [];
+  return {
+    brand: g("Brand"),
+    origin: g("Origin"),
+    unit: g("Unit"),
+    stock_type: g("StockType") || "ready",
+    lead_time: g("LeadTime"),
+    warranty: g("Warranty"),
+    storage_info: g("StorageInfo"),
+    wholesale_min_qty: Math.max(0, Number(g("WholesaleMinQty") || 0)),
+    wholesale_price: Math.max(0, Number(g("WholesalePrice") || 0)),
+    video_url: g("VideoUrl"),
+    addons,
+    min_qty: Math.max(1, Number(g("MinQty") || 1)),
+    max_qty: Math.max(0, Number(g("MaxQty") || 0)),
+    promo_end: g("PromoEnd"),
+    delivery_scope: g("DeliveryScope") || "local",
+    handling_tags,
+    highlights,
+    keywords: g("Keywords")
+  };
+}
+
+function fill14Fields_vp(p = {}) {
+  const s = (id, val) => { const el = document.getElementById("vp" + id); if (el) el.value = val ?? ""; };
+  s("Brand", p.brand || "");
+  s("Origin", p.origin || "");
+  s("Unit", p.unit || "");
+  s("StockType", p.stock_type || "ready");
+  s("LeadTime", p.lead_time || "");
+  s("Warranty", p.warranty || "");
+  s("StorageInfo", p.storage_info || "");
+  s("WholesaleMinQty", p.wholesale_min_qty || "");
+  s("WholesalePrice", p.wholesale_price || "");
+  s("VideoUrl", p.video_url || "");
+  s("Addons", Array.isArray(p.addons) ? p.addons.map((a) => `${a.name}:${a.price}`).join(", ") : "");
+  s("MinQty", p.min_qty || 1);
+  s("MaxQty", p.max_qty || "");
+  s("PromoEnd", p.promo_end || "");
+  s("DeliveryScope", p.delivery_scope || "local");
+  const tags = Array.isArray(p.handling_tags) ? p.handling_tags : [];
+  document.querySelectorAll(".vp-htag").forEach((c) => { c.checked = tags.includes(c.value); });
+  s("Highlights", Array.isArray(p.highlights) ? p.highlights.join(", ") : "");
+  s("Keywords", p.keywords || "");
+}

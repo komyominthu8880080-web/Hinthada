@@ -1987,3 +1987,100 @@ function openInstallGuideModal() {
     }
   });
 })();
+
+
+// ==========================================
+// STOREFRONT 14 EXTENDED PRODUCT FEATURES
+// ==========================================
+window.getEffectiveProductPrice = function(p, qty = 1) {
+  let base = Number(p.price || 0);
+  if (p.promo_end) {
+    const endTs = Date.parse(p.promo_end);
+    if (!Number.isNaN(endTs) && Date.now() > endTs && Number(p.original_price || 0) > base) {
+      base = Number(p.original_price);
+    }
+  }
+  const wMin = Number(p.wholesale_min_qty || 0);
+  const wPrice = Number(p.wholesale_price || 0);
+  if (wMin > 0 && wPrice > 0 && qty >= wMin) {
+    return wPrice;
+  }
+  return base;
+};
+
+window.renderExtendedProductSpecsHTML = function(p) {
+  if (!p) return "";
+  const badges = [];
+  if (p.stock_type === "preorder") {
+    badges.push(`<span style="background:#FEF3C7; color:#B45309; padding:3px 8px; border-radius:999px; font-size:0.75rem; font-weight:700;">⏳ Pre-order${p.lead_time ? " (" + p.lead_time + ")" : ""}</span>`);
+  } else {
+    badges.push(`<span style="background:#DCFCE7; color:#15803D; padding:3px 8px; border-radius:999px; font-size:0.75rem; font-weight:700;">✅ Ready Stock</span>`);
+  }
+  badges.push(
+    p.delivery_scope === "nationwide"
+      ? `<span style="background:#DBEAFE; color:#1D4ED8; padding:3px 8px; border-radius:999px; font-size:0.75rem; font-weight:700;">🇲🇲 တစ်နိုင်ငံလုံးပို့နိုင်</span>`
+      : `<span style="background:#F1F5F9; color:#334155; padding:3px 8px; border-radius:999px; font-size:0.75rem; font-weight:700;">🏙️ ဟင်္သာတမြို့တွင်းသာ</span>`
+  );
+  if (Array.isArray(p.handling_tags)) {
+    p.handling_tags.forEach((t) => {
+      badges.push(`<span style="background:#FEE2E2; color:#B91C1C; padding:3px 8px; border-radius:999px; font-size:0.75rem; font-weight:700;">${t}</span>`);
+    });
+  }
+
+  let promoHtml = "";
+  if (p.promo_end) {
+    const endTs = Date.parse(p.promo_end);
+    if (!Number.isNaN(endTs) && endTs > Date.now()) {
+      const hrs = Math.max(1, Math.round((endTs - Date.now()) / 3600000));
+      promoHtml = `<div style="background:#FFF1F2; border:1px solid #FECDD3; color:#BE123C; padding:6px 10px; border-radius:8px; font-size:0.8rem; font-weight:800; margin:6px 0;">⏰ Flash Sale လျှော့ဈေး ပြီးဆုံးရန် ${hrs} နာရီသာ လိုပါတော့သည်!</div>`;
+    }
+  }
+
+  let highlightsHtml = "";
+  if (Array.isArray(p.highlights) && p.highlights.length) {
+    highlightsHtml = `<div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:8px; padding:8px 10px; margin:8px 0; font-size:0.82rem; color:#166534;">` +
+      p.highlights.map((h) => `<div>✔ ${h}</div>`).join("") + `</div>`;
+  }
+
+  const rows = [];
+  if (p.brand) rows.push(`<div><b>🏷️ Brand:</b> ${p.brand}</div>`);
+  if (p.origin) rows.push(`<div><b>🌍 မူရင်းဒေသ:</b> ${p.origin}</div>`);
+  if (p.unit) rows.push(`<div><b>⚖️ ယူနစ်/အလေးချိန်:</b> ${p.unit}</div>`);
+  if (p.wholesale_min_qty > 0 && p.wholesale_price > 0) {
+    rows.push(`<div><b>📦 လက်ကားဈေး:</b> ${p.wholesale_min_qty} ခုနှင့်အထက် ဝယ်ယူပါက ၁ ခုလျှင် <span style="color:#15803D; font-weight:800;">${Number(p.wholesale_price).toLocaleString()} ကျပ်</span></div>`);
+  }
+  if (p.min_qty > 1 || p.max_qty > 0) {
+    rows.push(`<div><b>🔢 မှာယူနိုင်မှု:</b> အနည်းဆုံး ${p.min_qty || 1} ခု${p.max_qty > 0 ? " / အများဆုံး " + p.max_qty + " ခု" : ""}</div>`);
+  }
+  if (p.warranty) rows.push(`<div><b>🛡️ အာမခံ/လဲလှယ်ခွင့်:</b> ${p.warranty}</div>`);
+  if (p.storage_info) rows.push(`<div><b>ℹ️ ထိန်းသိမ်းပုံ/ပါဝင်ပစ္စည်း:</b> ${p.storage_info}</div>`);
+
+  let addonsHtml = "";
+  if (Array.isArray(p.addons) && p.addons.length) {
+    addonsHtml = `<div style="margin-top:8px; padding:8px 10px; background:#EFF6FF; border-radius:8px;">
+      <div style="font-size:0.8rem; font-weight:800; color:#1E3A8A; margin-bottom:4px;">➕ အပိုထည့်စရာများ ရွေးချယ်ရန် (Paid Add-ons):</div>
+      ${p.addons.map((a, idx) => `
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; margin:4px 0; cursor:pointer;">
+          <input type="checkbox" class="pd-addon-chk" data-addon-name="${a.name}" data-addon-price="${a.price}" />
+          <span>${a.name} <b>(+${Number(a.price).toLocaleString()} ကျပ်)</b></span>
+        </label>
+      `).join("")}
+    </div>`;
+  }
+
+  let videoHtml = "";
+  if (p.video_url) {
+    videoHtml = `<div style="margin-top:8px;"><a href="${p.video_url}" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px; background:#0F172A; color:#fff; padding:6px 12px; border-radius:8px; font-size:0.8rem; font-weight:700; text-decoration:none;">🎬 ပစ္စည်းအစစ် Video ကြည့်ရန်</a></div>`;
+  }
+
+  return `
+    <div style="margin:8px 0;">
+      <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">${badges.join("")}</div>
+      ${promoHtml}
+      ${highlightsHtml}
+      ${rows.length ? `<div style="font-size:0.82rem; color:#334155; display:grid; gap:4px; background:#F8FAFC; padding:8px 10px; border-radius:8px; border:1px solid #E2E8F0;">${rows.join("")}</div>` : ""}
+      ${addonsHtml}
+      ${videoHtml}
+    </div>
+  `;
+};

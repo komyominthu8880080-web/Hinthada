@@ -1,4 +1,4 @@
-const CACHE_NAME = "htd-v1796546200";
+const CACHE_NAME = "htd-v1796546561";
 const STATIC_ASSETS = [
   '/',
   '/index.html',
