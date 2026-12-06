@@ -1,4 +1,4 @@
-const CACHE_NAME = "htd-v1796545833";
+const CACHE_NAME = "htd-v1796546022";
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -27,6 +27,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('fetch', (e) => { if (e.request.url.includes('admin') || e.request.url.includes('vendor')) return; });
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
