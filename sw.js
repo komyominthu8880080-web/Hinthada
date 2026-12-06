@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htd-v1796549295';
+const CACHE_NAME = 'htd-v1796549472';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(

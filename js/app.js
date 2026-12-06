@@ -2273,3 +2273,32 @@ if (typeof onValue === "function" && typeof ref === "function" && typeof db !== 
     } catch (_) {}
   });
 }
+
+
+// AUTO_APPEND_CUSTOM_STORE_CATS
+if (typeof onValue === "function" && typeof ref === "function" && typeof db !== "undefined") {
+  onValue(ref(db, "settings/ecom_categories"), (snap) => {
+    const val = snap.val();
+    const list = Array.isArray(val) ? val : val && typeof val === "object" ? Object.values(val) : [];
+    if (!list.length) return;
+    try {
+      if (typeof SHOP_CATEGORIES !== "undefined" && Array.isArray(SHOP_CATEGORIES)) {
+        let added = false;
+        list.forEach((rawName) => {
+          const clean = window.normalizeCatLabel ? window.normalizeCatLabel(rawName) : String(rawName || "").trim();
+          if (!clean) return;
+          const exists = SHOP_CATEGORIES.some((item) =>
+            (window.productMatchesCategory && window.productMatchesCategory({ categories: [clean] }, item.id)) ||
+            (item.label && item.label.includes(clean)) ||
+            item.id === clean
+          );
+          if (!exists) {
+            SHOP_CATEGORIES.push({ id: clean, label: "🛍️ " + clean });
+            added = true;
+          }
+        });
+        if (added && typeof renderAll === "function") renderAll();
+      }
+    } catch (_) {}
+  });
+}
