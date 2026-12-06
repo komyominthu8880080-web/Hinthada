@@ -12,7 +12,7 @@ let myVendorId = null;
 let myVendorData = null;
 let allProducts = {};
 let allVendorOrders = {};
-let ecomCategories = ["အစားအသောက်", "ဒေသထွက်ကုန်", "အဝတ်အထည်/အလှအပ", "လျှပ်စစ်/ဖုန်းပစ္စည်း", "အထွေထွေပစ္စည်း"];
+let ecomCategories = ["အစားအသောက်", "ဒေသထွက်ကုန်", "အဝတ်အထည်", "လျှပ်စစ်/ဖုန်းပစ္စည်း", "အထွေထွေပစ္စည်း"];
 
 function esc(s) {
   return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -584,3 +584,12 @@ function fill14Fields_vp(p = {}) {
   s("Highlights", Array.isArray(p.highlights) ? p.highlights.join(", ") : "");
   s("Keywords", p.keywords || "");
 }
+
+// AUTO_NORMALIZE_CLOTHING_CAT
+onValue(ref(db, "settings/ecom_categories"), (snap) => {
+  const arr = snap.val();
+  if (Array.isArray(arr) && arr.includes("အဝတ်အထည်/အလှအပ")) {
+    const fixed = [...new Set(arr.map((c) => (c === "အဝတ်အထည်/အလှအပ" ? "အဝတ်အထည်" : c)))];
+    update(ref(db, "settings"), { ecom_categories: fixed }).catch(() => {});
+  }
+});
