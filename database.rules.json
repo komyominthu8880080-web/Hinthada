@@ -1,18 +1,29 @@
 {
   "rules": {
-    "listings": {
+    ".read": true,
+    "listings": { ".write": "auth != null" },
+    "categories": { ".write": "auth != null" },
+    "vouchers": { ".read": "auth != null", ".write": "auth != null" },
+    "settings": { ".write": "auth != null" },
+    "vendors": {
       ".read": true,
       ".write": "auth != null"
     },
     "products": {
       ".read": true,
-      ".write": "auth != null"
+      "$prodId": {
+        ".write": "auth != null"
+      }
     },
-    "settings": {
-      ".read": true,
-      ".write": "auth != null"
+    "orders": {
+      ".read": "auth != null",
+      ".write": true
     },
-    "vouchers": {
+    "vendor_orders": {
+      ".read": "auth != null",
+      ".write": true
+    },
+    "ratings": {
       ".read": true,
       ".write": true
     },

@@ -1,0 +1,362 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, onValue, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { firebaseConfig, IMGBB_API_KEY } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+let currentUser = null;
+let myVendorId = null;
+let myVendorData = null;
+let allProducts = {};
+let allVendorOrders = {};
+let ecomCategories = ["အစားအသောက်", "ဒေသထွက်ကုန်", "အဝတ်အထည်/အလှအပ", "လျှပ်စစ်/ဖုန်းပစ္စည်း", "အထွေထွေပစ္စည်း"];
+
+function esc(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+async function uploadToImgBB(file) {
+  if (!file) return null;
+  const fd = new FormData();
+  fd.append("image", file);
+  const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: fd });
+  const data = await res.json();
+  if (data.success) return data.data.url;
+  throw new Error("ImgBB Upload Failed");
+}
+
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+  document.getElementById("vLoginBox").style.display = user ? "none" : "block";
+  document.getElementById("vDashboard").style.display = user ? "block" : "none";
+  document.getElementById("vLogoutBtn").style.display = user ? "inline-block" : "none";
+  document.getElementById("vBottomNav").style.display = user ? "flex" : "none";
+  if (user) {
+    document.getElementById("vCurrentUid").textContent = user.uid;
+    bindVendorData(user);
+  }
+});
+
+document.getElementById("vLoginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await signInWithEmailAndPassword(auth, document.getElementById("vEmail").value.trim(), document.getElementById("vPass").value);
+  } catch (err) {
+    document.getElementById("vLoginErr").textContent = `ဝင်မရပါ (${err.code}): ${err.message}`;
+  }
+};
+document.getElementById("vLogoutBtn").onclick = () => signOut(auth);
+
+document.querySelectorAll("[data-vtab]").forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll("[data-vtab]").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === btn.dataset.vtab));
+  };
+});
+
+onValue(ref(db, "settings/ecom_categories"), (snap) => {
+  const val = snap.val();
+  if (Array.isArray(val) && val.length) ecomCategories = val;
+  renderVendorCatChips();
+});
+
+function renderVendorCatChips(selected = []) {
+  const wrap = document.getElementById("vCatChipsWrap");
+  if (!wrap) return;
+  wrap.innerHTML = ecomCategories
+    .map(
+      (c) => `<label class="chk-pill"><input type="checkbox" class="vp-cat-chk" value="${esc(c)}" ${selected.includes(c) ? "checked" : ""} /> ${esc(c)}</label>`
+    )
+    .join("");
+}
+
+function bindVendorData(user) {
+  onValue(ref(db, "vendors"), (snap) => {
+    const vendors = snap.val() || {};
+    let foundId = null;
+    let foundObj = null;
+    for (const [vid, v] of Object.entries(vendors)) {
+      if (v && (v.uid === user.uid || (v.email && v.email.toLowerCase() === (user.email || "").toLowerCase()))) {
+        foundId = vid;
+        foundObj = v;
+        break;
+      }
+    }
+    myVendorId = foundId;
+    myVendorData = foundObj;
+
+    document.getElementById("vUnassignedNotice").style.display = foundId ? "none" : "block";
+    document.getElementById("vMainContent").style.display = foundId ? "block" : "none";
+
+    if (foundObj) {
+      document.getElementById("vendorHeaderTitle").textContent = `🏪 ${foundObj.shop_name || "Vendor Portal"}`;
+      document.getElementById("vpName").value = foundObj.shop_name || "";
+      document.getElementById("vpPhone").value = foundObj.phone || "";
+      document.getElementById("vpCity").value = foundObj.city || "ဟင်္သာတ";
+      document.getElementById("vpAddress").value = foundObj.address || "";
+      document.getElementById("vpHours").value = foundObj.hours || "";
+      document.getElementById("vpTgChatId").value = foundObj.telegram_chat_id || "";
+    }
+    renderVendorProducts();
+    renderVendorOrders();
+  });
+
+  onValue(ref(db, "products"), (snap) => {
+    allProducts = snap.val() || {};
+    renderVendorProducts();
+  });
+
+  onValue(ref(db, "vendor_orders"), (snap) => {
+    allVendorOrders = snap.val() || {};
+    renderVendorOrders();
+  });
+}
+
+document.getElementById("vProfileForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!myVendorId) return;
+  await update(ref(db, `vendors/${myVendorId}`), {
+    shop_name: document.getElementById("vpName").value.trim(),
+    phone: document.getElementById("vpPhone").value.trim(),
+    city: document.getElementById("vpCity").value.trim() || "ဟင်္သာတ",
+    address: document.getElementById("vpAddress").value.trim(),
+    hours: document.getElementById("vpHours").value.trim(),
+    telegram_chat_id: document.getElementById("vpTgChatId").value.trim()
+  });
+  alert("ဆိုင်အချက်အလက် သိမ်းဆည်းပြီးပါပြီ!");
+};
+
+function renderVendorProducts() {
+  const wrap = document.getElementById("vProductsList");
+  if (!wrap || !myVendorId) return;
+  const q = (document.getElementById("vProductSearch")?.value || "").trim().toLowerCase();
+
+  const mine = Object.entries(allProducts)
+    .filter(([_id, p]) => p && p.vendor_id === myVendorId)
+    .filter(([_id, p]) => !q || `${p.name_mm || ""} ${p.sku || ""}`.toLowerCase().includes(q))
+    .sort((a, b) => (b[1].created_at || 0) - (a[1].created_at || 0));
+
+  document.getElementById("vStatProducts").textContent = mine.length;
+
+  wrap.innerHTML =
+    mine
+      .map(([id, p]) => {
+        const st = p.approval_status || "approved";
+        const badge =
+          st === "pending"
+            ? `<span class="v-badge-pending">⏳ Admin Approve စောင့်ဆိုင်းဆဲ</span>`
+            : st === "rejected"
+            ? `<span class="v-badge-rejected">❌ ငြင်းပယ်ခံရသည်</span>`
+            : `<span class="v-badge-approved">✅ Website တွင် ပြသနေသည် (ကော်မရှင် ${p.commission_pct || 0}%)</span>`;
+        const qty = Number(p.stock_qty ?? 0);
+        return `
+          <div class="item-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div class="row-left">
+                <img src="${p.image_url || "/assets/logo.png"}" />
+                <div>
+                  <b>${esc(p.name_mm)}</b> ${p.sku ? `<small style="color:#64748B;">(${esc(p.sku)})</small>` : ""}<br>
+                  <small style="color:#0F3D6E; font-weight:700;">${Number(p.price).toLocaleString()} ကျပ်</small> •
+                  <small style="color:${qty > 0 ? "#16A34A" : "#DC2626"}; font-weight:700;">Stock: ${qty} ခု</small><br>
+                  ${badge}
+                </div>
+              </div>
+              <div class="row-actions">
+                <button class="btn btn-gold" style="padding:5px 9px; font-size:0.76rem;" data-vedit="${id}">✏️ ပြင်</button>
+                <button class="btn btn-danger" style="padding:5px 9px; font-size:0.76rem;" data-vdel="${id}">ဖျက်</button>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("") || `<p style="color:#64748B; font-size:0.86rem; text-align:center;">ပစ္စည်း မတင်ရသေးပါ။ "➕ ပစ္စည်းအသစ်တင်မည်" ကိုနှိပ်ပါ။</p>`;
+
+  wrap.querySelectorAll("[data-vedit]").forEach((b) => {
+    b.onclick = () => openVendorProductEdit(b.dataset.vedit);
+  });
+  wrap.querySelectorAll("[data-vdel]").forEach((b) => {
+    b.onclick = () => {
+      if (confirm("ဤပစ္စည်းကို ဖျက်ပစ်မှာ သေချာပါသလား?")) remove(ref(db, `products/${b.dataset.vdel}`));
+    };
+  });
+}
+
+document.getElementById("vProductSearch")?.addEventListener("input", renderVendorProducts);
+
+function openVendorDrawer() {
+  document.getElementById("vProductDrawer")?.classList.add("open");
+}
+function closeVendorDrawer() {
+  document.getElementById("vProductDrawer")?.classList.remove("open");
+}
+
+document.getElementById("vOpenNewProductBtn").onclick = () => {
+  document.getElementById("vProductForm").reset();
+  document.getElementById("vpEditId").value = "";
+  document.getElementById("vProductFormTitle").textContent = "🛒 ပစ္စည်းအသစ်တင်ရန်";
+  renderVendorCatChips([]);
+  openVendorDrawer();
+};
+document.getElementById("vCloseDrawerBtn").onclick = closeVendorDrawer;
+
+function openVendorProductEdit(id) {
+  const p = allProducts[id];
+  if (!p) return;
+  document.getElementById("vpEditId").value = id;
+  document.getElementById("vProductFormTitle").textContent = "✏️ ပစ္စည်းပြင်ဆင်ရန် (ပြင်ပြီးလျှင် Admin ပြန်စစ်ပါမည်)";
+  document.getElementById("vpProdName").value = p.name_mm || "";
+  document.getElementById("vpProdSku").value = p.sku || "";
+  document.getElementById("vpProdPrice").value = p.price || "";
+  document.getElementById("vpProdOrigPrice").value = p.original_price || "";
+  document.getElementById("vpProdStock").value = p.stock_qty ?? 10;
+  document.getElementById("vpProdExpiry").value = p.expiry_date || "";
+  document.getElementById("vpProdVariants").value = Array.isArray(p.variants) ? p.variants.join(", ") : "";
+  document.getElementById("vpProdCod").value = p.cod_allowed === false ? "false" : "true";
+  document.getElementById("vpProdImgUrl").value = p.image_url || "";
+  document.getElementById("vpProdGalleryUrls").value = Array.isArray(p.gallery) ? p.gallery.join(", ") : "";
+  document.getElementById("vpProdDesc").value = p.description || "";
+  document.getElementById("vpProdHidden").checked = !!p.is_hidden;
+  renderVendorCatChips(Array.isArray(p.categories) ? p.categories : []);
+  openVendorDrawer();
+}
+
+document.getElementById("vProductForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!myVendorId || !myVendorData) return;
+  const btn = document.getElementById("vSaveProdBtn");
+  btn.disabled = true;
+  btn.textContent = "တင်နေပါသည်...";
+
+  try {
+    const file = document.getElementById("vpProdImgFile").files[0];
+    let imgUrl = document.getElementById("vpProdImgUrl").value.trim();
+    if (file) imgUrl = await uploadToImgBB(file);
+
+    let gallery = (document.getElementById("vpProdGalleryUrls").value || "")
+      .split(",")
+      .map((u) => u.trim())
+      .filter(Boolean);
+
+    const multiFiles = document.getElementById("vpProdMultiFiles").files;
+    if (multiFiles && multiFiles.length) {
+      for (const mf of multiFiles) {
+        const uploaded = await uploadToImgBB(mf);
+        if (uploaded) gallery.push(uploaded);
+      }
+    }
+
+    const cats = [...document.querySelectorAll(".vp-cat-chk:checked")].map((c) => c.value);
+    const variants = (document.getElementById("vpProdVariants").value || "")
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    const stockQty = Number(document.getElementById("vpProdStock").value || 0);
+    const editId = document.getElementById("vpEditId").value;
+    const prevComm = editId ? Number(allProducts[editId]?.commission_pct ?? myVendorData.default_commission ?? 10) : Number(myVendorData.default_commission ?? 10);
+
+    const payload = {
+      vendor_id: myVendorId,
+      shop_name: myVendorData.shop_name || "Vendor Shop",
+      city: myVendorData.city || "ဟင်္သာတ",
+      phone: myVendorData.phone || "",
+      name_mm: document.getElementById("vpProdName").value.trim(),
+      sku: document.getElementById("vpProdSku").value.trim(),
+      price: Number(document.getElementById("vpProdPrice").value),
+      original_price: Number(document.getElementById("vpProdOrigPrice").value || 0),
+      stock_qty: stockQty,
+      stock_status: stockQty > 0 ? "in_stock" : "out_of_stock",
+      expiry_date: document.getElementById("vpProdExpiry").value || "",
+      variants,
+      cod_allowed: document.getElementById("vpProdCod").value === "true",
+      category: cats[0] || "general",
+      categories: cats.length ? cats : ["general"],
+      image_url: imgUrl,
+      gallery,
+      description: document.getElementById("vpProdDesc").value.trim(),
+      is_hidden: document.getElementById("vpProdHidden").checked,
+      commission_pct: prevComm,
+      approval_status: "pending", // Must be approved by Admin before going live
+      created_at: Date.now()
+    };
+
+    if (editId) {
+      await update(ref(db, `products/${editId}`), payload);
+    } else {
+      await push(ref(db, "products"), payload);
+    }
+    closeVendorDrawer();
+    alert("Admin ထံ ပေးပို့ပြီးပါပြီ! Admin မှ Approve နှိပ်ပေးပြီးသည်နှင့် Website ပေါ် တက်ပါမည်။");
+  } catch (err) {
+    alert("အမှားဖြစ်ပွားပါသည်: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Admin ထံ Approve တင်မည်";
+  }
+};
+
+function renderVendorOrders() {
+  const wrap = document.getElementById("vOrdersList");
+  if (!wrap || !myVendorId) return;
+
+  const myOrders = Object.entries(allVendorOrders)
+    .filter(([_id, vo]) => vo && vo.vendor_id === myVendorId)
+    .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
+
+  let grossSum = 0;
+  let netSum = 0;
+  let activeCount = 0;
+
+  myOrders.forEach(([_id, vo]) => {
+    if (vo.status !== "cancelled") {
+      grossSum += Number(vo.gross_total || 0);
+      netSum += Number(vo.vendor_net || 0);
+    }
+    if (vo.status === "pending" || vo.status === "packing") activeCount++;
+  });
+
+  document.getElementById("vStatOrders").textContent = myOrders.length;
+  document.getElementById("vStatGross").textContent = `${grossSum.toLocaleString()} ကျပ်`;
+  document.getElementById("vStatNet").textContent = `${netSum.toLocaleString()} ကျပ်`;
+
+  const badge = document.getElementById("vBadgeOrders");
+  if (badge) {
+    badge.textContent = activeCount;
+    badge.classList.toggle("show", activeCount > 0);
+  }
+
+  wrap.innerHTML =
+    myOrders
+      .map(([id, vo]) => {
+        const itemsHtml = (vo.items || [])
+          .map((it) => `<li>${esc(it.name)}${it.variant ? ` (${esc(it.variant)})` : ""} × ${it.qty} = ${Number(it.price * it.qty).toLocaleString()} ကျပ်</li>`)
+          .join("");
+        return `
+          <div class="item-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <b>🧾 Order #${esc(String(vo.master_order_id || id).slice(-6).toUpperCase())}</b>
+              <select data-vo-status="${id}" style="margin:0; padding:4px 8px; font-size:0.78rem;">
+                <option value="pending" ${vo.status === "pending" ? "selected" : ""}>🟡 အော်ဒါအသစ်</option>
+                <option value="ready" ${vo.status === "ready" ? "selected" : ""}>📦 ထုပ်ပိုးပြီး (Ready)</option>
+                <option value="picked_up" ${vo.status === "picked_up" ? "selected" : ""}>🛵 Delivery လာယူပြီး</option>
+                <option value="settled" ${vo.status === "settled" ? "selected" : ""}>✅ ငွေရှင်းပြီး</option>
+              </select>
+            </div>
+            <ul style="margin:0; padding-left:16px; font-size:0.82rem;">${itemsHtml}</ul>
+            <div style="font-size:0.82rem; background:#F8FAFC; padding:6px 8px; border-radius:6px;">
+              ရောင်းရငွေ: <b>${Number(vo.gross_total || 0).toLocaleString()} ကျပ်</b> |
+              ဆိုင်ရမည့် အသားတင်ငွေ: <b style="color:#16A34A;">${Number(vo.vendor_net || 0).toLocaleString()} ကျပ်</b>
+            </div>
+          </div>
+        `;
+      })
+      .join("") || `<p style="color:#64748B; font-size:0.86rem;">အော်ဒါ မရှိသေးပါ။</p>`;
+
+  wrap.querySelectorAll("[data-vo-status]").forEach((sel) => {
+    sel.onchange = async () => {
+      await update(ref(db, `vendor_orders/${sel.dataset.voStatus}`), { status: sel.value });
+    };
+  });
+}

@@ -72,17 +72,95 @@
       </div>
     </section>
 
-    <!-- TAB 2: E-commerce Products Search & List -->
+        <!-- TAB 2: TOLIMOLI-GRADE E-COMMERCE & MARKETPLACE SUITE -->
     <section id="tab-products" class="panel">
-      <div class="card">
-        <h2>
-          <span>🛒 E-commerce ပစ္စည်းများ</span>
-          <button type="button" id="openNewProductBtn" class="btn btn-primary" style="padding:6px 11px; font-size:0.8rem;">➕ ပစ္စည်းတင်မည်</button>
-        </h2>
-        <div class="search-toolbar">
-          <input type="text" id="adminProductSearch" placeholder="🔍 ပစ္စည်းအမည်၊ ကုဒ် (SKU)၊ ဆိုင်အမည် ရိုက်ရှာရန်..." style="flex:1;" />
+      <!-- 6-Month Expiry Alert Banner -->
+      <div id="expiryAlertBanner" class="card" style="display:none; background:#FEF2F2; border:1px solid #FCA5A5; padding:10px 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <b style="color:#B91C1C; font-size:0.86rem;">⚠️ သတိပေးချက်: ၆ လအတွင်း သက်တမ်းကုန်တော့မည့် ပစ္စည်း (<span id="expiryAlertCount">0</span>) မျိုး ရှိနေပါသည်!</b>
+          <button type="button" id="filterExpiryBtn" class="btn btn-danger" style="padding:4px 10px; font-size:0.76rem;">🔍 စာရင်းကြည့်မည်</button>
         </div>
-        <div id="productsTable"></div>
+      </div>
+
+      <!-- Sub-navigation inside E-Commerce -->
+      <div class="admin-seg-bar" style="margin-bottom:10px;">
+        <button type="button" class="seg-btn active" data-ecom-sub="ecom-items">📦 ကုန်ပစ္စည်းများ</button>
+        <button type="button" class="seg-btn" data-ecom-sub="ecom-vendors">🏪 ဆိုင်ခွဲ/Vendor များ</button>
+        <button type="button" class="seg-btn" data-ecom-sub="ecom-customers">👥 ဖောက်သည်များ</button>
+        <button type="button" class="seg-btn" data-ecom-sub="ecom-analytics">📊 အမြတ် & ကော်မရှင်စာရင်း</button>
+      </div>
+
+      <!-- SUB 1: ITEMS & APPROVALS -->
+      <div id="ecom-items" class="ecom-sub-panel">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0;">🛒 ကုန်ပစ္စည်း စီမံခန့်ခွဲမှု</h3>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="exportProductsCsvBtn" class="btn" style="background:#E2E8F0; font-size:0.78rem; padding:6px 10px;">📤 Export Excel</button>
+              <label class="btn" style="background:#E2E8F0; font-size:0.78rem; padding:6px 10px; margin:0; cursor:pointer;">
+                📥 Import Excel <input type="file" id="importProductsCsvInput" accept=".csv" style="display:none;" />
+              </label>
+              <button type="button" id="openNewProductBtn" class="btn btn-primary">➕ ပစ္စည်းအသစ်တင်မည်</button>
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-bottom:8px;">
+            <input type="text" id="adminProductSearch" placeholder="🔍 ပစ္စည်းအမည် / SKU / ဆိုင်အမည် ဖြင့် ရှာပါ..." style="margin:0;" />
+            <select id="adminProductShopFilter" style="margin:0;">
+              <option value="all">🏪 ဆိုင်အားလုံး (Official + Vendors)</option>
+              <option value="official">⭐ ကိုယ်ပိုင် Official Store</option>
+            </select>
+          </div>
+
+          <div id="productFilterPills" class="admin-seg-bar" style="margin-bottom:10px;"></div>
+          <div id="productsTable"></div>
+        </div>
+      </div>
+
+      <!-- SUB 2: VENDORS & SHOPS -->
+      <div id="ecom-vendors" class="ecom-sub-panel" style="display:none;">
+        <div class="card">
+          <h3 style="margin-top:0;">🏪 ဆိုင်ရှင်အကောင့် (Vendor) အသစ်ထည့်ရန်</h3>
+          <p style="font-size:0.8rem; color:#475569; margin-top:0;">
+            ဆိုင်ရှင်များ ဝင်ရောက်ရန် Link: <a href="/vendor.html" target="_blank"><b>/vendor.html</b></a> (Firebase Auth တွင် Email/Password ဖွင့်ပြီး UID သို့မဟုတ် Email ကို ဤနေရာတွင် ချိတ်ဆက်ပေးပါ)
+          </p>
+          <form id="vendorCreateForm">
+            <input type="hidden" id="editVendorId" />
+            <div class="form-row">
+              <div><label>ဆိုင်အမည် *</label><input type="text" id="vNewShopName" required placeholder="ဥပမာ - ရွှေဟင်္သာ မုန့်တိုက်" /></div>
+              <div><label>ဆိုင်ရှင် Login Email *</label><input type="email" id="vNewEmail" required placeholder="shop1@hinthada.com" /></div>
+            </div>
+            <div class="form-row">
+              <div><label>Firebase User UID (Optional)</label><input type="text" id="vNewUid" placeholder="UID ထည့်နိုင်သည်" /></div>
+              <div><label>ပုံသေ ကော်မရှင် (%)</label><input type="number" id="vNewComm" value="10" min="0" max="100" /></div>
+            </div>
+            <div class="form-row">
+              <div><label>ဆိုင်ဖုန်း / Viber</label><input type="tel" id="vNewPhone" placeholder="09xxxxxxxxx" /></div>
+              <div><label>Telegram Chat ID (Order Alert ပို့ရန်)</label><input type="text" id="vNewTgId" placeholder="ဥပမာ - 123456789" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">ဆိုင်အကောင့် သိမ်းဆည်းမည်</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">📋 ချိတ်ဆက်ထားသော ဆိုင်ခွဲစာရင်းများ</h3>
+          <div id="vendorsManageList"></div>
+        </div>
+      </div>
+
+      <!-- SUB 3: CUSTOMERS DIRECTORY -->
+      <div id="ecom-customers" class="ecom-sub-panel" style="display:none;">
+        <div class="card">
+          <h3 style="margin-top:0;">👥 ဝယ်ယူဖူးသူ ဖောက်သည်မှတ်တမ်း (Customers)</h3>
+          <div id="adminCustomersList"></div>
+        </div>
+      </div>
+
+      <!-- SUB 4: SALES, MARGIN & COMMISSION ANALYTICS -->
+      <div id="ecom-analytics" class="ecom-sub-panel" style="display:none;">
+        <div class="card">
+          <h3 style="margin-top:0;">📊 အရောင်းနှင့် ကော်မရှင် (%) စာရင်းချုပ်</h3>
+          <div id="adminAnalyticsSummary"></div>
+        </div>
       </div>
     </section>
 

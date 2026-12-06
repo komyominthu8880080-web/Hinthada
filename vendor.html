@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vendor Shop Portal — Hinthada Super-App</title>
+  <link rel="stylesheet" href="/css/admin.css" />
+  <style>
+    .v-badge-pending { background:#FEF3C7; color:#92400E; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; }
+    .v-badge-approved { background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; }
+    .v-badge-rejected { background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700; }
+  </style>
+</head>
+<body>
+  <header class="admin-header">
+    <div><strong id="vendorHeaderTitle">🏪 ဆိုင်ရှင် စီမံခန့်ခွဲမှု (Vendor Portal)</strong></div>
+    <div class="header-actions">
+      <a href="/" target="_blank" class="btn btn-gold" style="text-decoration:none;">🌐 Website ကြည့်ရန်</a>
+      <button id="vLogoutBtn" class="btn btn-danger" style="display:none;">ထွက်မည်</button>
+    </div>
+  </header>
+
+  <div id="vLoginBox" class="login-card">
+    <h2 style="text-align:center; color:var(--primary); margin-top:0;">🏪 ဆိုင်ရှင်အကောင့် ဝင်ရန်</h2>
+    <p style="font-size:0.82rem; color:#64748B; text-align:center;">Admin မှ ဖွင့်ပေးထားသော ဆိုင်ရှင် Email နှင့် Password ဖြင့် ဝင်ရောက်ပါ။</p>
+    <form id="vLoginForm">
+      <label>Email</label>
+      <input type="email" id="vEmail" required placeholder="shop@hinthada.com" />
+      <label>Password</label>
+      <input type="password" id="vPass" required placeholder="••••••••" />
+      <button type="submit" class="btn btn-primary" style="width:100%;">ဆိုင်စီမံခန်းသို့ ဝင်မည်</button>
+    </form>
+    <p id="vLoginErr" style="color:#DC2626; font-size:0.84rem; margin-top:10px; text-align:center;"></p>
+  </div>
+
+  <main id="vDashboard" class="admin-container" style="display:none; padding-bottom:84px;">
+    <div id="vUnassignedNotice" class="card" style="display:none; border-left:4px solid #DC2626;">
+      <h3 style="color:#DC2626; margin-top:0;">⚠️ ဆိုင်အချက်အလက် ချိတ်ဆက်ထားခြင်း မရှိသေးပါ</h3>
+      <p style="font-size:0.86rem;">သင့်အကောင့် (UID: <code id="vCurrentUid"></code>) ကို Admin မှ ဆိုင်တစ်ခုခုနှင့် ချိတ်ဆက်ပေးရန် လိုအပ်ပါသည်။</p>
+    </div>
+
+    <div id="vMainContent" style="display:none;">
+      <div class="stats-grid">
+        <div class="stat-card"><b id="vStatProducts">0</b><span>📦 မိမိဆိုင် ပစ္စည်းများ</span></div>
+        <div class="stat-card"><b id="vStatOrders">0</b><span>🧾 အော်ဒါများ</span></div>
+        <div class="stat-card"><b id="vStatGross">0 ကျပ်</b><span>💵 စုစုပေါင်း ရောင်းရငွေ</span></div>
+        <div class="stat-card"><b id="vStatNet" style="color:#16A34A;">0 ကျပ်</b><span>✅ ဆိုင်ရမည့် အသားတင်ငွေ</span></div>
+      </div>
+
+      <!-- TAB 1: VENDOR PRODUCTS -->
+      <section id="vtab-products" class="panel active">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0;">📦 မိမိဆိုင် ပစ္စည်းစာရင်းများ</h3>
+            <button type="button" id="vOpenNewProductBtn" class="btn btn-primary">➕ ပစ္စည်းအသစ်တင်မည်</button>
+          </div>
+          <p style="font-size:0.8rem; color:#475569; background:#EFF6FF; padding:8px 10px; border-radius:8px; margin-top:0;">
+            ℹ️ ပစ္စည်းအသစ်တင်ခြင်း (သို့မဟုတ်) ပြင်ဆင်ခြင်း ပြုလုပ်ပြီးပါက <b>Admin မှ စစ်ဆေး Approve နှိပ်ပေးပြီးမှ</b> Website ပေါ်တွင် တက်ပါမည်။
+          </p>
+          <input type="text" id="vProductSearch" placeholder="🔍 ပစ္စည်းအမည် / SKU ဖြင့် ရှာရန်..." />
+          <div id="vProductsList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: VENDOR ORDERS -->
+      <section id="vtab-orders" class="panel">
+        <div class="card">
+          <h3 style="margin-top:0;">🧾 မိမိဆိုင်သို့ မှာယူထားသော အော်ဒါများ</h3>
+          <p style="font-size:0.8rem; color:#475569; margin-top:0;">Admin Delivery Team လာယူနိုင်ရန် ပစ္စည်းထုပ်ပိုးပြီးပါက <b>"📦 ထုပ်ပိုးပြီး (Ready)"</b> ကို ရွေးပေးပါ။</p>
+          <div id="vOrdersList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: VENDOR SHOP PROFILE -->
+      <section id="vtab-profile" class="panel">
+        <div class="card">
+          <h3 style="margin-top:0;">🏪 ဆိုင်အချက်အလက် ပြင်ဆင်ရန်</h3>
+          <form id="vProfileForm">
+            <label>ဆိုင်အမည် *</label>
+            <input type="text" id="vpName" required />
+            <div class="form-row">
+              <div><label>ဆိုင်ဖုန်း / Viber *</label><input type="tel" id="vpPhone" required /></div>
+              <div><label>မြို့နယ်</label><input type="text" id="vpCity" /></div>
+            </div>
+            <label>ဆိုင်လိပ်စာ အပြည့်အစုံ</label>
+            <input type="text" id="vpAddress" />
+            <div class="form-row">
+              <div><label>ဖွင့်ချိန် - ပိတ်ချိန်</label><input type="text" id="vpHours" placeholder="8:00 AM - 8:00 PM" /></div>
+              <div><label>Telegram Chat ID (Order Alert ရရန်)</label><input type="text" id="vpTgChatId" placeholder="ဥပမာ - 123456789" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">ဆိုင်အချက်အလက် သိမ်းဆည်းမည်</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- SLIDE-UP DRAWER: ADD / EDIT VENDOR PRODUCT -->
+  <div id="vProductDrawer" class="drawer-backdrop">
+    <div class="drawer-sheet">
+      <div class="drawer-head">
+        <h3 id="vProductFormTitle" style="margin:0;">🛒 ပစ္စည်းအသစ်တင်ရန်</h3>
+        <button type="button" id="vCloseDrawerBtn" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:999px; width:30px; height:30px; font-weight:800; cursor:pointer;">✕</button>
+      </div>
+      <form id="vProductForm">
+        <input type="hidden" id="vpEditId" />
+        <div class="form-row">
+          <div><label>ပစ္စည်းအမည် *</label><input type="text" id="vpProdName" required /></div>
+          <div><label>SKU / ပစ္စည်းကုဒ်</label><input type="text" id="vpProdSku" placeholder="SHOP-01" /></div>
+        </div>
+        <div class="form-row">
+          <div><label>ရောင်းဈေး (ကျပ်) *</label><input type="number" id="vpProdPrice" required min="0" /></div>
+          <div><label>မူရင်းဈေး (လျှော့ဈေးပြလိုလျှင်)</label><input type="number" id="vpProdOrigPrice" min="0" /></div>
+        </div>
+        <div class="form-row">
+          <div><label>လက်ကျန် Stock အရေအတွက် *</label><input type="number" id="vpProdStock" value="10" min="0" required /></div>
+          <div><label>သက်တမ်းကုန်ရက် (Expiry Date)</label><input type="date" id="vpProdExpiry" /></div>
+        </div>
+        <div class="form-row">
+          <div><label>အရောင် / ဆိုဒ် (ကော်မာခံရေးပါ)</label><input type="text" id="vpProdVariants" placeholder="S, M, L သို့မဟုတ် အနီ, အနက်" /></div>
+          <div>
+            <label>COD ငွေရှင်းစနစ်</label>
+            <select id="vpProdCod">
+              <option value="true">✅ COD ရသည်</option>
+              <option value="false">❌ COD မရပါ (ကြိုလွှဲသာ)</option>
+            </select>
+          </div>
+        </div>
+        <label>အမျိုးအစားများ (Category Chips)</label>
+        <div id="vCatChipsWrap" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+        <div class="form-row">
+          <div><label>ပင်မ ပစ္စည်းပုံ Upload</label><input type="file" id="vpProdImgFile" accept="image/*" /></div>
+          <div><label>သို့မဟုတ် Image URL</label><input type="url" id="vpProdImgUrl" placeholder="https://..." /></div>
+        </div>
+        <label>အပိုပုံများ တစ်ပြိုင်နက် Upload (Multi-Image)</label>
+        <input type="file" id="vpProdMultiFiles" accept="image/*" multiple />
+        <input type="text" id="vpProdGalleryUrls" placeholder="Gallery URLs (ကော်မာခံထည့်နိုင်သည်)" />
+        <label>ပစ္စည်း အသေးစိတ်အချက်အလက်</label>
+        <textarea id="vpProdDesc" rows="3" placeholder="အရွယ်အစား၊ အသုံးပြုပုံနှင့် အာမခံချက်များ..."></textarea>
+        <label class="chk-pill" style="margin-bottom:10px;"><input type="checkbox" id="vpProdHidden" /> 🙈 ခေတ္တပိတ်ထားမည်</label>
+        <button type="submit" id="vSaveProdBtn" class="btn btn-primary" style="width:100%;">Admin ထံ Approve တင်မည်</button>
+      </form>
+    </div>
+  </div>
+
+  <nav class="admin-bottom-nav" id="vBottomNav" style="display:none;">
+    <button type="button" class="admin-nav-btn active" data-vtab="vtab-products">📦 ပစ္စည်းများ</button>
+    <button type="button" class="admin-nav-btn" data-vtab="vtab-orders">🧾 Orders <span id="vBadgeOrders" class="nav-badge">0</span></button>
+    <button type="button" class="admin-nav-btn" data-vtab="vtab-profile">🏪 ဆိုင်အချက်အလက်</button>
+  </nav>
+
+  <script type="module" src="/js/vendor.js"></script>
+</body>
+</html>
