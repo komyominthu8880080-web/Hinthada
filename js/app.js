@@ -2177,6 +2177,29 @@ if (typeof onValue === "function" && typeof ref === "function" && typeof db !== 
 // ==========================================
 
 // ==========================================
+// NORMALIZE_ALL_PRODUCTS_CATS
+setInterval(() => {
+  try {
+    if (typeof allProducts !== "undefined" && allProducts && typeof allProducts === "object") {
+      Object.values(allProducts).forEach((p) => {
+        if (!p || typeof p !== "object") return;
+        const raw = Array.isArray(p.categories) ? p.categories : p.category ? [p.category] : [];
+        const norm = new Set(raw.map((x) => String(x || "").trim()));
+        if (norm.has("အဝတ်အထည်") || norm.has("အဝတ်အထည်/အလှအပ")) {
+          norm.add("fashion");
+          norm.add("အဝတ်အထည်");
+        }
+        if (norm.has("အစားအသောက်")) norm.add("food");
+        if (norm.has("ဒေသထွက်ကုန်")) norm.add("local_product");
+        if (norm.has("အထွေထွေပစ္စည်း")) norm.add("general");
+        if (norm.has("လျှပ်စစ်/ဖုန်းပစ္စည်း") || norm.has("လျှပ်စစ်/ဖုန်း")) norm.add("electronics");
+        p.categories = [...norm];
+        if (!p.category && p.categories.length) p.category = p.categories[0];
+      });
+    }
+  } catch (_) {}
+}, 800);
+
 // CLEAN UNIFIED CATEGORY MATCHER & AUTO-NORMALIZER
 // ==========================================
 window.normalizeCatLabel = function(c) {
