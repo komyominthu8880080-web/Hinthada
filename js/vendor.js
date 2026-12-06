@@ -60,17 +60,122 @@ document.querySelectorAll("[data-vtab]").forEach((btn) => {
 onValue(ref(db, "settings/ecom_categories"), (snap) => {
   const val = snap.val();
   if (Array.isArray(val) && val.length) ecomCategories = val;
-  renderVendorCatChips();
+  renderVendorCatChips(null);
 });
 
-function renderVendorCatChips(selected = []) {
+function renderVendorCatChips(selected = null) {
   const wrap = document.getElementById("vCatChipsWrap");
   if (!wrap) return;
-  wrap.innerHTML = ecomCategories
-    .map(
-      (c) => `<label class="chk-pill"><input type="checkbox" class="vp-cat-chk" value="${esc(c)}" ${selected.includes(c) ? "checked" : ""} /> ${esc(c)}</label>`
-    )
-    .join("");
+  const currentChecked = Array.isArray(selected)
+    ? selected
+    : [...wrap.querySelectorAll(".vp-cat-chk:checked")].map((c) => c.value);
+
+  wrap.innerHTML =
+    ecomCategories
+      .map(
+        (c, idx) => `
+        <span class="chk-pill v-cat-pill" data-vcat-idx="${idx}" data-vcat-val="${esc(c)}" style="padding:4px 8px; display:inline-flex; align-items:center; gap:4px;">
+          <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+            <input type="checkbox" class="vp-cat-chk" value="${esc(c)}" ${currentChecked.includes(c) ? "checked" : ""} />
+            <span>${esc(c)}</span>
+          </label>
+          <button type="button" class="v-cat-edit-btn" style="background:none; border:none; cursor:pointer; font-size:0.78rem; padding:0 3px;" title="နာမည်ပြင်ရန်">✏️</button>
+        </span>`
+      )
+      .join("") +
+    `<button type="button" id="vAddNewCatChipBtn" class="btn-mini">➕ Category အသစ်ထည့်မည်</button>`;
+
+  wrap.querySelectorAll(".v-cat-edit-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const pill = btn.closest(".v-cat-pill");
+      if (!pill) return;
+      const idx = Number(pill.dataset.vcatIdx);
+      const oldVal = pill.dataset.vcatVal;
+      const wasChecked = pill.querySelector(".vp-cat-chk")?.checked || false;
+
+      pill.style.background = "#EFF6FF";
+      pill.style.borderColor = "#0F3D6E";
+      pill.innerHTML = `
+        <input type="text" class="v-inline-cat-inp" value="${esc(oldVal)}" style="width:130px; min-width:95px; padding:3px 7px; margin:0; font-size:0.8rem; border:1px solid #93C5FD; border-radius:6px;" />
+        <button type="button" class="v-inline-cat-save" style="background:#16A34A; color:#fff; border:none; border-radius:6px; padding:3px 7px; font-size:0.75rem; font-weight:700; cursor:pointer;">✓</button>
+        <button type="button" class="v-inline-cat-cancel" style="background:#E2E8F0; color:#334155; border:none; border-radius:6px; padding:3px 7px; font-size:0.75rem; font-weight:700; cursor:pointer;">✕</button>
+      `;
+      const inp = pill.querySelector(".v-inline-cat-inp");
+      inp.focus();
+      inp.select();
+
+      const saveEdit = async () => {
+        const clean = inp.value.trim();
+        const checkedNow = [...wrap.querySelectorAll(".vp-cat-chk:checked")].map((x) => x.value);
+        if (!clean || clean === oldVal) {
+          if (wasChecked && !checkedNow.includes(oldVal)) checkedNow.push(oldVal);
+          renderVendorCatChips(checkedNow);
+          return;
+        }
+        const copy = [...ecomCategories];
+        copy[idx] = clean;
+        ecomCategories = copy;
+        if (wasChecked && !checkedNow.includes(clean)) checkedNow.push(clean);
+        await update(ref(db, "settings"), { ecom_categories: copy });
+        renderVendorCatChips(checkedNow);
+      };
+
+      pill.querySelector(".v-inline-cat-save").onclick = saveEdit;
+      pill.querySelector(".v-inline-cat-cancel").onclick = () => {
+        const checkedNow = [...wrap.querySelectorAll(".vp-cat-chk:checked")].map((x) => x.value);
+        if (wasChecked && !checkedNow.includes(oldVal)) checkedNow.push(oldVal);
+        renderVendorCatChips(checkedNow);
+      };
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); saveEdit(); }
+        else if (ev.key === "Escape") { pill.querySelector(".v-inline-cat-cancel").click(); }
+      });
+    });
+  });
+
+  const addBtn = document.getElementById("vAddNewCatChipBtn");
+  if (addBtn) {
+    addBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const creator = document.createElement("span");
+      creator.className = "chk-pill";
+      creator.style.cssText = "padding:4px 8px; background:#EFF6FF; border-color:#0F3D6E; display:inline-flex; align-items:center; gap:4px;";
+      creator.innerHTML = `
+        <input type="text" class="v-new-cat-inp" placeholder="ဥပမာ - 🍰 ကိတ်မုန့်" style="width:135px; min-width:95px; padding:3px 7px; margin:0; font-size:0.8rem; border:1px solid #93C5FD; border-radius:6px;" />
+        <button type="button" class="v-new-cat-ok" style="background:#0F3D6E; color:#fff; border:none; border-radius:6px; padding:3px 8px; font-size:0.75rem; font-weight:700; cursor:pointer;">ထည့်</button>
+        <button type="button" class="v-new-cat-no" style="background:#E2E8F0; color:#334155; border:none; border-radius:6px; padding:3px 7px; font-size:0.75rem; font-weight:700; cursor:pointer;">✕</button>
+      `;
+      addBtn.replaceWith(creator);
+      const inp = creator.querySelector(".v-new-cat-inp");
+      inp.focus();
+
+      const commitNew = async () => {
+        const clean = inp.value.trim();
+        const checkedNow = [...wrap.querySelectorAll(".vp-cat-chk:checked")].map((x) => x.value);
+        if (!clean) {
+          renderVendorCatChips(checkedNow);
+          return;
+        }
+        if (!ecomCategories.includes(clean)) {
+          ecomCategories = [...ecomCategories, clean];
+          await update(ref(db, "settings"), { ecom_categories: ecomCategories });
+        }
+        const merged = [...new Set([...checkedNow, clean])];
+        renderVendorCatChips(merged);
+      };
+
+      creator.querySelector(".v-new-cat-ok").onclick = commitNew;
+      creator.querySelector(".v-new-cat-no").onclick = () => {
+        const checkedNow = [...wrap.querySelectorAll(".vp-cat-chk:checked")].map((x) => x.value);
+        renderVendorCatChips(checkedNow);
+      };
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); commitNew(); }
+      });
+    });
+  }
 }
 
 function bindVendorData(user) {
