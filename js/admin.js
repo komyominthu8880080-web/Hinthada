@@ -1469,21 +1469,185 @@ document.getElementById("listingForm").onsubmit = async (e) => {
 };
 
 // ==========================================
-// 2. E-COMMERCE PRODUCTS CRUD + QUICK STOCK/HIDE
+// 2. TOLIMOLI-GRADE E-COMMERCE, VENDORS, APPROVALS & ANALYTICS
 // ==========================================
 let productsCache = {};
+let vendorsCache = {};
+let vendorOrdersCache = {};
+let ecomCategoriesList = ["အစားအသောက်", "ဒေသထွက်ကုန်", "အဝတ်အထည်/အလှအပ", "လျှပ်စစ်/ဖုန်းပစ္စည်း", "အထွေထွေပစ္စည်း"];
+let productQuickFilter = "all";
+
+document.querySelectorAll("[data-ecom-sub]").forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll("[data-ecom-sub]").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".ecom-sub-panel").forEach((p) => {
+      p.style.display = p.id === btn.dataset.ecomSub ? "block" : "none";
+    });
+  };
+});
+
+onValue(ref(db, "settings/ecom_categories"), (snap) => {
+  const val = snap.val();
+  if (Array.isArray(val) && val.length) ecomCategoriesList = val;
+  renderAdminEcomCategoryChips();
+});
+
+function renderAdminEcomCategoryChips(selected = []) {
+  const wrap = document.getElementById("adminEcomCatChips");
+  if (!wrap) return;
+  const currentChecked = selected.length
+    ? selected
+    : [...wrap.querySelectorAll(".p-cat-check:checked")].map((c) => c.value);
+
+  wrap.innerHTML =
+    ecomCategoriesList
+      .map(
+        (cat, idx) => `
+      <span class="chk-pill" style="padding:4px 8px;">
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+          <input type="checkbox" class="p-cat-check" value="${esc(cat)}" ${currentChecked.includes(cat) ? "checked" : ""} />
+          <span>${esc(cat)}</span>
+        </label>
+        <button type="button" data-move-ecat="${idx}" style="background:none; border:none; cursor:pointer; font-size:0.74rem; padding:0 2px;">◀</button>
+        <button type="button" data-edit-ecat="${idx}" style="background:none; border:none; cursor:pointer; font-size:0.74rem; padding:0 2px;">✏️</button>
+        <button type="button" data-del-ecat="${idx}" style="background:none; border:none; color:#DC2626; cursor:pointer; font-weight:700; font-size:0.74rem; padding:0 2px;">✕</button>
+      </span>
+    `
+      )
+      .join("") +
+    `<button type="button" id="addEcomCatChipBtn" class="btn-mini">+ Category ထည့်မည်</button>`;
+
+  wrap.querySelectorAll("[data-move-ecat]").forEach((btn) => {
+    btn.onclick = async () => {
+      const i = Number(btn.dataset.moveEcat);
+      if (i <= 0) return;
+      const copy = [...ecomCategoriesList];
+      [copy[i - 1], copy[i]] = [copy[i], copy[i - 1]];
+      await set(ref(db, "settings/ecom_categories"), copy);
+    };
+  });
+  wrap.querySelectorAll("[data-edit-ecat]").forEach((btn) => {
+    btn.onclick = async () => {
+      const i = Number(btn.dataset.editEcat);
+      const next = prompt("Category နာမည်ပြင်ရန်:", ecomCategoriesList[i]);
+      if (!next || !next.trim()) return;
+      const copy = [...ecomCategoriesList];
+      copy[i] = next.trim();
+      await set(ref(db, "settings/ecom_categories"), copy);
+    };
+  });
+  wrap.querySelectorAll("[data-del-ecat]").forEach((btn) => {
+    btn.onclick = async () => {
+      const i = Number(btn.dataset.delEcat);
+      if (!confirm(`"${ecomCategoriesList[i]}" ကို ဖျက်မှာသေချာပါသလား?`)) return;
+      const copy = ecomCategoriesList.filter((_, idx) => idx !== i);
+      await set(ref(db, "settings/ecom_categories"), copy);
+    };
+  });
+  document.getElementById("addEcomCatChipBtn")?.addEventListener("click", async () => {
+    const name = prompt("Category အသစ်နာမည် ရိုက်ထည့်ပါ:");
+    if (!name || !name.trim()) return;
+    if (ecomCategoriesList.includes(name.trim())) return alert("ရှိပြီးသား ဖြစ်ပါသည်။");
+    await set(ref(db, "settings/ecom_categories"), [...ecomCategoriesList, name.trim()]);
+  });
+}
+
+function updateProductMarginPreview() {
+  const price = Number(document.getElementById("pPrice")?.value || 0);
+  const cost = Number(document.getElementById("pCostPrice")?.value || 0);
+  const comm = Number(document.getElementById("pCommissionPct")?.value || 0);
+  const vendorVal = document.getElementById("pVendorSelect")?.value || "official";
+  const box = document.getElementById("pMarginPreview");
+  if (!box) return;
+
+  if (vendorVal === "official") {
+    const profit = price - cost;
+    const pct = price > 0 ? ((profit / price) * 100).toFixed(1) : 0;
+    box.innerHTML = `📈 ကိုယ်ပိုင်ဆိုင် အမြတ်ငွေ: <b>${profit.toLocaleString()} ကျပ်</b> (${pct}%)`;
+  } else {
+    const adminShare = Math.round((price * comm) / 100);
+    const vendorNet = price - adminShare;
+    box.innerHTML = `🤝 Admin ကော်မရှင် (${comm}%): <b>${adminShare.toLocaleString()} ကျပ်</b> • ဆိုင်ရှင်ရမည့်ငွေ: <b>${vendorNet.toLocaleString()} ကျပ်</b>`;
+  }
+}
+
+["pPrice", "pCostPrice", "pCommissionPct", "pVendorSelect"].forEach((id) => {
+  document.getElementById(id)?.addEventListener("input", updateProductMarginPreview);
+  document.getElementById(id)?.addEventListener("change", () => {
+    const vSel = document.getElementById("pVendorSelect");
+    if (id === "pVendorSelect" && vSel && vSel.value !== "official") {
+      const vObj = vendorsCache[vSel.value];
+      if (vObj) {
+        document.getElementById("pShopName").value = vObj.shop_name || "";
+        document.getElementById("pPhone").value = vObj.phone || "";
+        document.getElementById("pCommissionPct").value = vObj.default_commission ?? 10;
+      }
+    }
+    updateProductMarginPreview();
+  });
+});
+
+function isExpiringWithin6Months(expiryStr) {
+  if (!expiryStr) return false;
+  const exp = new Date(expiryStr).getTime();
+  if (isNaN(exp)) return false;
+  return exp - Date.now() <= 180 * 24 * 60 * 60 * 1000;
+}
 
 function renderAdminProductsTable() {
   const wrap = document.getElementById("productsTable");
+  const pillsWrap = document.getElementById("productFilterPills");
   if (!wrap) return;
+
   const q = (document.getElementById("adminProductSearch")?.value || "").trim().toLowerCase();
+  const shopFilter = document.getElementById("adminProductShopFilter")?.value || "all";
 
+  const allArr = Object.entries(productsCache).filter(([_id, p]) => Boolean(p));
   const statEl = document.getElementById("statProducts");
-  if (statEl) statEl.textContent = Object.keys(productsCache).length;
+  if (statEl) statEl.textContent = allArr.length;
 
-  const entries = Object.entries(productsCache)
+  const pendingCnt = allArr.filter(([_id, p]) => (p.approval_status || "approved") === "pending").length;
+  const inStockCnt = allArr.filter(([_id, p]) => !p.is_hidden && Number(p.stock_qty ?? (p.stock_status === "out_of_stock" ? 0 : 1)) > 0).length;
+  const outHiddenCnt = allArr.filter(([_id, p]) => p.is_hidden || Number(p.stock_qty ?? (p.stock_status === "out_of_stock" ? 0 : 1)) <= 0).length;
+  const promoCnt = allArr.filter(([_id, p]) => Number(p.original_price || 0) > Number(p.price || 0)).length;
+  const expiringCnt = allArr.filter(([_id, p]) => isExpiringWithin6Months(p.expiry_date)).length;
+
+  const expBanner = document.getElementById("expiryAlertBanner");
+  if (expBanner) {
+    expBanner.style.display = expiringCnt > 0 ? "block" : "none";
+    const cEl = document.getElementById("expiryAlertCount");
+    if (cEl) cEl.textContent = expiringCnt;
+  }
+
+  if (pillsWrap) {
+    pillsWrap.innerHTML = `
+      <button type="button" class="seg-btn ${productQuickFilter === "all" ? "active" : ""}" data-pfilter="all">📦 အားလုံး (${allArr.length})</button>
+      <button type="button" class="seg-btn ${productQuickFilter === "pending" ? "active is-red" : ""}" data-pfilter="pending">⏳ Approve စောင့်ဆိုင်း (${pendingCnt})</button>
+      <button type="button" class="seg-btn ${productQuickFilter === "in_stock" ? "active" : ""}" data-pfilter="in_stock">🟢 Stock ရှိ (${inStockCnt})</button>
+      <button type="button" class="seg-btn ${productQuickFilter === "out_hidden" ? "active" : ""}" data-pfilter="out_hidden">🔴 Stock ကုန်/ဖျောက် (${outHiddenCnt})</button>
+      <button type="button" class="seg-btn ${productQuickFilter === "promo" ? "active" : ""}" data-pfilter="promo">🔥 Promo (${promoCnt})</button>
+    `;
+    pillsWrap.querySelectorAll("[data-pfilter]").forEach((b) => {
+      b.onclick = () => {
+        productQuickFilter = b.dataset.pfilter;
+        renderAdminProductsTable();
+      };
+    });
+  }
+
+  const entries = allArr
     .filter(([_id, p]) => {
-      if (!p) return false;
+      const qty = Number(p.stock_qty ?? (p.stock_status === "out_of_stock" ? 0 : 1));
+      const st = p.approval_status || "approved";
+      if (shopFilter === "official" && p.vendor_id && p.vendor_id !== "official") return false;
+      if (shopFilter !== "all" && shopFilter !== "official" && p.vendor_id !== shopFilter) return false;
+
+      if (productQuickFilter === "pending" && st !== "pending") return false;
+      if (productQuickFilter === "in_stock" && (p.is_hidden || qty <= 0)) return false;
+      if (productQuickFilter === "out_hidden" && !p.is_hidden && qty > 0) return false;
+      if (productQuickFilter === "promo" && !(Number(p.original_price || 0) > Number(p.price || 0))) return false;
+      if (productQuickFilter === "expiring" && !isExpiringWithin6Months(p.expiry_date)) return false;
+
       if (q) {
         const hay = `${p.name_mm || ""} ${p.sku || ""} ${p.shop_name || ""} ${p.city || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1496,39 +1660,63 @@ function renderAdminProductsTable() {
     entries
       .map(([id, p]) => {
         const isHidden = !!p.is_hidden;
-        const isOut = p.stock_status === "out_of_stock";
+        const qty = Number(p.stock_qty ?? (p.stock_status === "out_of_stock" ? 0 : 1));
+        const st = p.approval_status || "approved";
+        const isVendor = p.vendor_id && p.vendor_id !== "official";
+        const commPct = Number(p.commission_pct || 0);
+        const expWarn = isExpiringWithin6Months(p.expiry_date) ? `<span style="background:#FEE2E2; color:#B91C1C; padding:1px 6px; border-radius:6px; font-size:0.7rem; font-weight:700;">⏰ Exp: ${esc(p.expiry_date)}</span>` : "";
+
         return `
-          <div class="item-row" style="${isHidden ? "opacity:0.65; background:#FEF2F2;" : ""}">
-            <div class="row-left">
-              <img src="${p.image_url || "/assets/logo.png"}" />
-              <div style="min-width:0;">
-                <b style="font-size:0.88rem;">${esc(p.name_mm)}</b><br>
-                <small style="color:#0F3D6E; font-weight:700;">${Number(p.price).toLocaleString()} ကျပ်</small>
-                <small style="color:${isOut ? "#DC2626" : "#16A34A"}; font-weight:700;"> • ${isOut ? "🔴 ကုန်ပြီ" : "🟢 Stock ရှိ"}</small>
+          <div class="admin-clean-card ${isHidden ? "is-hidden-card" : ""}" style="${st === "pending" ? "border:1.5px solid #F59E0B; background:#FFFBEB;" : ""}">
+            <div class="acc-top">
+              <img src="${p.image_url || "/assets/logo.png"}" class="acc-thumb" />
+              <div class="acc-info">
+                <div class="acc-title-row">
+                  <b class="acc-title">${esc(p.name_mm)}</b>
+                  ${st === "pending" ? `<span class="acc-hidden-tag" style="background:#FEF3C7; color:#92400E;">⏳ Approve စောင့်ဆိုင်း</span>` : ""}
+                  ${isHidden ? `<span class="acc-hidden-tag">🙈 ဖျောက်ထား</span>` : ""}
+                </div>
+                <div class="acc-badges">
+                  <span class="acc-pill city">🏪 ${esc(p.shop_name || "Official Store")}</span>
+                  ${isVendor ? `<span class="acc-pill cat">🤝 ကော်မရှင် ${commPct}%</span>` : `<span class="acc-pill cat">⭐ Official</span>`}
+                  <span class="acc-pill" style="background:${qty > 0 ? "#DCFCE7" : "#FEE2E2"}; color:${qty > 0 ? "#166534" : "#991B1B"};">Stock: ${qty}</span>
+                  ${expWarn}
+                </div>
+                <div class="acc-sub">
+                  💰 <b>${Number(p.price).toLocaleString()} ကျပ်</b>
+                  ${p.sku ? ` • SKU: ${esc(p.sku)}` : ""}
+                  ${p.cod_allowed === false ? " • ❌ No COD" : " • ✅ COD"}
+                </div>
               </div>
             </div>
-            <div class="row-actions">
-              <button class="btn" style="padding:5px 8px; font-size:0.74rem; background:${isOut ? "#FEE2E2" : "#DCFCE7"};" data-toggle-stock="${id}" title="Stock ပြောင်းရန်">
-                ${isOut ? "🔴" : "🟢"}
+            <div class="acc-actions">
+              ${st === "pending" ? `<button type="button" class="acc-btn" style="background:#16A34A; color:#fff;" data-approvep="${id}">✅ Approve တင်မည်</button>` : ""}
+              <button type="button" class="acc-btn ${isHidden ? "btn-unhide" : "btn-hide"}" data-toggle-phide="${id}">
+                ${isHidden ? "👁️ ပြန်ပြ" : "🙈 ဖျောက်"}
               </button>
-              <button class="btn" style="padding:5px 8px; font-size:0.74rem; background:#F1F5F9;" data-toggle-phide="${id}" title="ပြ/ဖျောက်">
-                ${isHidden ? "👁️" : "🙈"}
-              </button>
-              <button class="btn btn-gold" style="padding:5px 9px; font-size:0.76rem;" data-editp="${id}">ပြင်</button>
-              <button class="btn btn-danger" style="padding:5px 9px; font-size:0.76rem;" data-delp="${id}">ဖျက်</button>
+              <button type="button" class="acc-btn btn-edit" data-editp="${id}">✏️ ပြင် / %</button>
+              <button type="button" class="acc-btn btn-del" data-delp="${id}">🗑️ ဖျက်</button>
             </div>
           </div>
         `;
       })
-      .join("") || "<p style='color:#64748B; font-size:0.86rem;'>ပစ္စည်းမရှိသေးပါ။</p>";
+      .join("") || `<p style="color:#64748B; font-size:0.86rem; text-align:center; padding:14px 0;">ကိုက်ညီသော ပစ္စည်းမရှိသေးပါ။</p>`;
 
-  wrap.querySelectorAll("[data-toggle-stock]").forEach((b) => {
+  wrap.querySelectorAll("[data-approvep]").forEach((b) => {
     b.onclick = async () => {
-      const id = b.dataset.toggleStock;
-      const next = productsCache[id]?.stock_status === "out_of_stock" ? "in_stock" : "out_of_stock";
-      await update(ref(db, `products/${id}`), { stock_status: next });
+      const id = b.dataset.approvep;
+      const curComm = productsCache[id]?.commission_pct ?? 10;
+      const commInput = prompt("ဤပစ္စည်းအတွက် Admin ကော်မရှင် (%) အတည်ပြုပါ:", String(curComm));
+      if (commInput === null) return;
+      await update(ref(db, `products/${id}`), {
+        approval_status: "approved",
+        commission_pct: Number(commInput) || 0,
+        is_hidden: false
+      });
+      alert("✅ Approve လုပ်ပြီး Website ပေါ် တင်ပေးလိုက်ပါပြီ!");
     };
   });
+
   wrap.querySelectorAll("[data-toggle-phide]").forEach((b) => {
     b.onclick = async () => {
       const id = b.dataset.togglePhide;
@@ -1545,89 +1733,289 @@ function renderAdminProductsTable() {
   });
 }
 
+document.getElementById("filterExpiryBtn")?.addEventListener("click", () => {
+  productQuickFilter = "expiring";
+  renderAdminProductsTable();
+});
+
 onValue(ref(db, "products"), (snap) => {
   productsCache = snap.val() || {};
   renderAdminProductsTable();
 });
 document.getElementById("adminProductSearch")?.addEventListener("input", renderAdminProductsTable);
+document.getElementById("adminProductShopFilter")?.addEventListener("change", renderAdminProductsTable);
+
+onValue(ref(db, "vendors"), (snap) => {
+  vendorsCache = snap.val() || {};
+  const vSel = document.getElementById("pVendorSelect");
+  const filterSel = document.getElementById("adminProductShopFilter");
+  const listWrap = document.getElementById("vendorsManageList");
+
+  const entries = Object.entries(vendorsCache).filter(([_id, v]) => Boolean(v));
+  if (vSel) {
+    const prev = vSel.value;
+    vSel.innerHTML =
+      `<option value="official">⭐ ကိုယ်ပိုင် Official Store (Hinthada Mart)</option>` +
+      entries.map(([vid, v]) => `<option value="${esc(vid)}">🏪 ${esc(v.shop_name)} (${v.default_commission ?? 10}%)</option>`).join("");
+    if (prev) vSel.value = prev;
+  }
+  if (filterSel) {
+    const prevF = filterSel.value;
+    filterSel.innerHTML =
+      `<option value="all">🏪 ဆိုင်အားလုံး (Official + Vendors)</option><option value="official">⭐ ကိုယ်ပိုင် Official Store</option>` +
+      entries.map(([vid, v]) => `<option value="${esc(vid)}">🏪 ${esc(v.shop_name)}</option>`).join("");
+    if (prevF) filterSel.value = prevF;
+  }
+
+  if (listWrap) {
+    listWrap.innerHTML =
+      entries
+        .map(
+          ([vid, v]) => `
+        <div class="item-row">
+          <div>
+            <b>🏪 ${esc(v.shop_name)}</b> <small style="color:#0F3D6E; font-weight:700;">(ကော်မရှင် ${v.default_commission ?? 10}%)</small><br>
+            <small style="color:#475569;">📧 ${esc(v.email)} | 📞 ${esc(v.phone || "-")} | TG: ${esc(v.telegram_chat_id || "မရှိသေး")}</small>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-gold" style="padding:4px 8px; font-size:0.75rem;" data-editv="${vid}">ပြင်</button>
+            <button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:0.75rem;" data-delv-shop="${vid}">ဖျက်</button>
+          </div>
+        </div>
+      `
+        )
+        .join("") || `<p style="color:#64748B; font-size:0.84rem;">ဆိုင်ခွဲ အကောင့် မရှိသေးပါ။</p>`;
+
+    listWrap.querySelectorAll("[data-editv]").forEach((b) => {
+      b.onclick = () => {
+        const vid = b.dataset.editv;
+        const v = vendorsCache[vid];
+        if (!v) return;
+        document.getElementById("editVendorId").value = vid;
+        document.getElementById("vNewShopName").value = v.shop_name || "";
+        document.getElementById("vNewEmail").value = v.email || "";
+        document.getElementById("vNewUid").value = v.uid || "";
+        document.getElementById("vNewComm").value = v.default_commission ?? 10;
+        document.getElementById("vNewPhone").value = v.phone || "";
+        document.getElementById("vNewTgId").value = v.telegram_chat_id || "";
+      };
+    });
+    listWrap.querySelectorAll("[data-delv-shop]").forEach((b) => {
+      b.onclick = () => {
+        if (confirm("ဤဆိုင်ခွဲအကောင့်ကို ဖျက်မှာသေချာပါသလား?")) remove(ref(db, `vendors/${b.dataset.delvShop}`));
+      };
+    });
+  }
+});
+
+document.getElementById("vendorCreateForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    shop_name: document.getElementById("vNewShopName").value.trim(),
+    email: document.getElementById("vNewEmail").value.trim(),
+    uid: document.getElementById("vNewUid").value.trim(),
+    default_commission: Number(document.getElementById("vNewComm").value || 10),
+    phone: document.getElementById("vNewPhone").value.trim(),
+    telegram_chat_id: document.getElementById("vNewTgId").value.trim(),
+    city: "ဟင်္သာတ",
+    created_at: Date.now()
+  };
+  const editId = document.getElementById("editVendorId").value;
+  if (editId) {
+    await update(ref(db, `vendors/${editId}`), payload);
+  } else {
+    await push(ref(db, "vendors"), payload);
+  }
+  document.getElementById("vendorCreateForm").reset();
+  document.getElementById("editVendorId").value = "";
+  alert("ဆိုင်ရှင်အကောင့် ချိတ်ဆက်သိမ်းဆည်းပြီးပါပြီ!");
+});
+
+document.getElementById("exportProductsCsvBtn")?.addEventListener("click", () => {
+  const rows = [["SKU", "Name", "Shop", "Price", "OriginalPrice", "CostPrice", "CommissionPct", "StockQty", "ExpiryDate", "Categories"]];
+  Object.values(productsCache).forEach((p) => {
+    if (!p) return;
+    rows.push([
+      p.sku || "",
+      `"${String(p.name_mm || "").replace(/"/g, '""')}"`,
+      `"${String(p.shop_name || "Official Store").replace(/"/g, '""')}"`,
+      p.price || 0,
+      p.original_price || 0,
+      p.cost_price || 0,
+      p.commission_pct || 0,
+      p.stock_qty ?? 0,
+      p.expiry_date || "",
+      `"${(p.categories || []).join(", ")}"`
+    ]);
+  });
+  const bom = String.fromCharCode(0xfeff);
+  const csv = bom + rows.map((r) => r.join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `hinthada-products-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+});
+
+document.getElementById("importProductsCsvInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter(Boolean);
+  let count = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(",").map((c) => c.replace(/^"|"$/g, "").trim());
+    if (!cols[1]) continue;
+    const qty = Number(cols[7] || 10);
+    await push(ref(db, "products"), {
+      sku: cols[0] || `IMP-${i}`,
+      name_mm: cols[1],
+      shop_name: cols[2] || "Hinthada Mart",
+      vendor_id: "official",
+      city: "ဟင်္သာတ",
+      price: Number(cols[3] || 0),
+      original_price: Number(cols[4] || 0),
+      cost_price: Number(cols[5] || 0),
+      commission_pct: Number(cols[6] || 0),
+      stock_qty: qty,
+      stock_status: qty > 0 ? "in_stock" : "out_of_stock",
+      expiry_date: cols[8] || "",
+      categories: cols[9] ? cols[9].split(",").map((x) => x.trim()) : ["general"],
+      approval_status: "approved",
+      cod_allowed: true,
+      created_at: Date.now()
+    });
+    count++;
+  }
+  e.target.value = "";
+  alert(`Excel/CSV မှ ပစ္စည်း (${count}) မျိုး တင်သွင်းပြီးပါပြီ!`);
+});
 
 function startEditProduct(id) {
   const p = productsCache[id];
   if (!p) return;
   document.getElementById("editProductId").value = id;
-  document.getElementById("productFormTitle").textContent = "✏️ ပစ္စည်းအချက်အလက် ပြင်ဆင်ရန်";
+  document.getElementById("productFormTitle").textContent = "✏️ ကုန်ပစ္စည်း ပြင်ဆင်ရန် / Approve လုပ်ရန်";
+  document.getElementById("pVendorSelect").value = p.vendor_id || "official";
   document.getElementById("pCity").value = p.city || "ဟင်္သာတ";
   document.getElementById("pNameMm").value = p.name_mm || "";
   document.getElementById("pSku").value = p.sku || "";
   document.getElementById("pPrice").value = p.price || "";
   document.getElementById("pOriginalPrice").value = p.original_price || "";
-  document.getElementById("pStockStatus").value = p.stock_status || "in_stock";
+  document.getElementById("pCostPrice").value = p.cost_price || "";
+  document.getElementById("pCommissionPct").value = p.commission_pct ?? 0;
+  document.getElementById("pStockQty").value = p.stock_qty ?? (p.stock_status === "out_of_stock" ? 0 : 10);
+  document.getElementById("pExpiryDate").value = p.expiry_date || "";
+  document.getElementById("pVariants").value = Array.isArray(p.variants) ? p.variants.join(", ") : "";
+  document.getElementById("pCodAllowed").value = p.cod_allowed === false ? "false" : "true";
   document.getElementById("pShopName").value = p.shop_name || "";
   document.getElementById("pPhone").value = p.phone || "";
   document.getElementById("pImageUrl").value = p.image_url || "";
   document.getElementById("pGalleryUrls").value = Array.isArray(p.gallery) ? p.gallery.join(", ") : "";
   document.getElementById("pDesc").value = p.description || "";
+  document.getElementById("pApproved").checked = (p.approval_status || "approved") === "approved";
   document.getElementById("pHidden").checked = !!p.is_hidden;
   const cats = Array.isArray(p.categories) ? p.categories : [p.category];
-  document.querySelectorAll(".p-cat-check").forEach((chk) => {
-    chk.checked = cats.includes(chk.value);
-  });
+  renderAdminEcomCategoryChips(cats);
+  updateProductMarginPreview();
   openProductDrawer(true);
 }
 
 function resetProductForm() {
   document.getElementById("productForm").reset();
   document.getElementById("editProductId").value = "";
-  document.getElementById("productFormTitle").textContent = "🛒 E-commerce ပစ္စည်းအသစ်တင်ရန်";
+  document.getElementById("productFormTitle").textContent = "🛒 ကုန်ပစ္စည်း အသစ်ထည့်ရန်";
+  document.getElementById("pApproved").checked = true;
+  renderAdminEcomCategoryChips([]);
+  updateProductMarginPreview();
 }
 
 document.getElementById("productForm").onsubmit = async (e) => {
   e.preventDefault();
-  const checkedCats = [...document.querySelectorAll(".p-cat-check:checked")].map((c) => c.value);
-  const primaryCat = checkedCats[0] || "general";
+  const btn = document.getElementById("saveProductBtn");
+  btn.disabled = true;
+  btn.textContent = "သိမ်းနေပါသည်...";
+  try {
+    const checkedCats = [...document.querySelectorAll(".p-cat-check:checked")].map((c) => c.value);
+    const primaryCat = checkedCats[0] || "general";
 
-  const file = document.getElementById("pImageFile").files[0];
-  let imgUrl = document.getElementById("pImageUrl").value.trim();
-  if (file) imgUrl = await uploadToImgBB(file);
+    const file = document.getElementById("pImageFile").files[0];
+    let imgUrl = document.getElementById("pImageUrl").value.trim();
+    if (file) imgUrl = await uploadToImgBB(file);
 
-  const gallery = (document.getElementById("pGalleryUrls")?.value || "")
-    .split(",")
-    .map((u) => u.trim())
-    .filter(Boolean);
+    let gallery = (document.getElementById("pGalleryUrls")?.value || "")
+      .split(",")
+      .map((u) => u.trim())
+      .filter(Boolean);
 
-  const payload = {
-    city: document.getElementById("pCity")?.value || "ဟင်္သာတ",
-    name_mm: document.getElementById("pNameMm").value.trim(),
-    sku: document.getElementById("pSku")?.value.trim() || "",
-    shop_name: document.getElementById("pShopName").value.trim(),
-    price: Number(document.getElementById("pPrice").value),
-    original_price: Number(document.getElementById("pOriginalPrice")?.value || 0),
-    stock_status: document.getElementById("pStockStatus")?.value || "in_stock",
-    category: primaryCat,
-    categories: checkedCats.length ? checkedCats : [primaryCat],
-    phone: document.getElementById("pPhone").value.trim(),
-    image_url: imgUrl,
-    gallery,
-    description: document.getElementById("pDesc").value.trim(),
-    is_hidden: document.getElementById("pHidden")?.checked || false,
-    created_at: Date.now()
-  };
+    const multiFiles = document.getElementById("pMultiImageFiles")?.files;
+    if (multiFiles && multiFiles.length) {
+      for (const mf of multiFiles) {
+        const up = await uploadToImgBB(mf);
+        if (up) gallery.push(up);
+      }
+    }
 
-  const editId = document.getElementById("editProductId")?.value;
-  if (editId) {
-    await update(ref(db, `products/${editId}`), payload);
-  } else {
-    await push(ref(db, "products"), payload);
+    const vendorId = document.getElementById("pVendorSelect")?.value || "official";
+    const stockQty = Number(document.getElementById("pStockQty")?.value || 0);
+    const variants = (document.getElementById("pVariants")?.value || "")
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+
+    const payload = {
+      vendor_id: vendorId,
+      city: document.getElementById("pCity")?.value || "ဟင်္သာတ",
+      name_mm: document.getElementById("pNameMm").value.trim(),
+      sku: document.getElementById("pSku")?.value.trim() || "",
+      shop_name: document.getElementById("pShopName").value.trim() || (vendorId === "official" ? "Hinthada Mart" : vendorsCache[vendorId]?.shop_name || ""),
+      price: Number(document.getElementById("pPrice").value),
+      original_price: Number(document.getElementById("pOriginalPrice")?.value || 0),
+      cost_price: Number(document.getElementById("pCostPrice")?.value || 0),
+      commission_pct: Number(document.getElementById("pCommissionPct")?.value || 0),
+      stock_qty: stockQty,
+      stock_status: stockQty > 0 ? "in_stock" : "out_of_stock",
+      expiry_date: document.getElementById("pExpiryDate")?.value || "",
+      variants,
+      cod_allowed: document.getElementById("pCodAllowed")?.value === "true",
+      category: primaryCat,
+      categories: checkedCats.length ? checkedCats : [primaryCat],
+      phone: document.getElementById("pPhone").value.trim(),
+      image_url: imgUrl,
+      gallery,
+      description: document.getElementById("pDesc").value.trim(),
+      approval_status: document.getElementById("pApproved")?.checked ? "approved" : "pending",
+      is_hidden: document.getElementById("pHidden")?.checked || false,
+      created_at: Date.now()
+    };
+
+    const editId = document.getElementById("editProductId")?.value;
+    if (editId) {
+      await update(ref(db, `products/${editId}`), payload);
+    } else {
+      await push(ref(db, "products"), payload);
+    }
+    resetProductForm();
+    closeProductDrawer();
+    alert("ပစ္စည်း သိမ်းဆည်းပြီးပါပြီ!");
+  } catch (err) {
+    alert("အမှားဖြစ်ပွားပါသည်: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "ပစ္စည်း သိမ်းဆည်းမည်";
   }
-  resetProductForm();
-  closeProductDrawer();
-  alert("ပစ္စည်း သိမ်းဆည်းပြီးပါပြီ!");
 };
 
 // ==========================================
-// 3. E-COMMERCE ORDERS & LIVE BADGE
+// 3. E-COMMERCE ORDERS, COD, CUSTOMERS & COMMISSION ANALYTICS
 // ==========================================
 let ordersCache = {};
+
+onValue(ref(db, "vendor_orders"), (snap) => {
+  vendorOrdersCache = snap.val() || {};
+  renderAnalyticsAndCustomers();
+});
+
 onValue(ref(db, "orders"), (snap) => {
   ordersCache = snap.val() || {};
   const wrap = document.getElementById("adminOrdersList");
@@ -1642,6 +2030,7 @@ onValue(ref(db, "orders"), (snap) => {
     badge.classList.toggle("show", pendingCount > 0);
   }
 
+  renderAnalyticsAndCustomers();
   if (!wrap) return;
   if (!entries.length) {
     wrap.innerHTML = "<p style='color:#64748B; font-size:0.86rem;'>မှာယူထားသော Order မရှိသေးပါ။</p>";
@@ -1651,26 +2040,30 @@ onValue(ref(db, "orders"), (snap) => {
   wrap.innerHTML = entries
     .map(([oid, o]) => {
       const itemsHtml = (o.items || [])
-        .map((it) => `<li>${esc(it.name)} × ${it.qty} (${Number(it.price * it.qty).toLocaleString()} ကျပ်)</li>`)
+        .map(
+          (it) =>
+            `<li><b>[${esc(it.shopName || "Official")}]</b> ${esc(it.name)}${it.variant ? ` (${esc(it.variant)})` : ""} × ${it.qty} = ${Number(it.price * it.qty).toLocaleString()} ကျပ် <small style="color:#0F3D6E;">(Admin %: ${Number(it.adminEarn || 0).toLocaleString()} Ks)</small></li>`
+        )
         .join("");
       return `
         <div class="item-row" style="flex-direction:column; align-items:flex-start; gap:6px;">
           <div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <div>
               <b>🧾 #${esc(oid.slice(-6).toUpperCase())}</b> — <b style="color:#0F3D6E;">${Number(o.total || 0).toLocaleString()} ကျပ်</b>
+              <small style="color:#16A34A; font-weight:700;"> (Admin အမြတ်: +${Number(o.totalAdminEarn || 0).toLocaleString()} ကျပ်)</small>
             </div>
             <div style="display:flex; gap:5px; align-items:center;">
               <select data-order-status="${oid}" style="margin:0; padding:4px 8px; font-size:0.78rem;">
                 <option value="pending" ${o.status === "pending" ? "selected" : ""}>🟡 အသစ်</option>
-                <option value="confirmed" ${o.status === "confirmed" ? "selected" : ""}>🔵 အတည်ပြုပြီး</option>
-                <option value="delivered" ${o.status === "delivered" ? "selected" : ""}>🟢 ပို့ပြီး</option>
+                <option value="collecting" ${o.status === "collecting" ? "selected" : ""}>🛍️ ဆိုင်များမှ စုစည်းနေ</option>
+                <option value="delivered" ${o.status === "delivered" ? "selected" : ""}>🟢 ပို့ပြီး / COD ရပြီး</option>
                 <option value="cancelled" ${o.status === "cancelled" ? "selected" : ""}>🔴 ပယ်ဖျက်</option>
               </select>
               <button class="btn btn-danger" data-del-order="${oid}" style="padding:4px 8px; font-size:0.76rem;">ဖျက်</button>
             </div>
           </div>
           <div style="font-size:0.82rem; color:#334155;">
-            👤 ${esc(o.customerName)} | 📞 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> | 🏙️ ${esc(o.city || "-")} | 📍 ${esc(o.address)} (${esc(o.paymentMethod || "COD")})
+            👤 ${esc(o.customerName)} | 📞 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> | 🏙️ ${esc(o.city || "-")} | 📍 ${esc(o.address)} (${esc(o.paymentMethod || "COD")} • Delivery: ${Number(o.deliveryFee || 0).toLocaleString()} Ks)
           </div>
           <ul style="margin:0; padding-left:16px; font-size:0.8rem;">${itemsHtml}</ul>
         </div>
@@ -1690,12 +2083,105 @@ onValue(ref(db, "orders"), (snap) => {
   });
 });
 
+function renderAnalyticsAndCustomers() {
+  const custWrap = document.getElementById("adminCustomersList");
+  const anaWrap = document.getElementById("adminAnalyticsSummary");
+
+  const validOrders = Object.values(ordersCache).filter((o) => o && o.status !== "cancelled");
+  let totalGross = 0;
+  let totalAdminProfit = 0;
+  let totalDelivery = 0;
+  const customerMap = {};
+  const shopSettlementMap = {};
+
+  validOrders.forEach((o) => {
+    totalGross += Number(o.total || 0);
+    totalAdminProfit += Number(o.totalAdminEarn || 0);
+    totalDelivery += Number(o.deliveryFee || 0);
+
+    const key = (o.phone || o.customerName || "Unknown").trim();
+    if (!customerMap[key]) {
+      customerMap[key] = { name: o.customerName || "-", phone: o.phone || "-", address: o.address || "-", count: 0, spent: 0 };
+    }
+    customerMap[key].count += 1;
+    customerMap[key].spent += Number(o.total || 0);
+
+    (o.items || []).forEach((it) => {
+      const sName = it.shopName || "Hinthada Mart";
+      if (!shopSettlementMap[sName]) {
+        shopSettlementMap[sName] = { gross: 0, adminComm: 0, vendorNet: 0 };
+      }
+      const lineTotal = Number(it.price || 0) * Number(it.qty || 1);
+      const earn = Number(it.adminEarn || 0);
+      shopSettlementMap[sName].gross += lineTotal;
+      shopSettlementMap[sName].adminComm += earn;
+      shopSettlementMap[sName].vendorNet += lineTotal - earn;
+    });
+  });
+
+  if (custWrap) {
+    const custArr = Object.values(customerMap).sort((a, b) => b.spent - a.spent);
+    custWrap.innerHTML =
+      custArr
+        .map(
+          (c) => `
+        <div class="item-row">
+          <div>
+            <b>👤 ${esc(c.name)}</b> (<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>)<br>
+            <small style="color:#475569;">📍 ${esc(c.address)}</small>
+          </div>
+          <div style="text-align:right;">
+            <b style="color:#0F3D6E;">${c.spent.toLocaleString()} ကျပ်</b><br>
+            <small style="color:#16A34A;">အော်ဒါ ${c.count} ကြိမ်</small>
+          </div>
+        </div>
+      `
+        )
+        .join("") || `<p style="color:#64748B; font-size:0.84rem;">ဖောက်သည်မှတ်တမ်း မရှိသေးပါ။</p>`;
+  }
+
+  if (anaWrap) {
+    const shopRows = Object.entries(shopSettlementMap)
+      .map(
+        ([sName, st]) => `
+        <div class="item-row" style="flex-direction:column; align-items:stretch; gap:4px;">
+          <b>🏪 ${esc(sName)}</b>
+          <div style="font-size:0.82rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <span>ရောင်းရငွေ: <b>${st.gross.toLocaleString()} Ks</b></span>
+            <span style="color:#0F3D6E;">Admin %: <b>${st.adminComm.toLocaleString()} Ks</b></span>
+            <span style="color:#16A34A;">ဆိုင်သို့ ရှင်းပေးရန်: <b>${st.vendorNet.toLocaleString()} Ks</b></span>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+
+    anaWrap.innerHTML = `
+      <div class="stats-grid" style="margin-bottom:12px;">
+        <div class="stat-card"><b>${totalGross.toLocaleString()} ကျပ်</b><span>💰 စုစုပေါင်း ရောင်းရငွေ</span></div>
+        <div class="stat-card"><b style="color:#16A34A;">${totalAdminProfit.toLocaleString()} ကျပ်</b><span>📈 Admin အမြတ် + ကော်မရှင်</span></div>
+        <div class="stat-card"><b>${totalDelivery.toLocaleString()} ကျပ်</b><span>🚚 Delivery ခ စုစုပေါင်း</span></div>
+      </div>
+      <h4 style="margin:8px 0;">🏪 ဆိုင်အလိုက် ငွေရှင်းစာရင်း (Vendor Settlement)</h4>
+      ${shopRows || `<p style="color:#64748B; font-size:0.84rem;">စာရင်း မရှိသေးပါ။</p>`}
+    `;
+  }
+}
+
+document.getElementById("saveDeliveryFeeBtn")?.addEventListener("click", async () => {
+  const fee = Number(document.getElementById("flatDeliveryFeeInput")?.value || 0);
+  await set(ref(db, "settings/flat_delivery_fee"), fee);
+  alert(`🚚 ပုံသေ Delivery ခ (${fee.toLocaleString()} ကျပ်) သိမ်းဆည်းပြီးပါပြီ!`);
+});
+
 // ==========================================
 // 4. BANNER, PAYWALL & VOUCHERS
 // ==========================================
 let currentSettings = { banner: {}, paywall: {} };
 onValue(ref(db, "settings"), (snap) => {
   currentSettings = snap.val() || { banner: {}, paywall: {} };
+  const feeInp = document.getElementById("flatDeliveryFeeInput");
+  if (feeInp && currentSettings.flat_delivery_fee !== undefined) feeInp.value = currentSettings.flat_delivery_fee;
   const b = currentSettings.banner || {};
   document.getElementById("bannerActive").checked = !!b.active;
   document.getElementById("bannerType").value = b.type || "emergency";

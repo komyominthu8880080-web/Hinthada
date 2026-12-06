@@ -73,8 +73,8 @@
     </section>
 
         <!-- TAB 2: TOLIMOLI-GRADE E-COMMERCE & MARKETPLACE SUITE -->
+        <!-- TAB 2: TOLIMOLI-GRADE E-COMMERCE & MARKETPLACE SUITE -->
     <section id="tab-products" class="panel">
-      <!-- 6-Month Expiry Alert Banner -->
       <div id="expiryAlertBanner" class="card" style="display:none; background:#FEF2F2; border:1px solid #FCA5A5; padding:10px 12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <b style="color:#B91C1C; font-size:0.86rem;">⚠️ သတိပေးချက်: ၆ လအတွင်း သက်တမ်းကုန်တော့မည့် ပစ္စည်း (<span id="expiryAlertCount">0</span>) မျိုး ရှိနေပါသည်!</b>
@@ -82,7 +82,6 @@
         </div>
       </div>
 
-      <!-- Sub-navigation inside E-Commerce -->
       <div class="admin-seg-bar" style="margin-bottom:10px;">
         <button type="button" class="seg-btn active" data-ecom-sub="ecom-items">📦 ကုန်ပစ္စည်းများ</button>
         <button type="button" class="seg-btn" data-ecom-sub="ecom-vendors">🏪 ဆိုင်ခွဲ/Vendor များ</button>
@@ -90,7 +89,6 @@
         <button type="button" class="seg-btn" data-ecom-sub="ecom-analytics">📊 အမြတ် & ကော်မရှင်စာရင်း</button>
       </div>
 
-      <!-- SUB 1: ITEMS & APPROVALS -->
       <div id="ecom-items" class="ecom-sub-panel">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -117,12 +115,11 @@
         </div>
       </div>
 
-      <!-- SUB 2: VENDORS & SHOPS -->
       <div id="ecom-vendors" class="ecom-sub-panel" style="display:none;">
         <div class="card">
           <h3 style="margin-top:0;">🏪 ဆိုင်ရှင်အကောင့် (Vendor) အသစ်ထည့်ရန်</h3>
           <p style="font-size:0.8rem; color:#475569; margin-top:0;">
-            ဆိုင်ရှင်များ ဝင်ရောက်ရန် Link: <a href="/vendor.html" target="_blank"><b>/vendor.html</b></a> (Firebase Auth တွင် Email/Password ဖွင့်ပြီး UID သို့မဟုတ် Email ကို ဤနေရာတွင် ချိတ်ဆက်ပေးပါ)
+            ဆိုင်ရှင်များ ဝင်ရောက်ရန် Link: <a href="/vendor.html" target="_blank"><b>/vendor.html</b></a>
           </p>
           <form id="vendorCreateForm">
             <input type="hidden" id="editVendorId" />
@@ -147,7 +144,6 @@
         </div>
       </div>
 
-      <!-- SUB 3: CUSTOMERS DIRECTORY -->
       <div id="ecom-customers" class="ecom-sub-panel" style="display:none;">
         <div class="card">
           <h3 style="margin-top:0;">👥 ဝယ်ယူဖူးသူ ဖောက်သည်မှတ်တမ်း (Customers)</h3>
@@ -155,7 +151,6 @@
         </div>
       </div>
 
-      <!-- SUB 4: SALES, MARGIN & COMMISSION ANALYTICS -->
       <div id="ecom-analytics" class="ecom-sub-panel" style="display:none;">
         <div class="card">
           <h3 style="margin-top:0;">📊 အရောင်းနှင့် ကော်မရှင် (%) စာရင်းချုပ်</h3>
@@ -433,59 +428,93 @@
   <div id="productDrawer" class="drawer-backdrop">
     <div class="drawer-sheet">
       <div class="drawer-head">
-        <h2 id="productFormTitle" style="margin:0; font-size:1.02rem; color:var(--primary);">🛒 E-commerce ပစ္စည်းအသစ်တင်ရန်</h2>
-        <button type="button" id="closeProductDrawerBtn" class="btn" style="background:#FEE2E2; color:#DC2626; border:1px solid #FCA5A5; border-radius:999px; padding:4px 10px;">✕</button>
+        <h3 id="productFormTitle" style="margin:0;">🛒 ကုန်ပစ္စည်း အသစ်ထည့်ရန် / ပြင်ဆင်ရန်</h3>
+        <button type="button" id="closeProductDrawerBtn" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:999px; width:30px; height:30px; font-weight:800; cursor:pointer;">✕</button>
       </div>
       <form id="productForm">
         <input type="hidden" id="editProductId" />
-        <div class="grid-2">
+        <div class="form-row">
           <div>
-            <label>🏙️ ရောင်းချသည့်မြို့ / ပို့ဆောင်နိုင်သည့်မြို့</label>
-            <select id="pCity"></select>
-          </div>
-          <div>
-            <label>ပစ္စည်းအမည် *</label>
-            <input type="text" id="pNameMm" required placeholder="ဥပမာ - ဟင်္သာတ ပုဇွန်ခြောက်ရှယ်" />
-          </div>
-          <div>
-            <label>ပစ္စည်းကုဒ် (SKU Code)</label>
-            <input type="text" id="pSku" placeholder="ဥပမာ - HTD-001" />
-          </div>
-          <div>
-            <label>ရောင်းဈေး (ကျပ်) *</label>
-            <input type="number" id="pPrice" required placeholder="5000" />
-          </div>
-          <div>
-            <label>မူရင်းဈေး (လျှော့ဈေးပြလိုလျှင်)</label>
-            <input type="number" id="pOriginalPrice" placeholder="6500" />
-          </div>
-          <div>
-            <label>Stock အခြေအနေ</label>
-            <select id="pStockStatus">
-              <option value="in_stock">🟢 Stock ရှိ</option>
-              <option value="low_stock">🟡 လက်ကျန်နည်း</option>
-              <option value="out_of_stock">🔴 Stock ကုန်ပြီ</option>
+            <label>ဆိုင်ပိုင်ရှင် (Official Store / Vendor)</label>
+            <select id="pVendorSelect">
+              <option value="official">⭐ ကိုယ်ပိုင် Official Store (Hinthada Mart)</option>
             </select>
           </div>
           <div>
-            <label>ဆိုင်အမည် / Brand</label>
-            <input type="text" id="pShopName" placeholder="ဥပမာ - ဟင်္သာတ စတိုး" />
+            <label>ရောင်းချသည့်မြို့ / ပို့ဆောင်နိုင်သည့်မြို့</label>
+            <select id="pCity"></select>
           </div>
+        </div>
+
+        <div class="form-row">
+          <div><label>ပစ္စည်းအမည် *</label><input type="text" id="pNameMm" required placeholder="ဥပမာ - ဟင်္သာတ ပုစွန်ခြောက်ရှယ်" /></div>
+          <div><label>SKU (ပစ္စည်းကုဒ်) *</label><input type="text" id="pSku" placeholder="HTD-001" /></div>
+        </div>
+
+        <label style="margin-bottom:4px;"><b>🏷️ အမျိုးအစားများ (Category Chips - ✏️ ပြင် / ✕ ဖျက် / ➕ အသစ်ထည့်နိုင်သည်)</b></label>
+        <div id="adminEcomCatChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+
+        <div class="form-row">
+          <div><label>ရောင်းဈေး (Sale Price) *</label><input type="number" id="pPrice" required min="0" placeholder="5000" /></div>
+          <div><label>မူရင်းဈေး (Original Price)</label><input type="number" id="pOriginalPrice" min="0" placeholder="6500" /></div>
+        </div>
+
+        <div class="form-row">
+          <div><label>အရင်းဈေး (Cost Price - ကိုယ်ပိုင်ဆိုင်အတွက်)</label><input type="number" id="pCostPrice" min="0" placeholder="3500" /></div>
           <div>
-            <label>တိုက်ရိုက်မှာယူရန် ဖုန်း / Viber</label>
-            <input type="text" id="pPhone" placeholder="09123456789" />
+            <label>Admin ကော်မရှင် (%) (ဆိုင်ခွဲပစ္စည်းအတွက်)</label>
+            <input type="number" id="pCommissionPct" min="0" max="100" value="0" />
           </div>
-          <div style="grid-column: 1 / -1;">
-            <label>အမျိုးအစားများ (၂/၃ မျိုး ရွေးချယ်နိုင်သည်)</label>
-            <div id="pMultiCategories" style="display:flex; flex-wrap:wrap; gap:6px; padding:8px; border:1px solid #CBD5E1; border-radius:8px; background:#fff;">
-              <label class="chk-pill"><input type="checkbox" class="p-cat-check" value="food" /> 🍱 အစားအသောက်</label>
-              <label class="chk-pill"><input type="checkbox" class="p-cat-check" value="local_product" /> 🌾 ဒေသထွက်ကုန်</label>
-              <label class="chk-pill"><input type="checkbox" class="p-cat-check" value="general" /> 📦 အထွေထွေပစ္စည်း</label>
-              <label class="chk-pill"><input type="checkbox" class="p-cat-check" value="delivery" /> 🛵 Delivery</label>
-              <label class="chk-pill"><input type="checkbox" class="p-cat-check" value="fashion" /> 👕 အဝတ်အထည်/အလှအပ</label>
-              <label class="chk-pill"><input type="checkbox" class="p-cat-check" value="electronics" /> 📱 လျှပ်စစ်/ဖုန်းပစ္စည်း</label>
-            </div>
+        </div>
+        <div id="pMarginPreview" style="font-size:0.8rem; font-weight:700; color:#0F3D6E; background:#EFF6FF; padding:6px 10px; border-radius:8px; margin-bottom:8px;">
+          📈 အမြတ်ငွေ / Margin: 0 ကျပ် (0%)
+        </div>
+
+        <div class="form-row">
+          <div><label>လက်ကျန် Stock အရေအတွက် *</label><input type="number" id="pStockQty" min="0" value="20" required /></div>
+          <div><label>သက်တမ်းကုန်ရက် (Expiry Date)</label><input type="date" id="pExpiryDate" /></div>
+        </div>
+
+        <div class="form-row">
+          <div><label>အရောင် / ဆိုဒ် (ကော်မာခံရေးပါ)</label><input type="text" id="pVariants" placeholder="S, M, L သို့မဟုတ် 500g, 1kg" /></div>
+          <div>
+            <label>COD ငွေကောက်ခံမှု</label>
+            <select id="pCodAllowed">
+              <option value="true">✅ COD ရသည်</option>
+              <option value="false">❌ COD မရပစ္စည်း</option>
+            </select>
           </div>
+        </div>
+
+        <div class="form-row">
+          <div><label>ဆိုင်အမည် / Brand</label><input type="text" id="pShopName" placeholder="Hinthada Mart" /></div>
+          <div><label>ဖုန်း / Viber</label><input type="tel" id="pPhone" placeholder="09123456789" /></div>
+        </div>
+
+        <div class="form-row">
+          <div><label>ပင်မ ပစ္စည်းပုံ (ImgBB Upload)</label><input type="file" id="pImageFile" accept="image/*" /></div>
+          <div><label>သို့မဟုတ် Image URL</label><input type="url" id="pImageUrl" placeholder="https://..." /></div>
+        </div>
+        <div class="form-row">
+          <div><label>အပိုပုံများ တစ်ပြိုင်နက် Upload (Multi-Image)</label><input type="file" id="pMultiImageFiles" accept="image/*" multiple /></div>
+          <div><label>Gallery URLs (ကော်မာခံထည့်နိုင်သည်)</label><input type="text" id="pGalleryUrls" placeholder="https://..., https://..." /></div>
+        </div>
+
+        <label>ပစ္စည်း အသေးစိတ်အချက်အလက်</label>
+        <textarea id="pDesc" rows="3" placeholder="အရွယ်အစား၊ အလေးချိန်၊ အသုံးပြုပုံနှင့် အာမခံချက်များ..."></textarea>
+
+        <div class="form-row" style="margin-bottom:10px;">
+          <label class="chk-pill"><input type="checkbox" id="pApproved" checked /> ✅ Approved (Website တွင် ပြသမည်)</label>
+          <label class="chk-pill"><input type="checkbox" id="pHidden" /> 🙈 Public တွင် ခဏဖျောက်ထားမည်</label>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="submit" id="saveProductBtn" class="btn btn-primary" style="flex:1;">ပစ္စည်း သိမ်းဆည်းမည်</button>
+          <button type="button" id="cancelEditProductBtn" class="btn" style="background:#E2E8F0;">ပိတ်မည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
           <div>
             <label>ပစ္စည်းပုံ (ImgBB Upload)</label>
             <input type="file" id="pImageFile" accept="image/*" />
@@ -510,6 +539,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=1796462839"></script>
+  <script type="module" src="/js/admin.js?v=1796541602"></script>
 </body>
 </html>
