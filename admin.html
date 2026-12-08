@@ -121,7 +121,102 @@ if ('serviceWorker' in navigator) {
       </div>
 
       <div id="ecom-vendors" class="ecom-sub-panel" style="display:none;">
-        
+        <div class="card">
+          <h3 style="margin-top:0;">🏪 ဆိုင်ရှင်အကောင့် (Vendor) အသစ်ထည့်ရန်</h3>
+          <p style="font-size:0.8rem; color:#475569; margin-top:0;">
+            ဆိုင်ရှင်များ ဝင်ရောက်ရန် Link: <a href="/vendor.html" target="_blank"><b>/vendor.html</b></a>
+          </p>
+          <form id="vendorCreateForm">
+            <input type="hidden" id="editVendorId" />
+            <div class="form-row">
+              <div><label>ဆိုင်အမည် *</label><input type="text" id="vNewShopName" required placeholder="ဥပမာ - ရွှေဟင်္သာ မုန့်တိုက်" /></div>
+              <div><label>ဆိုင်ရှင် Login Email *</label><input type="email" id="vNewEmail" required placeholder="shop1@hinthada.com" /></div>
+            </div>
+            <div class="form-row">
+              <div><label>Firebase User UID (Optional)</label><input type="text" id="vNewUid" placeholder="UID ထည့်နိုင်သည်" /></div>
+              <div><label>ပုံသေ ကော်မရှင် (%)</label><input type="number" id="vNewComm" value="10" min="0" max="100" /></div>
+            </div>
+            <div class="form-row">
+              <div><label>ဆိုင်ဖုန်း / Viber</label><input type="tel" id="vNewPhone" placeholder="09xxxxxxxxx" /></div>
+              <div><label>Telegram Chat ID (Order Alert ပို့ရန်)</label><input type="text" id="vNewTgId" placeholder="ဥပမာ - 123456789" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">ဆိုင်အကောင့် သိမ်းဆည်းမည်</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">📋 ချိတ်ဆက်ထားသော ဆိုင်ခွဲစာရင်းများ</h3>
+          <div id="vendorsManageList"></div>
+        </div>
+      </div>
+
+      <div id="ecom-customers" class="ecom-sub-panel" style="display:none;">
+        <div class="card">
+          <h3 style="margin-top:0;">👥 ဝယ်ယူဖူးသူ ဖောက်သည်မှတ်တမ်း (Customers)</h3>
+          <div id="adminCustomersList"></div>
+        </div>
+      </div>
+
+      <div id="ecom-analytics" class="ecom-sub-panel" style="display:none;">
+        <div class="card">
+          <h3 style="margin-top:0;">📊 အရောင်းနှင့် ကော်မရှင် (%) စာရင်းချုပ်</h3>
+          <div id="adminAnalyticsSummary"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Orders Management -->
+    <section id="tab-orders" class="panel">
+      <div class="card">
+        <h2>📦 ဝယ်သူများ မှာယူထားသော စာရင်းများ (Orders)</h2>
+        <div id="adminOrdersList">ဖတ်နေသည်...</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Live Chat Inbox -->
+    <section id="tab-chat" class="panel">
+      <div class="card">
+        <h2>💬 Live Chat Inbox</h2>
+        <div class="chat-split">
+          <div id="chatUsersList"></div>
+          <div>
+            <div id="adminChatLog" class="chat-log">ဘယ်ဘက်မှ User တစ်ဦးကို ရွေးပါ။</div>
+            <form id="adminReplyForm" style="display:flex; gap:8px;">
+              <input type="text" id="adminReplyInput" placeholder="ပြန်ဖြေမည့်စာ ရိုက်ပါ..." style="margin:0;" />
+              <button type="submit" class="btn btn-primary">ပို့မည်</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: All-In-One Settings & Management -->
+    <section id="tab-manage" class="panel">
+      <!-- 5A. Category Ordering (1-Row Compact) -->
+      <div class="card">
+        <h2>📂 ကဏ္ဍခွဲ (Category) အစီအစဉ် (⬆️ / ⬇️)</h2>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <input type="text" id="newCatInput" placeholder="Category အသစ် (ဥပမာ - 🔧 ကားဝပ်ရှော့)" style="flex:1; margin:0;" />
+          <button type="button" id="addCatFromTabBtn" class="btn btn-primary">➕ ထည့်</button>
+        </div>
+        <div id="categoryOrderList"></div>
+      </div>
+
+      <!-- 5A-2. Sub-Categories Management -->
+      <div class="card">
+        <h2>🏷️ ကဏ္ဍခွဲငယ်များ (Sub-Categories) စီမံရန်</h2>
+        <p style="font-size:0.8rem; color:#64748B; margin-bottom:8px;">
+          ☕ အစားအသောက်ဆိုင် နှင့် 🏪 ဆိုင်များ အောက်တွင် ကြည့်ရှုသူများ စစ်ထုတ်ရွေးချယ်နိုင်မည့် အမျိုးအစားခွဲများကို စိတ်ကြိုက် အတိုး/အလျှော့ ပြုလုပ်နိုင်ပါသည်။
+        </p>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <select id="subCatTargetSelect" style="flex:1; min-width:140px; margin:0;">
+            <option value="shop_dir">🏪 ဆိုင်များ (Shops)</option>
+            <option value="cafe_drink">☕ အစားအသောက်ဆိုင်</option>
+          </select>
+          <input type="text" id="newSubCatInput" placeholder="ဥပမာ - 💄 အလှကုန် / 📱 Phone" style="flex:2; min-width:150px; margin:0;" />
+          <button type="button" id="addSubCatManageBtn" class="btn btn-primary">➕ ထည့်</button>
+        </div>
+        <div id="subCatManageList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
 
       <!-- 5B. Cities Management -->
       <div class="card">
@@ -224,17 +319,10 @@ if ('serviceWorker' in navigator) {
       </div>
 
       <div class="card" style="border-left:4px solid #0284C7;">
-        <h3 style="margin-top:0;">🏪 ဆိုင် / အစားအသောက် / ဆေးရုံ ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ စီမံရန်</h3>
+        <h3 style="margin-top:0;">🏪 ဆိုင်လိပ်စာ (Directory) ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ စီမံရန်</h3>
         <p style="font-size:0.8rem; color:#475569; margin-top:0;">
-          <b>🏪 ဆိုင်များ</b>၊ <b>☕ အစားအသောက်ဆိုင်</b> နှင့် <b>🏥 ဆေးရုံ/ဆေးခန်း</b> တို့၏ <b>ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ</b> များကို စိတ်ကြိုက် အတိုး/အပြင်/အဖျက် စီမံနိုင်ပါသည်။
+          ဆိုင်လိပ်စာထည့်သည့်အခါ ရွေးချယ်မည့် <b>ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ</b> များကို စိတ်ကြိုက် အတိုး/အပြင်/အဖျက် စီမံနိုင်ပါသည်။
         </p>
-        <div style="margin-bottom:8px;">
-          <select id="dirTreeScopeSelect" style="margin:0; width:100%; font-weight:700; background:#F0F9FF;">
-            <option value="shop_dir">🏪 ဆိုင်များ (Shops)</option>
-            <option value="cafe_drink">☕ အစားအသောက်ဆိုင် (Cafe &amp; Drink)</option>
-            <option value="hospital">🏥 ဆေးရုံ / ဆေးခန်း (Hospital &amp; Clinic)</option>
-          </select>
-        </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; align-items:center;">
           <select id="dirTreeMainCat" style="margin:0; flex:1.4; min-width:150px;"></select>
           <button type="button" id="dirTreeAddMainBtn" class="btn btn-primary" style="padding:7px 10px; font-size:0.78rem;">➕ ပင်မတိုး</button>
@@ -566,6 +654,6 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=1796720948"></script>
+  <script type="module" src="/js/admin.js?v=1796720452"></script>
 </body>
 </html>
