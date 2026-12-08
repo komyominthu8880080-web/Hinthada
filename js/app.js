@@ -719,14 +719,45 @@ function renderCards() {
         }
 
         if ((currentCategory === "cafe_drink" || currentCategory === "shop_dir") && currentSubFilter !== "all") {
-          const subs = Array.isArray(item.extra?.sub_types) ? item.extra.sub_types : [];
-          const cleanTarget = splitIconAndText(currentSubFilter).text.toLowerCase();
-          const matched = subs.some((s) => {
+          const ex = item.extra || {};
+          const rawSubs = [
+            ...(Array.isArray(ex.sub_types) ? ex.sub_types : []),
+            ex.main_sub_category || "",
+            ex.sub_sub_category || ""
+          ].filter(Boolean);
+
+          // Expand target to include all sub-categories under the selected Main Category (if it's a main node in __DIR_SHOP_TREE)
+          const tree = window.__DIR_SHOP_TREE || {};
+          const relatedLabels = new Set([currentSubFilter]);
+          if (Array.isArray(tree[currentSubFilter])) {
+            tree[currentSubFilter].forEach((child) => relatedLabels.add(child));
+          }
+          const cleanTargets = [...relatedLabels]
+            .map((lbl) => splitIconAndText(lbl).text.toLowerCase())
+            .filter(Boolean);
+
+          const matchedSub = rawSubs.some((s) => {
             const cleanSub = splitIconAndText(s).text.toLowerCase();
-            return s === currentSubFilter || cleanSub === cleanTarget || cleanSub.includes(cleanTarget);
+            return relatedLabels.has(s) || cleanTargets.some((ct) => cleanSub === ct || cleanSub.includes(ct) || ct.includes(cleanSub));
           });
-          const fallbackShopType = String(item.extra?.shop_type || "").toLowerCase();
-          if (!matched && (!cleanTarget || !fallbackShopType.includes(cleanTarget))) return false;
+
+          // Smart fallback: also check shop name, shop_type, items, and keywords so existing shops never disappear
+          const hayText = `${item.name_mm || ""} ${item.name_en || ""} ${item.keywords || ""} ${ex.shop_type || ""} ${(ex.items || []).join(" ")}`.toLowerCase();
+          const keywordAlias = {
+            "အဝတ်အထည်": ["အဝတ်", "ပိုးထည်", "ချည်ထည်", "အင်္ကျီ", "လုံချည်", "ဖက်ရှင်", "fashion", "cloth"],
+            "ကလေးပစ္စည်း": ["ကလေး", "baby", "kids"],
+            "phone": ["phone", "ဖုန်း", "mobile"],
+            "အလှကုန်": ["အလှကုန်", "မိတ်ကပ်", "နှုတ်ခမ်းနီ", "cosmetic", "beauty"],
+            "ဆေးဆိုင်": ["ဆေး", "pharmacy", "drug"]
+          };
+
+          const matchedText = cleanTargets.some((ct) => {
+            if (hayText.includes(ct)) return true;
+            const aliases = keywordAlias[ct] || [];
+            return aliases.some((al) => hayText.includes(al));
+          });
+
+          if (!matchedSub && !matchedText) return false;
         }
       }
 
