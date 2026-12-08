@@ -608,15 +608,18 @@ function renderSmartFilterBar() {
         `<button type="button" class="sub-chip ${currentSubFilter === p.id ? "active" : ""}" data-sub="${p.id}">${p.label}</button>`
       );
     });
-  } else if (currentCategory === "cafe_drink" || currentCategory === "shop_dir") {
-    const subList = subCategoriesMap[currentCategory] || DEFAULT_SUBCATEGORIES[currentCategory] || [];
-    chips.push(
-      `<button type="button" class="sub-chip ${currentSubFilter === "all" ? "active" : ""}" data-sub="all">အားလုံး</button>`
-    );
+  } else if (currentCategory === "cafe_drink") {
+    const subList = subCategoriesMap.cafe_drink || DEFAULT_SUBCATEGORIES.cafe_drink || [];
+    chips.push(`<button type="button" class="sub-chip ${currentSubFilter === "all" ? "active" : ""}" data-sub="all">အားလုံး</button>`);
     subList.forEach((lbl) => {
-      chips.push(
-        `<button type="button" class="sub-chip ${currentSubFilter === lbl ? "active" : ""}" data-sub="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`
-      );
+      chips.push(`<button type="button" class="sub-chip ${currentSubFilter === lbl ? "active" : ""}" data-sub="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`);
+    });
+  } else if (currentCategory === "shop_dir") {
+    const tree = window.__DIR_SHOP_TREE || {};
+    const mainList = Object.keys(tree).length ? Object.keys(tree) : (subCategoriesMap.shop_dir || DEFAULT_SUBCATEGORIES.shop_dir || []);
+    chips.push(`<button type="button" class="sub-chip ${currentSubFilter === "all" ? "active" : ""}" data-sub="all">အားလုံး</button>`);
+    mainList.forEach((lbl) => {
+      chips.push(`<button type="button" class="sub-chip ${currentSubFilter === lbl ? "active" : ""}" data-sub="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`);
     });
   }
 
@@ -637,6 +640,7 @@ function renderSmartFilterBar() {
   bar.querySelectorAll("[data-sub]").forEach((btn) => {
     btn.onclick = () => {
       currentSubFilter = btn.dataset.sub;
+      window.__activeDirShopChild = "all";
       renderSmartFilterBar();
       renderCards();
     };
@@ -758,6 +762,17 @@ function renderCards() {
           });
 
           if (!matchedSub && !matchedText) return false;
+
+          // If user clicked a 2nd-tier Sub-Category pill (e.g. ပိုးထည်ချည်ထည်), filter specifically to that sub-category
+          const activeChild = window.__activeDirShopChild || "all";
+          if (activeChild !== "all") {
+            const cleanChild = splitIconAndText(activeChild).text.toLowerCase();
+            const matchChildTag = rawSubs.some((s) => {
+              const cs = splitIconAndText(s).text.toLowerCase();
+              return s === activeChild || cs === cleanChild || cs.includes(cleanChild);
+            });
+            if (!matchChildTag && !hayText.includes(cleanChild)) return false;
+          }
         }
       }
 
@@ -2285,7 +2300,51 @@ window.productMatchesCategory = function(product, catIdOrObj) {
   return allProdCats.includes(targetMain);
 };
 
+window.renderDirShopChildPills = function() {
+  const bar = document.getElementById("smartFilterBar");
+  if (!bar) return;
+  let dirSubRow = document.getElementById("dirShopChildPillRow");
+
+  if (currentModule === "shop" || currentCategory !== "shop_dir" || currentSubFilter === "all") {
+    if (dirSubRow) dirSubRow.remove();
+    window.__activeDirShopChild = "all";
+    return;
+  }
+
+  const tree = window.__DIR_SHOP_TREE || {};
+  const subs = Array.isArray(tree[currentSubFilter]) ? tree[currentSubFilter] : [];
+  if (!subs.length) {
+    if (dirSubRow) dirSubRow.remove();
+    window.__activeDirShopChild = "all";
+    return;
+  }
+
+  if (!dirSubRow) {
+    dirSubRow = document.createElement("div");
+    dirSubRow.id = "dirShopChildPillRow";
+    dirSubRow.style.cssText = "display:flex; flex-wrap:wrap; gap:6px; width:100%; margin-top:8px; padding-top:8px; border-top:1px dashed #CBD5E1;";
+    bar.parentElement?.insertBefore(dirSubRow, bar.nextSibling);
+  }
+
+  const activeChild = window.__activeDirShopChild || "all";
+  const allPills = ["all", ...subs];
+  dirSubRow.innerHTML = allPills.map((c) => {
+    const isAll = c === "all";
+    const isAct = activeChild === c;
+    return `<button type="button" class="sub-chip ${isAct ? "active" : ""}" data-dir-child="${escapeHtml(c)}">${isAll ? "✨ အားလုံး" : escapeHtml(c)}</button>`;
+  }).join("");
+
+  dirSubRow.querySelectorAll("[data-dir-child]").forEach((btn) => {
+    btn.onclick = () => {
+      window.__activeDirShopChild = btn.dataset.dirChild;
+      window.renderDirShopChildPills();
+      renderCards();
+    };
+  });
+};
+
 window.renderShopSubCategoryPills = function() {
+  if (typeof window.renderDirShopChildPills === "function") window.renderDirShopChildPills();
   const bar = document.getElementById("smartFilterBar");
   if (!bar) return;
 
