@@ -68,7 +68,7 @@ function closeProductDrawer() {
   document.getElementById("productDrawer")?.classList.remove("open");
 }
 
-document.getElementById("openNewListingBtn")?.addEventListener("click", () => openListingDrawer(false));
+document.getElementById("openNewListingBtn")?.addEventListener("click", () => { openListingDrawer(false); const c = document.getElementById("lCategory")?.value; if (c) renderDynamicCategoryForm(c, {}); });
 document.getElementById("closeListingDrawerBtn")?.addEventListener("click", closeListingDrawer);
 document.getElementById("cancelEditBtn")?.addEventListener("click", () => {
   resetListingForm();
@@ -911,42 +911,6 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
     return;
   }
 
-  if (normCat === "shop_dir") {
-    const mainVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
-    const subVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
-    const sub_types = [mainVal, subVal].filter(Boolean);
-    const items = [...document.querySelectorAll("#shopItemsContainer .shop-item-txt")].map((i) => i.value.trim()).filter(Boolean);
-    return {
-      main_sub_category: mainVal,
-      sub_sub_category: subVal,
-      sub_types,
-      shop_type: document.getElementById("ext_shop_type")?.value.trim() || "",
-      hours: document.getElementById("ext_shop_hours")?.value.trim() || "",
-      off_days: document.getElementById("ext_shop_off")?.value.trim() || "",
-      items
-    };
-  }
-
-  if (normCat === "bank_gov") {
-    box.innerHTML = `
-      <div class="dyn-box">
-        <h3>🏦 Bank / အစိုးရရုံး အချက်အလက်များ</h3>
-        <div class="dyn-row" style="margin-bottom:8px;">
-          <input type="text" id="ext_bg_branch" placeholder="ဘဏ်ခွဲ / ဌာန အမည်" value="${esc(existingExtra.branch_code || "")}" />
-          <input type="text" id="ext_bg_hours" placeholder="🕒 ရုံးဖွင့်ချိန် (9:30 AM - 3:00 PM)" value="${esc(existingExtra.hours || "")}" />
-          <input type="text" id="ext_bg_off" placeholder="🚫 ပိတ်ရက် (စနေ / တနင်္ဂနွေ)" value="${esc(existingExtra.off_days || "")}" />
-        </div>
-        <div id="bgServicesContainer"></div>
-        <button type="button" class="btn-mini" id="addBgServiceBtn">➕ ဝန်ဆောင်မှု ထပ်တိုးရန်</button>
-      </div>
-    `;
-    const addSvc = (txt = "") =>
-      addRepeaterRow("bgServicesContainer", `<div class="dyn-row"><input type="text" class="bg-svc-txt" placeholder="ATM / KBZPay / ငွေလွှဲ / မှတ်ပုံတင်..." value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
-    (existingExtra.services?.length ? existingExtra.services : [""]).forEach(addSvc);
-    document.getElementById("addBgServiceBtn").onclick = () => addSvc("");
-    return;
-  }
-
   if (normCat === "jobs") {
     box.innerHTML = `
       <div class="dyn-box">
@@ -1399,7 +1363,8 @@ function resetListingForm() {
   document.getElementById("lCategory").value = prevCat;
   document.getElementById("listingFormTitle").textContent = "လိပ်စာ / သတင်း / နေရာ အသစ်ထည့်ရန်";
   setPhoneRows("");
-  renderDynamicCategoryForm(prevCat, {});
+  const actualCat = document.getElementById("lCategory")?.value || prevCat;
+  renderDynamicCategoryForm(actualCat, {});
 }
 
 document.getElementById("listingForm").onsubmit = async (e) => {
