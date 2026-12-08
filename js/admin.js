@@ -688,6 +688,56 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
 
   const normCat = normalizeCategoryKey(catId);
 
+  if (normCat === "shop_dir") {
+    box.innerHTML = `
+      <div class="dyn-box">
+        <h3>🏪 ဆိုင် အချက်အလက်များ</h3>
+        <div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:12px; padding:12px; margin-bottom:10px;">
+          <div style="font-weight:800; color:#0F3D6E; font-size:0.88rem; margin-bottom:8px;">🗂️ ကဏ္ဍ ရွေးချယ်ရန် (ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ)</div>
+          <div class="dyn-row" style="margin-bottom:8px;">
+            <div style="flex:1;">
+              <label style="margin-top:0; font-size:0.8rem;">၁။ ပင်မကဏ္ဍ (Main Category) *</label>
+              <div style="display:flex; gap:4px; align-items:center;">
+                <select id="dirShopMainSelect" style="margin:0; flex:1;"></select>
+                <button type="button" id="dirShopAddMainBtn" class="btn-mini" style="padding:7px 9px;" title="ပင်မကဏ္ဍအသစ်ထည့်">➕</button>
+                <button type="button" id="dirShopEditMainBtn" class="btn-mini" style="padding:7px 9px; background:#FEF3C7;" title="ပင်မကဏ္ဍစာသားပြင်">✏️</button>
+                <button type="button" id="dirShopDelMainBtn" class="btn-mini" style="padding:7px 9px; background:#FEE2E2; color:#DC2626;" title="ပင်မကဏ္ဍဖျက်">🗑️</button>
+              </div>
+            </div>
+            <div style="flex:1;">
+              <label style="margin-top:0; font-size:0.8rem;">၂။ ကဏ္ဍခွဲ (Sub-Category)</label>
+              <select id="dirShopSubSelect" style="margin:0; width:100%;">
+                <option value="">-- ကဏ္ဍခွဲ မရွေးပါ (ပင်မကဏ္ဍအားလုံး) --</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="text" id="dirShopNewSubInput" placeholder="ကဏ္ဍခွဲအသစ် ထည့်ရန် (ဥပမာ - နှုတ်ခမ်းနီ)" style="margin:0; flex:1; min-width:140px; font-size:0.82rem; padding:6px 10px;" />
+            <button type="button" id="dirShopAddSubBtn" class="btn-mini" style="padding:6px 10px;">+ ကဏ္ဍခွဲထည့်</button>
+            <button type="button" id="dirShopEditSubBtn" class="btn-mini" style="padding:6px 9px; background:#FEF3C7;">✏️ ပြင်</button>
+            <button type="button" id="dirShopDelSubBtn" class="btn-mini" style="padding:6px 9px; background:#FEE2E2; color:#DC2626;">🗑️</button>
+          </div>
+        </div>
+        <div class="dyn-row" style="margin-bottom:8px;">
+          <input type="text" id="ext_shop_type" placeholder="အခြားမှတ်ချက် (ဥပမာ - လက်လီ/လက္ကား)" value="${esc(existingExtra.shop_type || "")}" />
+          <input type="text" id="ext_shop_hours" placeholder="🕒 ဖွင့်ချိန် - ပိတ်ချိန်" value="${esc(existingExtra.hours || "")}" />
+          <input type="text" id="ext_shop_off" placeholder="🚫 ပိတ်ရက်" value="${esc(existingExtra.off_days || "")}" />
+        </div>
+        <div id="shopItemsContainer"></div>
+        <button type="button" class="btn-mini" id="addShopItemBtn">➕ ရောင်းချသည့် ပစ္စည်း ထပ်တိုးရန်</button>
+      </div>
+    `;
+    if (typeof window.initDirShopTwoTierUI === "function") {
+      window.initDirShopTwoTierUI(existingExtra);
+    }
+    const addItem = (txt = "") =>
+      addRepeaterRow("shopItemsContainer", `<div class="dyn-row"><input type="text" class="shop-item-txt" placeholder="အဓိက ရောင်းချသည့် ပစ္စည်း" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
+    (existingExtra.items?.length ? existingExtra.items : [""]).forEach(addItem);
+    document.getElementById("addShopItemBtn").onclick = () => addItem("");
+    return;
+  }
+
+
   if (normCat === "ambulance") {
     box.innerHTML = `
       <div class="dyn-box">
