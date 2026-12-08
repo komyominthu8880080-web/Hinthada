@@ -202,21 +202,7 @@ if ('serviceWorker' in navigator) {
       </div>
 
       <!-- 5A-2. Sub-Categories Management -->
-      <div class="card">
-        <h2>🏷️ ကဏ္ဍခွဲငယ်များ (Sub-Categories) စီမံရန်</h2>
-        <p style="font-size:0.8rem; color:#64748B; margin-bottom:8px;">
-          ☕ အစားအသောက်ဆိုင် နှင့် 🏪 ဆိုင်များ အောက်တွင် ကြည့်ရှုသူများ စစ်ထုတ်ရွေးချယ်နိုင်မည့် အမျိုးအစားခွဲများကို စိတ်ကြိုက် အတိုး/အလျှော့ ပြုလုပ်နိုင်ပါသည်။
-        </p>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-          <select id="subCatTargetSelect" style="flex:1; min-width:140px; margin:0;">
-            <option value="shop_dir">🏪 ဆိုင်များ (Shops)</option>
-            <option value="cafe_drink">☕ အစားအသောက်ဆိုင်</option>
-          </select>
-          <input type="text" id="newSubCatInput" placeholder="ဥပမာ - 💄 အလှကုန် / 📱 Phone" style="flex:2; min-width:150px; margin:0;" />
-          <button type="button" id="addSubCatManageBtn" class="btn btn-primary">➕ ထည့်</button>
-        </div>
-        <div id="subCatManageList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-      </div>
+      
 
       <!-- 5B. Cities Management -->
       <div class="card">
@@ -319,10 +305,17 @@ if ('serviceWorker' in navigator) {
       </div>
 
       <div class="card" style="border-left:4px solid #0284C7;">
-        <h3 style="margin-top:0;">🏪 ဆိုင်လိပ်စာ (Directory) ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ စီမံရန်</h3>
+        <h3 style="margin-top:0;">🏪 ဆိုင် / အစားအသောက် / ဆေးရုံ ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ စီမံရန်</h3>
         <p style="font-size:0.8rem; color:#475569; margin-top:0;">
-          ဆိုင်လိပ်စာထည့်သည့်အခါ ရွေးချယ်မည့် <b>ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ</b> များကို စိတ်ကြိုက် အတိုး/အပြင်/အဖျက် စီမံနိုင်ပါသည်။
+          <b>🏪 ဆိုင်များ</b>၊ <b>☕ အစားအသောက်ဆိုင်</b> နှင့် <b>🏥 ဆေးရုံ/ဆေးခန်း</b> တို့၏ <b>ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ</b> များကို စိတ်ကြိုက် အတိုး/အပြင်/အဖျက် စီမံနိုင်ပါသည်။
         </p>
+        <div style="margin-bottom:8px;">
+          <select id="dirTreeScopeSelect" style="margin:0; width:100%; font-weight:700; background:#F0F9FF;">
+            <option value="shop_dir">�� ဆိုင်များ (Shops)</option>
+            <option value="cafe_drink">☕ အစားအသောက်ဆိုင် (Cafe &amp; Drink)</option>
+            <option value="hospital">🏥 ဆေးရုံ / ဆေးခန်း (Hospital &amp; Clinic)</option>
+          </select>
+        </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; align-items:center;">
           <select id="dirTreeMainCat" style="margin:0; flex:1.4; min-width:150px;"></select>
           <button type="button" id="dirTreeAddMainBtn" class="btn btn-primary" style="padding:7px 10px; font-size:0.78rem;">➕ ပင်မတိုး</button>
@@ -654,6 +647,6 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=1796720452"></script>
+  <script type="module" src="/js/admin.js?v=1796721148"></script>
 </body>
 </html>
