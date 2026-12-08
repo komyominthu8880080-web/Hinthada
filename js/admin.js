@@ -687,6 +687,23 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
   if (!box) return;
 
   const normCat = normalizeCategoryKey(catId);
+  const scopeKey = normCat || String(catId || "general").trim();
+
+  // Ensure a dedicated Two-Tier container always sits above category-specific fields
+  let universalWrap = document.getElementById("universalDirTwoTierWrap");
+  if (!universalWrap) {
+    universalWrap = document.createElement("div");
+    universalWrap.id = "universalDirTwoTierWrap";
+    box.parentElement?.insertBefore(universalWrap, box);
+  }
+  if (typeof window.mountDirectoryTwoTierPicker === "function") {
+    window.mountDirectoryTwoTierPicker({
+      mountId: "universalDirTwoTierWrap",
+      scopeKey,
+      placeholderSub: "ကဏ္ဍခွဲအသစ် ထည့်ရန်...",
+      existingExtra
+    });
+  }
 
   if (normCat === "shop_dir") {
     box.innerHTML = `
@@ -742,7 +759,7 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
     box.innerHTML = `
       <div class="dyn-box">
         <h3>☕ အစားအသောက်ဆိုင် အချက်အလက်များ</h3>
-        <div id="cafeTwoTierMount"></div>
+        
         <div class="dyn-row" style="margin-bottom:8px;">
           <label class="chk-pill"><input type="checkbox" id="ext_cafe_delivery" ${existingExtra.has_delivery ? "checked" : ""} /> 🛵 Delivery</label>
           <input type="text" id="ext_cafe_hours" placeholder="🕒 ဆိုင်ဖွင့်ချိန် - ပိတ်ချိန်" value="${esc(existingExtra.hours || "")}" />
@@ -778,7 +795,7 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
     box.innerHTML = `
       <div class="dyn-box">
         <h3>🏥 ဆေးရုံ / ဆေးခန်း အချက်အလက်များ</h3>
-        <div id="hospTwoTierMount"></div>
+        
         <div class="dyn-row" style="margin-bottom:8px;">
           <input type="text" id="ext_hosp_hours" placeholder="🕒 ဖွင့်ချိန် - ပိတ်ချိန် (ဥပမာ - ၂၄ နာရီ / 8:00 AM - 8:00 PM)" value="${esc(existingExtra.hours || "")}" />
           <input type="text" id="ext_hosp_booking" placeholder="📋 Booking / စမ်းသပ်ခ မှတ်ချက် (ဥပမာ - ဖုန်းကြိုဆက်နိုင်သည်)" value="${esc(existingExtra.booking_note || "")}" />
@@ -1052,7 +1069,12 @@ async function collectDynamicExtraData(catId) {
   }
 
   if (normCat === "ambulance") {
-    return { service_info: document.getElementById("ext_amb_service")?.value.trim() || "" };
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
+    return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean), service_info: document.getElementById("ext_amb_service")?.value.trim() || "" };
   }
 
   if (normCat === "bus") {
@@ -1067,7 +1089,12 @@ async function collectDynamicExtraData(catId) {
         has_parcel: !!g.querySelector(".br-parcel")?.checked
       }))
       .filter((r) => r.route || r.price || r.times || r.bus_type);
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
     return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean),
       has_parcel: !!document.getElementById("ext_bus_parcel")?.checked,
       extra_notes,
       routes
@@ -1081,7 +1108,12 @@ async function collectDynamicExtraData(catId) {
         price: g.querySelector(".menu-price")?.value.trim() || ""
       }))
       .filter((m) => m.name || m.price);
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
     return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean),
       cuisine: document.getElementById("ext_rest_cuisine")?.value.trim() || "",
       hours: document.getElementById("ext_rest_hours")?.value.trim() || "",
       delivery: !!document.getElementById("ext_rest_deli")?.checked,
@@ -1096,7 +1128,12 @@ async function collectDynamicExtraData(catId) {
         price: g.querySelector(".room-price")?.value.trim() || ""
       }))
       .filter((r) => r.type || r.price);
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
     return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean),
       price_range: document.getElementById("ext_hotel_range")?.value.trim() || "",
       checkin: document.getElementById("ext_hotel_in")?.value.trim() || "",
       checkout: document.getElementById("ext_hotel_out")?.value.trim() || "",
@@ -1109,7 +1146,12 @@ async function collectDynamicExtraData(catId) {
   }
 
   if (normCat === "owai") {
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
     return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean),
       driver_name: document.getElementById("ext_owai_driver")?.value.trim() || "",
       vehicle_no: document.getElementById("ext_owai_plate")?.value.trim() || "",
       service_area: document.getElementById("ext_owai_area")?.value.trim() || "",
@@ -1120,7 +1162,12 @@ async function collectDynamicExtraData(catId) {
 
   if (normCat === "bank_gov") {
     const services = [...document.querySelectorAll("#bgServicesContainer .bg-svc-txt")].map((i) => i.value.trim()).filter(Boolean);
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
     return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean),
       branch_code: document.getElementById("ext_bg_branch")?.value.trim() || "",
       hours: document.getElementById("ext_bg_hours")?.value.trim() || "",
       off_days: document.getElementById("ext_bg_off")?.value.trim() || "",
@@ -1130,7 +1177,12 @@ async function collectDynamicExtraData(catId) {
 
   if (normCat === "jobs") {
     const requirements = [...document.querySelectorAll("#jobReqContainer .job-req-txt")].map((i) => i.value.trim()).filter(Boolean);
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
     return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean),
       position: document.getElementById("ext_job_pos")?.value.trim() || "",
       salary: document.getElementById("ext_job_sal")?.value.trim() || "",
       job_type: document.getElementById("ext_job_type")?.value.trim() || "",
@@ -1141,7 +1193,12 @@ async function collectDynamicExtraData(catId) {
 
   if (normCat === "real_estate") {
     const features = [...document.querySelectorAll("#reFeatContainer .re-feat-txt")].map((i) => i.value.trim()).filter(Boolean);
+    const _mVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const _sVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
     return {
+      main_sub_category: _mVal,
+      sub_sub_category: _sVal,
+      sub_types: [_mVal, _sVal].filter(Boolean),
       deal_type: document.getElementById("ext_re_deal")?.value || "ရောင်းမည်",
       price: document.getElementById("ext_re_price")?.value.trim() || "",
       area_size: document.getElementById("ext_re_area")?.value.trim() || "",
@@ -1161,7 +1218,13 @@ async function collectDynamicExtraData(catId) {
     }
     if (text || image_url) story_blocks.push({ text, image_url });
   }
+  const mainVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+  const subVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
+  const sub_types = [mainVal, subVal].filter(Boolean);
   return {
+    main_sub_category: mainVal,
+    sub_sub_category: subVal,
+    sub_types,
     event_date: document.getElementById("ext_gen_date")?.value.trim() || "",
     highlights,
     story_blocks
@@ -2514,7 +2577,7 @@ onValue(ref(db, "settings/ecom_categories"), (snap) => {
 });
 
 // =========================================================
-// TWO-TIER MAIN + SUB-CATEGORY TREE ENGINE (E-COM + SHOPS + CAFE + HOSPITAL)
+// UNIVERSAL TWO-TIER MAIN + SUB-CATEGORY ENGINE (ALL CATEGORIES)
 // =========================================================
 window.__DEFAULT_CATEGORY_TREE = {
   "အစားအသောက်": ["ကိတ်မုန့်", "အအေး/ကော်ဖီ", "ထမင်း/ဟင်း", "အကြော်/အကင်", "မုန့်မျိုးစုံ"],
@@ -2527,6 +2590,40 @@ window.__DEFAULT_CATEGORY_TREE = {
 window.__ecomCategoryTree = JSON.parse(JSON.stringify(window.__DEFAULT_CATEGORY_TREE));
 
 window.__DEFAULT_DIR_TREES = {
+  ambulance: {
+    "🚑 ၂၄ နာရီ အရေးပေါ်": ["အခမဲ့ လူနာတင်ယာဉ်", "အောက်ဆီဂျင် အကူအညီ"],
+    "🏥 နယ်ဝေးပို့ဆောင်ရေး": ["ရန်ကုန်/ပုသိမ် လူနာပို့"]
+  },
+  hospital: {
+    "🚨 ၂၄ နာရီ အရေးပေါ်": ["အရေးပေါ်ကုသမှု", "လူနာတင်ယာဉ်ချိတ်ဆက်"],
+    "🩺 ပြင်ပလူနာ (OPD)": ["အထွေထွေရောဂါကု", "အထူးကုပြင်ပလူနာ", "ကလေးအထူးကု"],
+    "🧪 ဓာတ်ခွဲခန်း / X-Ray": ["သွေးစစ်ဓာတ်ခွဲခန်း", "X-Ray / Ultrasound"],
+    "🛏️ အတွင်းလူနာ (IPD)": ["အထူးခန်း", "သာမန်လူနာဆောင်"],
+    "💊 ၂၄ နာရီ ဆေးဆိုင်": ["ဆေးဝါးအစုံ"]
+  },
+  bus: {
+    "🚌 ဟင်္သာတ ⇄ ရန်ကုန်": ["မနက်ပိုင်းကား", "ညပိုင်း VIP ကား"],
+    "🚐 မြို့နယ်ချင်းဆက်": ["ပုသိမ် / မြန်အောင် / ကြံခင်း", "ဇလွန် / လေးမျက်နှာ"],
+    "📦 ကုန်စည်နှင့်ပါဆယ်": ["အမြန်ချောပို့ / ပါဆယ်"]
+  },
+  restaurant: {
+    "🍛 မြန်မာထမင်းဟင်း": ["ထမင်းဆိုင်", "ဟင်းမျိုးစုံ"],
+    "🍜 တရုတ် / ရှမ်း / အကင်": ["ခေါက်ဆွဲ / ကြေးအိုး", "အကင် / ဟော့ပေါ့"],
+    "🥗 မနက်စာ / လက်ဖက်ရည်": ["မုန့်ဟင်းခါး / နန်းကြီးသုပ်", "လက်ဖက်ရည်ဆိုင်"]
+  },
+  hotel: {
+    "🏨 Hotel": ["Standard / Deluxe Room", "VIP / Suite Room"],
+    "🛏️ တည်းခိုခန်း / Guest House": ["ရိုးရိုးခန်း", "Aircon ခန်း"]
+  },
+  cafe_drink: {
+    "☕ Coffee": ["Hot Coffee", "Iced Coffee", "Espresso / Latte"],
+    "🧋 Drink": ["Bubble Tea", "Fresh Juice", "Smoothie"],
+    "🍿 Snack": ["ကိတ်မုန့် / ပေါင်မုန့်", "အကြော်အလှော်", "အချိုပွဲ"]
+  },
+  owai: {
+    "🛺 မြို့တွင်းပြေးဆွဲ": ["ဂိတ်ထိုးအိုးဝေ", "ဖုန်းဆက်ခေါ်အိုးဝေ"],
+    "🌙 ညပိုင်း / အရေးပေါ်": ["၂၄ နာရီ ခေါ်ဆိုနိုင်"]
+  },
   shop_dir: {
     "💄 အလှကုန်": ["နှုတ်ခမ်းနီ/မိတ်ကပ်", "အသားအရေထိန်းသိမ်းမှု", "ရေမွှေး"],
     "🧴 လူသုံးကုန်": ["ဆပ်ပြာ/ခေါင်းလျှော်ရည်", "အိမ်သုံးပစ္စည်း"],
@@ -2535,27 +2632,49 @@ window.__DEFAULT_DIR_TREES = {
     "💊 ဆေးဆိုင်": ["အနောက်တိုင်းဆေး", "တိုင်းရင်းဆေး"],
     "🎁 လက်ဆောင်/မုန့်": ["လက်ဆောင်ပစ္စည်း", "မုန့်မျိုးစုံ"]
   },
-  cafe_drink: {
-    "☕ Coffee": ["Hot Coffee", "Iced Coffee", "Espresso / Latte"],
-    "🧋 Drink": ["Bubble Tea", "Fresh Juice", "Smoothie"],
-    "🍿 Snack": ["ကိတ်မုန့် / ပေါင်မုန့်", "အကြော်အလှော်", "အချိုပွဲ"]
+  bank_gov: {
+    "🏦 ပုဂ္ဂလိကဘဏ်": ["KBZ / AYA / CB / UAB", "ATM ၂၄ နာရီ"],
+    "🏛️ အစိုးရရုံး / ဌာနဆိုင်ရာ": ["အုပ်ချုပ်ရေးရုံး", "လျှပ်စစ် / စည်ပင် / ကျန်းမာရေး"]
   },
-  hospital: {
-    "🚨 ၂၄ နာရီ အရေးပေါ်": ["အရေးပေါ်ကုသမှု", "လူနာတင်ယာဉ်ချိတ်ဆက်"],
-    "🩺 ပြင်ပလူနာ (OPD)": ["အထွေထွေရောဂါကု", "အထူးကုပြင်ပလူနာ", "ကလေးအထူးကု"],
-    "🧪 ဓာတ်ခွဲခန်း / X-Ray": ["သွေးစစ်ဓာတ်ခွဲခန်း", "X-Ray / Ultrasound"],
-    "🛏️ အတွင်းလူနာ (IPD)": ["အထူးခန်း", "သာမန်လူနာဆောင်"],
-    "💊 ၂၄ နာရီ ဆေးဆိုင်": ["ဆေးဝါးအစုံ"]
+  jobs: {
+    "💼 အရောင်းနှင့်ဝန်ဆောင်မှု": ["အရောင်းဝန်ထမ်း", "စားပွဲထိုး / မီးဖိုချောင်"],
+    "🖥️ ရုံးပိုင်းနှင့်ကျွမ်းကျင်": ["စာရင်းကိုင် / ကွန်ပျူတာ", "ယာဉ်မောင်း / စက်ပြင်"]
+  },
+  real_estate: {
+    "🏷️ အရောင်း": ["မြေကွက်အရောင်း", "လုံးချင်းအိမ်အရောင်း"],
+    "🔑 အငှား": ["အိမ်အငှား", "ဆိုင်ခန်း / အဆောင်အငှား"]
+  },
+  news: {
+    "📢 မြို့တွင်းသတင်း": ["အထွေထွေသတင်း", "အသိပေးကြေညာချက်"]
+  },
+  events: {
+    "🎉 ပွဲလမ်းသဘင်": ["ဘုရားပွဲ / ပျော်ပွဲရွှင်ပွဲ", "အလှူ / အခမ်းအနား"]
+  },
+  pagoda: {
+    "🛕 ဘုရားစေတီ": ["သမိုင်းဝင်ဘုရားစေတီ", "ဘုန်းတော်ကြီးကျောင်း"]
+  },
+  attraction: {
+    "🌳 လည်ပတ်စရာ": ["ပန်းခြံ / အပန်းဖြေနေရာ", "ရှုခင်းသာနေရာ"]
+  },
+  history: {
+    "📖 သမိုင်းကြောင်း": ["မြို့သမိုင်း", "ထင်ရှားသောနေရာများ"]
   }
 };
 window.__dirTrees = JSON.parse(JSON.stringify(window.__DEFAULT_DIR_TREES));
 window.__activeDirScope = "shop_dir";
 
-const DIR_FIREBASE_PATHS = {
-  shop_dir: "settings/dir_shop_category_tree",
-  cafe_drink: "settings/dir_cafe_category_tree",
-  hospital: "settings/dir_hospital_category_tree"
-};
+function getDirTreeFirebasePath(scopeKey) {
+  const norm = normalizeCategoryKey(scopeKey) || String(scopeKey || "general").trim();
+  if (norm === "shop_dir") return "settings/dir_shop_category_tree";
+  if (norm === "cafe_drink") return "settings/dir_cafe_category_tree";
+  if (norm === "hospital") return "settings/dir_hospital_category_tree";
+  return `settings/dir_category_trees/${norm}`;
+}
+
+function getDefaultTreeForScope(scopeKey) {
+  const norm = normalizeCategoryKey(scopeKey) || String(scopeKey || "general").trim();
+  return window.__DEFAULT_DIR_TREES[norm] || { "📌 အထွေထွေ": ["အခြား"] };
+}
 
 function normalizeTreeObject(rawObj, fallbackObj) {
   if (!rawObj || typeof rawObj !== "object") return JSON.parse(JSON.stringify(fallbackObj));
@@ -2622,7 +2741,11 @@ function fillTwoTierCategory_p(p = {}) {
 }
 
 function syncDirDropdownsForScope(scopeKey, selectedMain = "", selectedSub = "") {
-  const tree = window.__dirTrees[scopeKey] || window.__DEFAULT_DIR_TREES[scopeKey] || {};
+  const norm = normalizeCategoryKey(scopeKey) || String(scopeKey || "shop_dir").trim();
+  if (!window.__dirTrees[norm]) {
+    window.__dirTrees[norm] = JSON.parse(JSON.stringify(getDefaultTreeForScope(norm)));
+  }
+  const tree = window.__dirTrees[norm];
   const mainKeys = Object.keys(tree);
   const mainSel = document.getElementById("dirShopMainSelect");
   const subSel = document.getElementById("dirShopSubSelect");
@@ -2641,11 +2764,41 @@ function syncDirDropdownsForScope(scopeKey, selectedMain = "", selectedSub = "")
   if (selectedSub && subs.includes(selectedSub)) subSel.value = selectedSub;
 }
 
+const subscribedDirScopes = new Set();
+function ensureScopeSubscribed(scopeKey) {
+  const norm = normalizeCategoryKey(scopeKey) || String(scopeKey || "shop_dir").trim();
+  if (subscribedDirScopes.has(norm)) return;
+  subscribedDirScopes.add(norm);
+  const fbPath = getDirTreeFirebasePath(norm);
+  onValue(ref(db, fbPath), (snap) => {
+    const val = snap.val();
+    if (val && typeof val === "object") {
+      window.__dirTrees[norm] = normalizeTreeObject(val, getDefaultTreeForScope(norm));
+    } else if (!window.__dirTrees[norm]) {
+      window.__dirTrees[norm] = JSON.parse(JSON.stringify(getDefaultTreeForScope(norm)));
+    }
+    if ((window.__activeDirScope || "shop_dir") === norm) {
+      const curM = document.getElementById("dirShopMainSelect")?.value || "";
+      const curS = document.getElementById("dirShopSubSelect")?.value || "";
+      syncDirDropdownsForScope(norm, curM, curS);
+    }
+    if (typeof window.__refreshSettingsDirTreeMgr === "function") {
+      window.__refreshSettingsDirTreeMgr();
+    }
+  });
+}
+
 window.mountDirectoryTwoTierPicker = function({ mountId, scopeKey = "shop_dir", placeholderSub = "ကဏ္ဍခွဲအသစ် ထည့်ရန်", existingExtra = {} }) {
   const mount = document.getElementById(mountId);
   if (!mount) return;
-  window.__activeDirScope = scopeKey;
-  const fbPath = DIR_FIREBASE_PATHS[scopeKey] || "settings/dir_shop_category_tree";
+  const norm = normalizeCategoryKey(scopeKey) || String(scopeKey || "shop_dir").trim();
+  window.__activeDirScope = norm;
+  ensureScopeSubscribed(norm);
+  const fbPath = getDirTreeFirebasePath(norm);
+
+  if (!window.__dirTrees[norm]) {
+    window.__dirTrees[norm] = JSON.parse(JSON.stringify(getDefaultTreeForScope(norm)));
+  }
 
   mount.innerHTML = `
     <div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:12px; padding:12px; margin-bottom:10px;">
@@ -2676,7 +2829,7 @@ window.mountDirectoryTwoTierPicker = function({ mountId, scopeKey = "shop_dir", 
     </div>
   `;
 
-  const tree = window.__dirTrees[scopeKey] || {};
+  const tree = window.__dirTrees[norm] || {};
   const subTypes = Array.isArray(existingExtra.sub_types) ? existingExtra.sub_types : [];
   let initMain = existingExtra.main_sub_category || "";
   let initSub = existingExtra.sub_sub_category || "";
@@ -2696,26 +2849,26 @@ window.mountDirectoryTwoTierPicker = function({ mountId, scopeKey = "shop_dir", 
   }
 
   if (initMain && !Object.prototype.hasOwnProperty.call(tree, initMain)) {
-    window.__dirTrees[scopeKey][initMain] = initSub ? [initSub] : ["_empty"];
-  } else if (initMain && initSub && !(window.__dirTrees[scopeKey][initMain] || []).includes(initSub)) {
-    window.__dirTrees[scopeKey][initMain] = [...(window.__dirTrees[scopeKey][initMain] || []), initSub];
+    window.__dirTrees[norm][initMain] = initSub ? [initSub] : ["_empty"];
+  } else if (initMain && initSub && !(window.__dirTrees[norm][initMain] || []).includes(initSub)) {
+    window.__dirTrees[norm][initMain] = [...(window.__dirTrees[norm][initMain] || []), initSub];
   }
 
-  syncDirDropdownsForScope(scopeKey, initMain, initSub);
+  syncDirDropdownsForScope(norm, initMain, initSub);
 
   const mainSel = document.getElementById("dirShopMainSelect");
   const subSel = document.getElementById("dirShopSubSelect");
-  if (mainSel) mainSel.onchange = () => syncDirDropdownsForScope(scopeKey, mainSel.value, "");
+  if (mainSel) mainSel.onchange = () => syncDirDropdownsForScope(norm, mainSel.value, "");
 
   document.getElementById("dirShopAddMainBtn").onclick = async () => {
     const name = prompt("ပင်မကဏ္ဍ အသစ်နာမည် ရိုက်ထည့်ပါ:");
     if (!name || !name.trim()) return;
     const clean = name.trim();
-    if (!Object.prototype.hasOwnProperty.call(window.__dirTrees[scopeKey], clean)) {
-      window.__dirTrees[scopeKey][clean] = ["_empty"];
+    if (!Object.prototype.hasOwnProperty.call(window.__dirTrees[norm], clean)) {
+      window.__dirTrees[norm][clean] = ["_empty"];
     }
-    syncDirDropdownsForScope(scopeKey, clean, "");
-    await set(ref(db, fbPath), window.__dirTrees[scopeKey]);
+    syncDirDropdownsForScope(norm, clean, "");
+    await set(ref(db, fbPath), window.__dirTrees[norm]);
   };
 
   document.getElementById("dirShopEditMainBtn").onclick = async () => {
@@ -2726,21 +2879,21 @@ window.mountDirectoryTwoTierPicker = function({ mountId, scopeKey = "shop_dir", 
     const clean = nextMain.trim();
     const curSub = subSel?.value || "";
     const rebuilt = {};
-    for (const [k, v] of Object.entries(window.__dirTrees[scopeKey])) {
+    for (const [k, v] of Object.entries(window.__dirTrees[norm])) {
       rebuilt[k === oldMain ? clean : k] = v;
     }
-    window.__dirTrees[scopeKey] = rebuilt;
-    syncDirDropdownsForScope(scopeKey, clean, curSub);
-    await set(ref(db, fbPath), window.__dirTrees[scopeKey]);
+    window.__dirTrees[norm] = rebuilt;
+    syncDirDropdownsForScope(norm, clean, curSub);
+    await set(ref(db, fbPath), window.__dirTrees[norm]);
   };
 
   document.getElementById("dirShopDelMainBtn").onclick = async () => {
     const target = mainSel?.value;
-    if (!target || Object.keys(window.__dirTrees[scopeKey]).length <= 1) return;
+    if (!target || Object.keys(window.__dirTrees[norm]).length <= 1) return;
     if (!confirm(`"${target}" ပင်မကဏ္ဍကို ဖျက်ပစ်မှာ သေချာပါသလား?`)) return;
-    delete window.__dirTrees[scopeKey][target];
-    syncDirDropdownsForScope(scopeKey, "", "");
-    await set(ref(db, fbPath), window.__dirTrees[scopeKey]);
+    delete window.__dirTrees[norm][target];
+    syncDirDropdownsForScope(norm, "", "");
+    await set(ref(db, fbPath), window.__dirTrees[norm]);
   };
 
   document.getElementById("dirShopAddSubBtn").onclick = async () => {
@@ -2748,12 +2901,12 @@ window.mountDirectoryTwoTierPicker = function({ mountId, scopeKey = "shop_dir", 
     const inp = document.getElementById("dirShopNewSubInput");
     const val = (inp?.value || "").trim();
     if (!m || !val) return;
-    const cur = (Array.isArray(window.__dirTrees[scopeKey][m]) ? window.__dirTrees[scopeKey][m] : []).filter((x) => x !== "_empty");
+    const cur = (Array.isArray(window.__dirTrees[norm][m]) ? window.__dirTrees[norm][m] : []).filter((x) => x !== "_empty");
     if (!cur.includes(val)) cur.push(val);
-    window.__dirTrees[scopeKey][m] = cur.length ? cur : ["_empty"];
-    syncDirDropdownsForScope(scopeKey, m, val);
+    window.__dirTrees[norm][m] = cur.length ? cur : ["_empty"];
+    syncDirDropdownsForScope(norm, m, val);
     if (inp) inp.value = "";
-    await set(ref(db, fbPath), window.__dirTrees[scopeKey]);
+    await set(ref(db, fbPath), window.__dirTrees[norm]);
   };
 
   document.getElementById("dirShopEditSubBtn").onclick = async () => {
@@ -2763,9 +2916,9 @@ window.mountDirectoryTwoTierPicker = function({ mountId, scopeKey = "shop_dir", 
     const nextSub = prompt("ကဏ္ဍခွဲ စာသားပြင်ဆင်ရန်:", oldSub);
     if (!nextSub || !nextSub.trim() || nextSub.trim() === oldSub) return;
     const clean = nextSub.trim();
-    window.__dirTrees[scopeKey][m] = (window.__dirTrees[scopeKey][m] || []).map((x) => (x === oldSub ? clean : x));
-    syncDirDropdownsForScope(scopeKey, m, clean);
-    await set(ref(db, fbPath), window.__dirTrees[scopeKey]);
+    window.__dirTrees[norm][m] = (window.__dirTrees[norm][m] || []).map((x) => (x === oldSub ? clean : x));
+    syncDirDropdownsForScope(norm, m, clean);
+    await set(ref(db, fbPath), window.__dirTrees[norm]);
   };
 
   document.getElementById("dirShopDelSubBtn").onclick = async () => {
@@ -2773,29 +2926,14 @@ window.mountDirectoryTwoTierPicker = function({ mountId, scopeKey = "shop_dir", 
     const targetSub = subSel?.value;
     if (!m || !targetSub) return alert("ဖျက်လိုသော ကဏ္ဍခွဲကို အရင်ရွေးပါ။");
     if (!confirm(`"${targetSub}" ကို ဖျက်မှာသေချာပါသလား?`)) return;
-    const next = (window.__dirTrees[scopeKey][m] || []).filter((x) => x !== targetSub && x !== "_empty");
-    window.__dirTrees[scopeKey][m] = next.length ? next : ["_empty"];
-    syncDirDropdownsForScope(scopeKey, m, "");
-    await set(ref(db, fbPath), window.__dirTrees[scopeKey]);
+    const next = (window.__dirTrees[norm][m] || []).filter((x) => x !== targetSub && x !== "_empty");
+    window.__dirTrees[norm][m] = next.length ? next : ["_empty"];
+    syncDirDropdownsForScope(norm, m, "");
+    await set(ref(db, fbPath), window.__dirTrees[norm]);
   };
 };
 
-window.initDirShopTwoTierUI = function(existingExtra = {}) {
-  const box = document.querySelector("#dynamicCategoryFields .dyn-box");
-  if (!box) return;
-  const oldSubBox = box.querySelector('div[style*="background:#F0F9FF"]');
-  if (oldSubBox) {
-    const mount = document.createElement("div");
-    mount.id = "shopDirTwoTierMount";
-    oldSubBox.replaceWith(mount);
-    window.mountDirectoryTwoTierPicker({
-      mountId: "shopDirTwoTierMount",
-      scopeKey: "shop_dir",
-      placeholderSub: "ကဏ္ဍခွဲအသစ် ထည့်ရန် (ဥပမာ - နှုတ်ခမ်းနီ)",
-      existingExtra
-    });
-  }
-};
+window.initDirShopTwoTierUI = function() {};
 
 function bindSettingsTreeManager({ treeGetter, treeSetter, pathGetter, mainSelId, addMainBtnId, editMainBtnId, delMainBtnId, subInpId, addSubBtnId, chipsBoxId, onAfterChange }) {
   const mainSel = document.getElementById(mainSelId);
@@ -3002,12 +3140,30 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, pathGetter, mainSelId
   });
 
   const scopeSel = document.getElementById("dirTreeScopeSelect");
-  const getScope = () => scopeSel?.value || "shop_dir";
+  function populateScopeSelector() {
+    if (!scopeSel) return;
+    const prev = scopeSel.value || "shop_dir";
+    const list = Array.isArray(orderedCategories) && orderedCategories.length ? orderedCategories : DEFAULT_CATEGORIES_ARR;
+    scopeSel.innerHTML = list.map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("");
+    if (list.some((c) => c.id === prev)) scopeSel.value = prev;
+  }
+  populateScopeSelector();
+  onValue(ref(db, "settings/category_order"), () => {
+    populateScopeSelector();
+    renderDirTreeMgr();
+  });
+
+  const getScope = () => normalizeCategoryKey(scopeSel?.value || "shop_dir") || "shop_dir";
 
   const renderDirTreeMgr = bindSettingsTreeManager({
-    treeGetter: () => window.__dirTrees[getScope()] || {},
+    treeGetter: () => {
+      const sc = getScope();
+      ensureScopeSubscribed(sc);
+      if (!window.__dirTrees[sc]) window.__dirTrees[sc] = JSON.parse(JSON.stringify(getDefaultTreeForScope(sc)));
+      return window.__dirTrees[sc];
+    },
     treeSetter: (t) => { window.__dirTrees[getScope()] = t; },
-    pathGetter: () => DIR_FIREBASE_PATHS[getScope()],
+    pathGetter: () => getDirTreeFirebasePath(getScope()),
     mainSelId: "dirTreeMainCat",
     addMainBtnId: "dirTreeAddMainBtn",
     editMainBtnId: "dirTreeEditMainBtn",
@@ -3021,8 +3177,12 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, pathGetter, mainSelId
       syncDirDropdownsForScope(window.__activeDirScope || "shop_dir", m, s);
     }
   });
+  window.__refreshSettingsDirTreeMgr = renderDirTreeMgr;
 
-  if (scopeSel) scopeSel.onchange = () => renderDirTreeMgr();
+  if (scopeSel) scopeSel.onchange = () => {
+    ensureScopeSubscribed(getScope());
+    renderDirTreeMgr();
+  };
 
   onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
     const val = snap.val();
@@ -3035,20 +3195,6 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, pathGetter, mainSelId
     renderEcomTreeMgr();
   });
 
-  Object.entries(DIR_FIREBASE_PATHS).forEach(([scKey, fbPath]) => {
-    onValue(ref(db, fbPath), (snap) => {
-      const val = snap.val();
-      if (val && typeof val === "object") {
-        window.__dirTrees[scKey] = normalizeTreeObject(val, window.__DEFAULT_DIR_TREES[scKey]);
-      } else {
-        set(ref(db, fbPath), window.__DEFAULT_DIR_TREES[scKey]).catch(() => {});
-      }
-      if ((window.__activeDirScope || "shop_dir") === scKey) {
-        const curM = document.getElementById("dirShopMainSelect")?.value || "";
-        const curS = document.getElementById("dirShopSubSelect")?.value || "";
-        syncDirDropdownsForScope(scKey, curM, curS);
-      }
-      if (getScope() === scKey) renderDirTreeMgr();
-    });
-  });
+  ["shop_dir", "cafe_drink", "hospital"].forEach(ensureScopeSubscribed);
+  renderDirTreeMgr();
 })();
