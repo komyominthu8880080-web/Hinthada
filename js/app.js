@@ -2313,7 +2313,18 @@ window.renderDirShopChildPills = function() {
   }
 
   const tree = window.__DIR_SHOP_TREE || {};
-  const subs = (Array.isArray(tree[currentSubFilter]) ? tree[currentSubFilter] : []).filter((x) => x !== "_empty");
+  // Match exact key OR emoji-stripped text key (e.g. "👗 အဝတ်အထည်" vs "အဝတ်အထည်")
+  const cleanSelected = splitIconAndText(currentSubFilter).text.toLowerCase();
+  let matchedSubs = Array.isArray(tree[currentSubFilter]) ? tree[currentSubFilter] : null;
+  if (!matchedSubs) {
+    for (const [k, arr] of Object.entries(tree)) {
+      if (splitIconAndText(k).text.toLowerCase() === cleanSelected && Array.isArray(arr)) {
+        matchedSubs = arr;
+        break;
+      }
+    }
+  }
+  const subs = (matchedSubs || []).filter((x) => x && x !== "_empty");
   if (!subs.length) {
     if (dirSubRow) dirSubRow.remove();
     window.__activeDirShopChild = "all";
@@ -2464,6 +2475,7 @@ onValue(ref(db, "settings/dir_shop_category_tree"), (snap) => {
       subCategoriesMap.shop_dir = [...new Set(allLabels)];
       if (currentCategory === "shop_dir") {
         renderSmartFilterBar();
+        if (typeof window.renderDirShopChildPills === "function") window.renderDirShopChildPills();
         renderCards();
       }
     }
