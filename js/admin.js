@@ -1053,6 +1053,23 @@ document.getElementById("lCategory")?.addEventListener("change", (e) => {
 async function collectDynamicExtraData(catId) {
   const normCat = normalizeCategoryKey(catId);
 
+  if (normCat === "shop_dir") {
+    const mainVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const subVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
+    const sub_types = [mainVal, subVal].filter(Boolean);
+    const items = [...document.querySelectorAll("#shopItemsContainer .shop-item-txt")].map((i) => i.value.trim()).filter(Boolean);
+    return {
+      main_sub_category: mainVal,
+      sub_sub_category: subVal,
+      sub_types,
+      shop_type: document.getElementById("ext_shop_type")?.value.trim() || "",
+      hours: document.getElementById("ext_shop_hours")?.value.trim() || "",
+      off_days: document.getElementById("ext_shop_off")?.value.trim() || "",
+      items
+    };
+  }
+
+
   if (normCat === "ambulance") {
     return { service_info: document.getElementById("ext_amb_service")?.value.trim() || "" };
   }
@@ -1163,18 +1180,6 @@ async function collectDynamicExtraData(catId) {
       service_area: document.getElementById("ext_owai_area")?.value.trim() || "",
       rate_info: document.getElementById("ext_owai_rate")?.value.trim() || "",
       available_24h: !!document.getElementById("ext_owai_24h")?.checked
-    };
-  }
-
-  if (normCat === "shop_dir") {
-    const sub_types = [...document.querySelectorAll(".shop-sub-chk:checked")].map((c) => c.value);
-    const items = [...document.querySelectorAll("#shopItemsContainer .shop-item-txt")].map((i) => i.value.trim()).filter(Boolean);
-    return {
-      sub_types,
-      shop_type: document.getElementById("ext_shop_type")?.value.trim() || "",
-      hours: document.getElementById("ext_shop_hours")?.value.trim() || "",
-      off_days: document.getElementById("ext_shop_off")?.value.trim() || "",
-      items
     };
   }
 
@@ -2689,7 +2694,7 @@ window.initDirShopTwoTierUI = function(existingExtra = {}) {
     if (!name || !name.trim()) return;
     const clean = name.trim();
     if (!window.__dirShopCategoryTree[clean]) {
-      window.__dirShopCategoryTree[clean] = [];
+      window.__dirShopCategoryTree[clean] = ["အထွေထွေ"];
       await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
     }
     syncDirShopDropdowns(clean, "");
@@ -2814,7 +2819,7 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     const clean = name.trim();
     const t = treeGetter();
     if (!t[clean]) {
-      t[clean] = [];
+      t[clean] = ["အထွေထွေ"];
       treeSetter(t);
       await set(ref(db, firebasePath), t);
     }
@@ -2883,7 +2888,7 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     if (!name || !name.trim()) return;
     const clean = name.trim();
     if (!window.__ecomCategoryTree[clean]) {
-      window.__ecomCategoryTree[clean] = [];
+      window.__ecomCategoryTree[clean] = ["အထွေထွေ"];
       await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
     }
     syncEcomMainAndSubDropdowns(clean, "");
@@ -2987,7 +2992,9 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     } else {
       set(ref(db, "settings/dir_shop_category_tree"), window.__DEFAULT_DIR_SHOP_TREE).catch(() => {});
     }
-    syncDirShopDropdowns();
+    const curDirMain = document.getElementById("dirShopMainSelect")?.value || "";
+    const curDirSub = document.getElementById("dirShopSubSelect")?.value || "";
+    syncDirShopDropdowns(curDirMain, curDirSub);
     renderDirTreeMgr();
   });
 })();
