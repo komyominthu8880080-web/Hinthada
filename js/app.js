@@ -1951,6 +1951,7 @@ document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
 updateCartBadge();
 renderCitySelector();
 renderCategoryGrid();
+renderSmartFilterBar();
 renderRecentStrip();
 renderCards();
 
@@ -2312,7 +2313,7 @@ window.renderDirShopChildPills = function() {
   }
 
   const tree = window.__DIR_SHOP_TREE || {};
-  const subs = Array.isArray(tree[currentSubFilter]) ? tree[currentSubFilter] : [];
+  const subs = (Array.isArray(tree[currentSubFilter]) ? tree[currentSubFilter] : []).filter((x) => x !== "_empty");
   if (!subs.length) {
     if (dirSubRow) dirSubRow.remove();
     window.__activeDirShopChild = "all";
@@ -2364,7 +2365,7 @@ window.renderShopSubCategoryPills = function() {
     delivery: "Delivery"
   };
   const activeMain = idToMain[currentCategory] || currentCategory;
-  const subs = window.__STORE_CATEGORY_TREE?.[activeMain] || [];
+  const subs = (window.__STORE_CATEGORY_TREE?.[activeMain] || []).filter((x) => x !== "_empty");
   if (!subs.length) {
     if (pillRow) pillRow.remove();
     return;
@@ -2457,7 +2458,7 @@ onValue(ref(db, "settings/dir_shop_category_tree"), (snap) => {
     const allLabels = [];
     Object.entries(val).forEach(([mainLbl, subArr]) => {
       allLabels.push(mainLbl);
-      if (Array.isArray(subArr)) subArr.forEach((s) => allLabels.push(s));
+      if (Array.isArray(subArr)) subArr.filter((s) => s !== "_empty").forEach((s) => allLabels.push(s));
     });
     if (allLabels.length) {
       subCategoriesMap.shop_dir = [...new Set(allLabels)];

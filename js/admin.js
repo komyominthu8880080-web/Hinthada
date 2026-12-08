@@ -2579,7 +2579,7 @@ onValue(ref(db, "settings/ecom_categories"), (snap) => {
 });
 
 // =========================================================
-// TWO-TIER MAIN + SUB-CATEGORY TREE ENGINE (FULL CRUD: E-COM & DIRECTORY)
+// TWO-TIER MAIN + SUB-CATEGORY TREE ENGINE (ROCK-SOLID CRUD)
 // =========================================================
 window.__DEFAULT_CATEGORY_TREE = {
   "အစားအသောက်": ["ကိတ်မုန့်", "အအေး/ကော်ဖီ", "ထမင်း/ဟင်း", "အကြော်/အကင်", "မုန့်မျိုးစုံ"],
@@ -2595,11 +2595,24 @@ window.__DEFAULT_DIR_SHOP_TREE = {
   "💄 အလှကုန်": ["နှုတ်ခမ်းနီ/မိတ်ကပ်", "အသားအရေထိန်းသိမ်းမှု", "ရေမွှေး"],
   "🧴 လူသုံးကုန်": ["ဆပ်ပြာ/ခေါင်းလျှော်ရည်", "အိမ်သုံးပစ္စည်း"],
   "📱 Phone": ["ဖုန်းအရောင်းဆိုင်", "ဖုန်းပြုပြင်ရေး", "ဖုန်းအပိုပစ္စည်း"],
-  "�� အဝတ်အထည်": ["အမျိုးသမီးဝတ်", "အမျိုးသားဝတ်", "ကလေးဝတ်"],
+  "👗 အဝတ်အထည်": ["ပိုးထည်ချည်ထည်", "အမျိုးသမီးဝတ်", "အမျိုးသားဝတ်", "ကလေးဝတ်"],
   "💊 ဆေးဆိုင်": ["အနောက်တိုင်းဆေး", "တိုင်းရင်းဆေး"],
-  "🎁 လက်ဆောင်/မုန့်": ["လက်ဆောင်ပစ္စည်း", "မုန့်မျိုးစုံ"]
+  "�� လက်ဆောင်/မုန့်": ["လက်ဆောင်ပစ္စည်း", "မုန့်မျိုးစုံ"]
 };
 window.__dirShopCategoryTree = JSON.parse(JSON.stringify(window.__DEFAULT_DIR_SHOP_TREE));
+
+function normalizeTreeObject(rawObj, fallbackObj) {
+  if (!rawObj || typeof rawObj !== "object") return JSON.parse(JSON.stringify(fallbackObj));
+  const out = {};
+  for (const [k, v] of Object.entries(rawObj)) {
+    const cleanKey = String(k || "").trim();
+    if (!cleanKey) continue;
+    if (Array.isArray(v)) out[cleanKey] = v.map((x) => String(x || "").trim()).filter(Boolean);
+    else if (v && typeof v === "object") out[cleanKey] = Object.values(v).map((x) => String(x || "").trim()).filter(Boolean);
+    else out[cleanKey] = [];
+  }
+  return Object.keys(out).length ? out : JSON.parse(JSON.stringify(fallbackObj));
+}
 
 function syncEcomMainAndSubDropdowns(selectedMain = "", selectedSub = "") {
   const tree = window.__ecomCategoryTree || window.__DEFAULT_CATEGORY_TREE;
@@ -2608,12 +2621,19 @@ function syncEcomMainAndSubDropdowns(selectedMain = "", selectedSub = "") {
   const subSel = document.getElementById("pSubCatSelect");
   if (!mainSel || !subSel) return;
 
-  const targetMain = selectedMain && tree[selectedMain] ? selectedMain : (tree[mainSel.value] ? mainSel.value : mainKeys[0] || "အစားအသောက်");
-  mainSel.innerHTML = mainKeys.map((k) => `<option value="${esc(k)}" ${k === targetMain ? "selected" : ""}>${esc(k)}</option>`).join("");
+  const targetMain = selectedMain && Object.prototype.hasOwnProperty.call(tree, selectedMain)
+    ? selectedMain
+    : (Object.prototype.hasOwnProperty.call(tree, mainSel.value) ? mainSel.value : (mainKeys[0] || "အစားအသောက်"));
 
-  const subs = Array.isArray(tree[targetMain]) ? tree[targetMain] : [];
+  mainSel.innerHTML = mainKeys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
+  mainSel.value = targetMain;
+
+  const subs = (Array.isArray(tree[targetMain]) ? tree[targetMain] : []).filter((s) => s !== "_empty");
   subSel.innerHTML = `<option value="">-- ကဏ္ဍခွဲ မရွေးပါ (ပင်မကဏ္ဍအားလုံး) --</option>` +
-    subs.map((s) => `<option value="${esc(s)}" ${s === selectedSub ? "selected" : ""}>${esc(s)}</option>`).join("");
+    subs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  if (selectedSub && subs.includes(selectedSub)) {
+    subSel.value = selectedSub;
+  }
 }
 
 function readTwoTierCategory_p() {
@@ -2631,10 +2651,10 @@ function fillTwoTierCategory_p(p = {}) {
 
   if (!main) {
     for (const c of rawCats) {
-      if (tree[c]) { main = c; break; }
+      if (Object.prototype.hasOwnProperty.call(tree, c)) { main = c; break; }
     }
     for (const c of rawCats) {
-      if (!tree[c]) {
+      if (!Object.prototype.hasOwnProperty.call(tree, c)) {
         for (const [mKey, subArr] of Object.entries(tree)) {
           if (Array.isArray(subArr) && subArr.includes(c)) {
             if (!main) main = mKey;
@@ -2656,12 +2676,19 @@ function syncDirShopDropdowns(selectedMain = "", selectedSub = "") {
   const subSel = document.getElementById("dirShopSubSelect");
   if (!mainSel || !subSel) return;
 
-  const targetMain = selectedMain && tree[selectedMain] ? selectedMain : (tree[mainSel.value] ? mainSel.value : mainKeys[0] || "");
-  mainSel.innerHTML = mainKeys.map((k) => `<option value="${esc(k)}" ${k === targetMain ? "selected" : ""}>${esc(k)}</option>`).join("");
+  const targetMain = selectedMain && Object.prototype.hasOwnProperty.call(tree, selectedMain)
+    ? selectedMain
+    : (Object.prototype.hasOwnProperty.call(tree, mainSel.value) ? mainSel.value : (mainKeys[0] || ""));
 
-  const subs = Array.isArray(tree[targetMain]) ? tree[targetMain] : [];
+  mainSel.innerHTML = mainKeys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
+  if (targetMain) mainSel.value = targetMain;
+
+  const subs = (Array.isArray(tree[targetMain]) ? tree[targetMain] : []).filter((s) => s !== "_empty");
   subSel.innerHTML = `<option value="">-- ကဏ္ဍခွဲ မရွေးပါ (ပင်မကဏ္ဍအားလုံး) --</option>` +
-    subs.map((s) => `<option value="${esc(s)}" ${s === selectedSub ? "selected" : ""}>${esc(s)}</option>`).join("");
+    subs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  if (selectedSub && subs.includes(selectedSub)) {
+    subSel.value = selectedSub;
+  }
 }
 
 window.initDirShopTwoTierUI = function(existingExtra = {}) {
@@ -2672,7 +2699,7 @@ window.initDirShopTwoTierUI = function(existingExtra = {}) {
 
   if (!initMain && subTypes.length) {
     for (const st of subTypes) {
-      if (tree[st]) { initMain = st; break; }
+      if (Object.prototype.hasOwnProperty.call(tree, st)) { initMain = st; break; }
       for (const [mKey, sArr] of Object.entries(tree)) {
         if (Array.isArray(sArr) && sArr.includes(st)) {
           initMain = mKey;
@@ -2683,62 +2710,91 @@ window.initDirShopTwoTierUI = function(existingExtra = {}) {
     }
     if (!initMain) initMain = subTypes[0];
   }
+
+  // If saved listing had a main/sub category not yet in tree, auto-preserve it so it never vanishes
+  if (initMain && !Object.prototype.hasOwnProperty.call(tree, initMain)) {
+    window.__dirShopCategoryTree[initMain] = initSub ? [initSub] : ["_empty"];
+  } else if (initMain && initSub && !(window.__dirShopCategoryTree[initMain] || []).includes(initSub)) {
+    window.__dirShopCategoryTree[initMain] = [...(window.__dirShopCategoryTree[initMain] || []), initSub];
+  }
+
   syncDirShopDropdowns(initMain, initSub);
 
   const mainSel = document.getElementById("dirShopMainSelect");
   const subSel = document.getElementById("dirShopSubSelect");
-  mainSel?.addEventListener("change", () => syncDirShopDropdowns(mainSel.value, ""));
+  if (mainSel) mainSel.onchange = () => syncDirShopDropdowns(mainSel.value, "");
 
-  document.getElementById("dirShopAddMainBtn")?.addEventListener("click", async () => {
+  const addMainBtn = document.getElementById("dirShopAddMainBtn");
+  if (addMainBtn) addMainBtn.onclick = async () => {
     const name = prompt("ဆိုင်ပင်မကဏ္ဍ အသစ်နာမည် ရိုက်ထည့်ပါ (ဥပမာ - 💻 Computer):");
     if (!name || !name.trim()) return;
     const clean = name.trim();
-    if (!window.__dirShopCategoryTree[clean]) {
-      window.__dirShopCategoryTree[clean] = ["အထွေထွေ"];
-      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    if (!Object.prototype.hasOwnProperty.call(window.__dirShopCategoryTree, clean)) {
+      window.__dirShopCategoryTree[clean] = ["_empty"];
     }
     syncDirShopDropdowns(clean, "");
-  });
+    try {
+      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    } catch (e) {
+      alert("Firebase သိမ်းမရပါ: " + e.message);
+    }
+  };
 
-  document.getElementById("dirShopEditMainBtn")?.addEventListener("click", async () => {
+  const editMainBtn = document.getElementById("dirShopEditMainBtn");
+  if (editMainBtn) editMainBtn.onclick = async () => {
     const oldMain = mainSel?.value;
     if (!oldMain) return;
     const nextMain = prompt("ပင်မကဏ္ဍ စာသားပြင်ဆင်ရန်:", oldMain);
     if (!nextMain || !nextMain.trim() || nextMain.trim() === oldMain) return;
     const clean = nextMain.trim();
+    const curSub = subSel?.value || "";
     const rebuilt = {};
     for (const [k, v] of Object.entries(window.__dirShopCategoryTree)) {
       rebuilt[k === oldMain ? clean : k] = v;
     }
     window.__dirShopCategoryTree = rebuilt;
-    await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
-    syncDirShopDropdowns(clean, subSel?.value || "");
-  });
+    syncDirShopDropdowns(clean, curSub);
+    try {
+      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    } catch (e) {
+      alert("Firebase သိမ်းမရပါ: " + e.message);
+    }
+  };
 
-  document.getElementById("dirShopDelMainBtn")?.addEventListener("click", async () => {
+  const delMainBtn = document.getElementById("dirShopDelMainBtn");
+  if (delMainBtn) delMainBtn.onclick = async () => {
     const target = mainSel?.value;
     if (!target || Object.keys(window.__dirShopCategoryTree).length <= 1) return;
     if (!confirm(`"${target}" ပင်မကဏ္ဍကို ဖျက်ပစ်မှာ သေချာပါသလား?`)) return;
     delete window.__dirShopCategoryTree[target];
-    await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
     syncDirShopDropdowns("", "");
-  });
+    try {
+      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    } catch (e) {
+      alert("Firebase သိမ်းမရပါ: " + e.message);
+    }
+  };
 
-  document.getElementById("dirShopAddSubBtn")?.addEventListener("click", async () => {
+  const addSubBtn = document.getElementById("dirShopAddSubBtn");
+  if (addSubBtn) addSubBtn.onclick = async () => {
     const m = mainSel?.value;
     const inp = document.getElementById("dirShopNewSubInput");
     const val = (inp?.value || "").trim();
     if (!m || !val) return;
-    const cur = Array.isArray(window.__dirShopCategoryTree[m]) ? window.__dirShopCategoryTree[m] : [];
-    if (!cur.includes(val)) {
-      window.__dirShopCategoryTree[m] = [...cur, val];
-      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
-    }
+    const cur = (Array.isArray(window.__dirShopCategoryTree[m]) ? window.__dirShopCategoryTree[m] : []).filter((x) => x !== "_empty");
+    if (!cur.includes(val)) cur.push(val);
+    window.__dirShopCategoryTree[m] = cur.length ? cur : ["_empty"];
     syncDirShopDropdowns(m, val);
     if (inp) inp.value = "";
-  });
+    try {
+      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    } catch (e) {
+      alert("Firebase သိမ်းမရပါ: " + e.message);
+    }
+  };
 
-  document.getElementById("dirShopEditSubBtn")?.addEventListener("click", async () => {
+  const editSubBtn = document.getElementById("dirShopEditSubBtn");
+  if (editSubBtn) editSubBtn.onclick = async () => {
     const m = mainSel?.value;
     const oldSub = subSel?.value;
     if (!m || !oldSub) return alert("ပြင်ဆင်လိုသော ကဏ္ဍခွဲကို အရင်ရွေးပါ။");
@@ -2746,19 +2802,29 @@ window.initDirShopTwoTierUI = function(existingExtra = {}) {
     if (!nextSub || !nextSub.trim() || nextSub.trim() === oldSub) return;
     const clean = nextSub.trim();
     window.__dirShopCategoryTree[m] = (window.__dirShopCategoryTree[m] || []).map((x) => (x === oldSub ? clean : x));
-    await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
     syncDirShopDropdowns(m, clean);
-  });
+    try {
+      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    } catch (e) {
+      alert("Firebase သိမ်းမရပါ: " + e.message);
+    }
+  };
 
-  document.getElementById("dirShopDelSubBtn")?.addEventListener("click", async () => {
+  const delSubBtn = document.getElementById("dirShopDelSubBtn");
+  if (delSubBtn) delSubBtn.onclick = async () => {
     const m = mainSel?.value;
     const targetSub = subSel?.value;
     if (!m || !targetSub) return alert("ဖျက်လိုသော ကဏ္ဍခွဲကို အရင်ရွေးပါ။");
     if (!confirm(`"${targetSub}" ကို ဖျက်မှာသေချာပါသလား?`)) return;
-    window.__dirShopCategoryTree[m] = (window.__dirShopCategoryTree[m] || []).filter((x) => x !== targetSub);
-    await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    const next = (window.__dirShopCategoryTree[m] || []).filter((x) => x !== targetSub && x !== "_empty");
+    window.__dirShopCategoryTree[m] = next.length ? next : ["_empty"];
     syncDirShopDropdowns(m, "");
-  });
+    try {
+      await set(ref(db, "settings/dir_shop_category_tree"), window.__dirShopCategoryTree);
+    } catch (e) {
+      alert("Firebase သိမ်းမရပါ: " + e.message);
+    }
+  };
 };
 
 // Reusable Admin Settings Tree Manager (for both E-commerce Tree & Directory Shop Tree)
@@ -2771,10 +2837,11 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     const tree = treeGetter();
     const keys = Object.keys(tree);
     if (!mainSel || !chipsBox) return;
-    const curMain = tree[mainSel.value] ? mainSel.value : keys[0] || "";
-    mainSel.innerHTML = keys.map((k) => `<option value="${esc(k)}" ${k === curMain ? "selected" : ""}>${esc(k)}</option>`).join("");
+    const curMain = Object.prototype.hasOwnProperty.call(tree, mainSel.value) ? mainSel.value : (keys[0] || "");
+    mainSel.innerHTML = keys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
+    if (curMain) mainSel.value = curMain;
 
-    const subs = Array.isArray(tree[curMain]) ? tree[curMain] : [];
+    const subs = (Array.isArray(tree[curMain]) ? tree[curMain] : []).filter((s) => s !== "_empty");
     chipsBox.innerHTML = subs.length
       ? subs.map((s) => `
           <span style="display:inline-flex; align-items:center; gap:5px; background:#F1F5F9; color:#0F172A; border:1px solid #CBD5E1; padding:5px 10px; border-radius:999px; font-size:0.82rem; font-weight:700;">
@@ -2794,6 +2861,7 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
         t[curMain] = (t[curMain] || []).map((x) => (x === oldSub ? nextSub.trim() : x));
         treeSetter(t);
         await set(ref(db, firebasePath), t);
+        render();
         if (onAfterChange) onAfterChange();
       };
     });
@@ -2803,32 +2871,36 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
         const target = btn.dataset.delSub;
         if (!confirm(`"${target}" ကို ဖျက်ပစ်မှာ သေချာပါသလား?`)) return;
         const t = treeGetter();
-        t[curMain] = (t[curMain] || []).filter((x) => x !== target);
+        const next = (t[curMain] || []).filter((x) => x !== target && x !== "_empty");
+        t[curMain] = next.length ? next : ["_empty"];
         treeSetter(t);
         await set(ref(db, firebasePath), t);
+        render();
         if (onAfterChange) onAfterChange();
       };
     });
   }
 
-  mainSel?.addEventListener("change", render);
+  if (mainSel) mainSel.onchange = render;
 
-  document.getElementById(addMainBtnId)?.addEventListener("click", async () => {
+  const addM = document.getElementById(addMainBtnId);
+  if (addM) addM.onclick = async () => {
     const name = prompt("ပင်မကဏ္ဍ အသစ်နာမည် ရိုက်ထည့်ပါ:");
     if (!name || !name.trim()) return;
     const clean = name.trim();
     const t = treeGetter();
-    if (!t[clean]) {
-      t[clean] = ["အထွေထွေ"];
+    if (!Object.prototype.hasOwnProperty.call(t, clean)) {
+      t[clean] = ["_empty"];
       treeSetter(t);
       await set(ref(db, firebasePath), t);
     }
     if (mainSel) mainSel.value = clean;
     render();
     if (onAfterChange) onAfterChange();
-  });
+  };
 
-  document.getElementById(editMainBtnId)?.addEventListener("click", async () => {
+  const editM = document.getElementById(editMainBtnId);
+  if (editM) editM.onclick = async () => {
     const oldMain = mainSel?.value;
     if (!oldMain) return;
     const nextMain = prompt("ပင်မကဏ္ဍ စာသားပြင်ဆင်ရန်:", oldMain);
@@ -2844,9 +2916,10 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     if (mainSel) mainSel.value = clean;
     render();
     if (onAfterChange) onAfterChange();
-  });
+  };
 
-  document.getElementById(delMainBtnId)?.addEventListener("click", async () => {
+  const delM = document.getElementById(delMainBtnId);
+  if (delM) delM.onclick = async () => {
     const target = mainSel?.value;
     const t = treeGetter();
     if (!target || Object.keys(t).length <= 1) return;
@@ -2856,74 +2929,77 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     await set(ref(db, firebasePath), t);
     render();
     if (onAfterChange) onAfterChange();
-  });
+  };
 
-  document.getElementById(addSubBtnId)?.addEventListener("click", async () => {
+  const addS = document.getElementById(addSubBtnId);
+  if (addS) addS.onclick = async () => {
     const m = mainSel?.value;
     const val = (subInp?.value || "").trim();
     if (!m || !val) return;
     const t = treeGetter();
-    const cur = Array.isArray(t[m]) ? t[m] : [];
-    if (!cur.includes(val)) {
-      t[m] = [...cur, val];
-      treeSetter(t);
-      await set(ref(db, firebasePath), t);
-    }
+    const cur = (Array.isArray(t[m]) ? t[m] : []).filter((x) => x !== "_empty");
+    if (!cur.includes(val)) cur.push(val);
+    t[m] = cur.length ? cur : ["_empty"];
+    treeSetter(t);
+    await set(ref(db, firebasePath), t);
     if (subInp) subInp.value = "";
     render();
     if (onAfterChange) onAfterChange();
-  });
+  };
 
   return render;
 }
 
 (function initAllTwoTierSystems() {
-  // 1) Product Modal Two-Tier Controls
   const pMainSel = document.getElementById("pMainCatSelect");
   const pSubSel = document.getElementById("pSubCatSelect");
-  pMainSel?.addEventListener("change", () => syncEcomMainAndSubDropdowns(pMainSel.value, ""));
+  if (pMainSel) pMainSel.onchange = () => syncEcomMainAndSubDropdowns(pMainSel.value, "");
 
-  document.getElementById("pAddMainCatBtn")?.addEventListener("click", async () => {
+  const pAddMain = document.getElementById("pAddMainCatBtn");
+  if (pAddMain) pAddMain.onclick = async () => {
     const name = prompt("ပင်မကဏ္ဍ အသစ်နာမည် ရိုက်ထည့်ပါ (ဥပမာ - အလှကုန်):");
     if (!name || !name.trim()) return;
     const clean = name.trim();
-    if (!window.__ecomCategoryTree[clean]) {
-      window.__ecomCategoryTree[clean] = ["အထွေထွေ"];
-      await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
+    if (!Object.prototype.hasOwnProperty.call(window.__ecomCategoryTree, clean)) {
+      window.__ecomCategoryTree[clean] = ["_empty"];
     }
     syncEcomMainAndSubDropdowns(clean, "");
-  });
+    await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
+  };
 
-  document.getElementById("pEditMainCatBtn")?.addEventListener("click", async () => {
+  const pEditMain = document.getElementById("pEditMainCatBtn");
+  if (pEditMain) pEditMain.onclick = async () => {
     const oldMain = pMainSel?.value;
     if (!oldMain) return;
     const nextMain = prompt("ပင်မကဏ္ဍ စာသားပြင်ဆင်ရန်:", oldMain);
     if (!nextMain || !nextMain.trim() || nextMain.trim() === oldMain) return;
     const clean = nextMain.trim();
+    const curSub = pSubSel?.value || "";
     const rebuilt = {};
     for (const [k, v] of Object.entries(window.__ecomCategoryTree)) {
       rebuilt[k === oldMain ? clean : k] = v;
     }
     window.__ecomCategoryTree = rebuilt;
+    syncEcomMainAndSubDropdowns(clean, curSub);
     await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
-    syncEcomMainAndSubDropdowns(clean, pSubSel?.value || "");
-  });
+  };
 
-  document.getElementById("pAddSubCatBtn")?.addEventListener("click", async () => {
+  const pAddSub = document.getElementById("pAddSubCatBtn");
+  if (pAddSub) pAddSub.onclick = async () => {
     const main = pMainSel?.value || "အစားအသောက်";
     const inp = document.getElementById("pNewSubCatInput");
     const val = (inp?.value || "").trim();
     if (!val) return;
-    const cur = Array.isArray(window.__ecomCategoryTree[main]) ? window.__ecomCategoryTree[main] : [];
-    if (!cur.includes(val)) {
-      window.__ecomCategoryTree[main] = [...cur, val];
-      await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
-    }
+    const cur = (Array.isArray(window.__ecomCategoryTree[main]) ? window.__ecomCategoryTree[main] : []).filter((x) => x !== "_empty");
+    if (!cur.includes(val)) cur.push(val);
+    window.__ecomCategoryTree[main] = cur.length ? cur : ["_empty"];
     syncEcomMainAndSubDropdowns(main, val);
     if (inp) inp.value = "";
-  });
+    await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
+  };
 
-  document.getElementById("pEditSubCatBtn")?.addEventListener("click", async () => {
+  const pEditSub = document.getElementById("pEditSubCatBtn");
+  if (pEditSub) pEditSub.onclick = async () => {
     const main = pMainSel?.value;
     const oldSub = pSubSel?.value;
     if (!main || !oldSub) return alert("ပြင်ဆင်လိုသော ကဏ္ဍခွဲကို အရင်ရွေးပါ။");
@@ -2931,21 +3007,22 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     if (!nextSub || !nextSub.trim() || nextSub.trim() === oldSub) return;
     const clean = nextSub.trim();
     window.__ecomCategoryTree[main] = (window.__ecomCategoryTree[main] || []).map((x) => (x === oldSub ? clean : x));
-    await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
     syncEcomMainAndSubDropdowns(main, clean);
-  });
+    await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
+  };
 
-  document.getElementById("pDelSubCatBtn")?.addEventListener("click", async () => {
+  const pDelSub = document.getElementById("pDelSubCatBtn");
+  if (pDelSub) pDelSub.onclick = async () => {
     const main = pMainSel?.value;
     const targetSub = pSubSel?.value;
     if (!main || !targetSub) return alert("ဖျက်လိုသော ကဏ္ဍခွဲကို အရင်ရွေးပါ။");
     if (!confirm(`"${targetSub}" ကို ဖျက်မှာသေချာပါသလား?`)) return;
-    window.__ecomCategoryTree[main] = (window.__ecomCategoryTree[main] || []).filter((x) => x !== targetSub);
-    await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
+    const next = (window.__ecomCategoryTree[main] || []).filter((x) => x !== targetSub && x !== "_empty");
+    window.__ecomCategoryTree[main] = next.length ? next : ["_empty"];
     syncEcomMainAndSubDropdowns(main, "");
-  });
+    await set(ref(db, "settings/ecom_category_tree"), window.__ecomCategoryTree);
+  };
 
-  // 2) Admin Settings Managers
   const renderEcomTreeMgr = bindSettingsTreeManager({
     treeGetter: () => window.__ecomCategoryTree,
     treeSetter: (t) => { window.__ecomCategoryTree = t; },
@@ -2971,13 +3048,17 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
     subInpId: "dirTreeNewSubInput",
     addSubBtnId: "dirTreeAddSubBtn",
     chipsBoxId: "dirTreeSubChips",
-    onAfterChange: () => syncDirShopDropdowns()
+    onAfterChange: () => {
+      const m = document.getElementById("dirShopMainSelect")?.value || "";
+      const s = document.getElementById("dirShopSubSelect")?.value || "";
+      syncDirShopDropdowns(m, s);
+    }
   });
 
   onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
     const val = snap.val();
     if (val && typeof val === "object") {
-      window.__ecomCategoryTree = val;
+      window.__ecomCategoryTree = normalizeTreeObject(val, window.__DEFAULT_CATEGORY_TREE);
     } else {
       set(ref(db, "settings/ecom_category_tree"), window.__DEFAULT_CATEGORY_TREE).catch(() => {});
     }
@@ -2988,7 +3069,7 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, firebasePath, mainSel
   onValue(ref(db, "settings/dir_shop_category_tree"), (snap) => {
     const val = snap.val();
     if (val && typeof val === "object") {
-      window.__dirShopCategoryTree = val;
+      window.__dirShopCategoryTree = normalizeTreeObject(val, window.__DEFAULT_DIR_SHOP_TREE);
     } else {
       set(ref(db, "settings/dir_shop_category_tree"), window.__DEFAULT_DIR_SHOP_TREE).catch(() => {});
     }
