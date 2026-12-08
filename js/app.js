@@ -2332,7 +2332,7 @@ renderSmartFilterBar = function(...args) {
 onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
   const val = snap.val();
   if (val && typeof val === "object") {
-    window.__STORE_CATEGORY_TREE = { ...window.__STORE_CATEGORY_TREE, ...val };
+    window.__STORE_CATEGORY_TREE = val;
   }
   if (currentModule === "shop") {
     renderCategoryGrid();
@@ -2355,4 +2355,26 @@ onValue(ref(db, "products"), (snap) => {
       }).catch(() => {});
     }
   });
+});
+
+
+// Sync Directory Shop Two-Tier Tree into Buyer Storefront subCategoriesMap & Main Grid
+window.__DIR_SHOP_TREE = {};
+onValue(ref(db, "settings/dir_shop_category_tree"), (snap) => {
+  const val = snap.val();
+  if (val && typeof val === "object") {
+    window.__DIR_SHOP_TREE = val;
+    const allLabels = [];
+    Object.entries(val).forEach(([mainLbl, subArr]) => {
+      allLabels.push(mainLbl);
+      if (Array.isArray(subArr)) subArr.forEach((s) => allLabels.push(s));
+    });
+    if (allLabels.length) {
+      subCategoriesMap.shop_dir = [...new Set(allLabels)];
+      if (currentCategory === "shop_dir") {
+        renderSmartFilterBar();
+        renderCards();
+      }
+    }
+  }
 });

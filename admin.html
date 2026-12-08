@@ -301,23 +301,39 @@ if ('serviceWorker' in navigator) {
       </div>
 
       <div class="card" style="border-left:4px solid #7C3AED;">
-        <h3 style="margin-top:0;">🗂️ E-commerce ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ (Sub-Categories) စီမံရန်</h3>
+        <h3 style="margin-top:0;">🗂️ ဈေးရောင်းရန် (E-commerce) ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ စီမံရန်</h3>
         <p style="font-size:0.8rem; color:#475569; margin-top:0;">
-          ပင်မကဏ္ဍတစ်ခုချင်းစီအောက်တွင် <b>ကိတ်မုန့်၊ အအေး၊ အမျိုးသမီးဝတ်</b> စသည့် ကဏ္ဍခွဲများကို ထည့်သွင်း/ဖျက်သိမ်းနိုင်ပါသည်။ ပြင်ဆင်လိုက်သည်နှင့် ဆိုင်ရှင်နှင့် ဝယ်သူ Website တွင် ချက်ချင်း ပြောင်းလဲပါမည်။
+          ပင်မကဏ္ဍ စာသားပြင်ခြင်း/အသစ်တိုးခြင်း/ဖျက်ခြင်း နှင့် ပင်မကဏ္ဍအောက်ရှိ ကဏ္ဍခွဲများကို ✏️ ပြင်၊ ➕ ထည့်၊ ✕ ဖျက် စိတ်ကြိုက်စီမံနိုင်ပါသည်။
         </p>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; align-items:center;">
+          <select id="adminTreeMainCat" style="margin:0; flex:1.4; min-width:150px;"></select>
+          <button type="button" id="adminTreeAddMainBtn" class="btn btn-primary" style="padding:7px 10px; font-size:0.78rem;">➕ ပင်မတိုး</button>
+          <button type="button" id="adminTreeEditMainBtn" class="btn" style="padding:7px 10px; font-size:0.78rem; background:#FEF3C7;">✏️ ပြင်</button>
+          <button type="button" id="adminTreeDelMainBtn" class="btn" style="padding:7px 10px; font-size:0.78rem; background:#FEE2E2; color:#DC2626;">🗑️</button>
+        </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-          <select id="adminTreeMainCat" style="margin:0; flex:1; min-width:160px;">
-            <option value="အစားအသောက်">🍱 အစားအသောက်</option>
-            <option value="ဒေသထွက်ကုန်">🌾 ဒေသထွက်ကုန်</option>
-            <option value="အဝတ်အထည်">👕 အဝတ်အထည်</option>
-            <option value="လျှပ်စစ်/ဖုန်း">📱 လျှပ်စစ်/ဖုန်း</option>
-            <option value="အထွေထွေပစ္စည်း">📦 အထွေထွေပစ္စည်း</option>
-            <option value="Delivery">🛵 Delivery</option>
-          </select>
           <input type="text" id="adminTreeNewSubInput" placeholder="ကဏ္ဍခွဲအမည် (ဥပမာ - ကိတ်မုန့်)" style="margin:0; flex:1.5; min-width:160px;" />
-          <button type="button" id="adminTreeAddSubBtn" class="btn btn-primary">+ ထည့်မည်</button>
+          <button type="button" id="adminTreeAddSubBtn" class="btn btn-primary">+ ကဏ္ဍခွဲထည့်</button>
         </div>
         <div id="adminTreeSubChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div class="card" style="border-left:4px solid #0284C7;">
+        <h3 style="margin-top:0;">🏪 ဆိုင်လိပ်စာ (Directory) ပင်မကဏ္ဍ နှင့် ကဏ္ဍခွဲ စီမံရန်</h3>
+        <p style="font-size:0.8rem; color:#475569; margin-top:0;">
+          ဆိုင်လိပ်စာထည့်သည့်အခါ ရွေးချယ်မည့် <b>ပင်မကဏ္ဍ ➔ ကဏ္ဍခွဲ</b> များကို စိတ်ကြိုက် အတိုး/အပြင်/အဖျက် စီမံနိုင်ပါသည်။
+        </p>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; align-items:center;">
+          <select id="dirTreeMainCat" style="margin:0; flex:1.4; min-width:150px;"></select>
+          <button type="button" id="dirTreeAddMainBtn" class="btn btn-primary" style="padding:7px 10px; font-size:0.78rem;">➕ ပင်မတိုး</button>
+          <button type="button" id="dirTreeEditMainBtn" class="btn" style="padding:7px 10px; font-size:0.78rem; background:#FEF3C7;">✏️ ပြင်</button>
+          <button type="button" id="dirTreeDelMainBtn" class="btn" style="padding:7px 10px; font-size:0.78rem; background:#FEE2E2; color:#DC2626;">🗑️</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <input type="text" id="dirTreeNewSubInput" placeholder="ကဏ္ဍခွဲအမည် (ဥပမာ - နှုတ်ခမ်းနီ / iPhone)" style="margin:0; flex:1.5; min-width:160px;" />
+          <button type="button" id="dirTreeAddSubBtn" class="btn btn-primary">+ ကဏ္ဍခွဲထည့်</button>
+        </div>
+        <div id="dirTreeSubChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
       </div>
 
 <div id="vouchersTable" style="margin-top:10px;"></div>
@@ -500,14 +516,11 @@ if ('serviceWorker' in navigator) {
           <div class="form-row">
             <div>
               <label style="margin-top:0;">၁။ ပင်မကဏ္ဍ (Main Category) *</label>
-              <select id="pMainCatSelect" style="margin:0;">
-                <option value="အစားအသောက်">🍱 အစားအသောက်</option>
-                <option value="ဒေသထွက်ကုန်">🌾 ဒေသထွက်ကုန်</option>
-                <option value="အဝတ်အထည်">👕 အဝတ်အထည်</option>
-                <option value="လျှပ်စစ်/ဖုန်း">📱 လျှပ်စစ်/ဖုန်း</option>
-                <option value="အထွေထွေပစ္စည်း">📦 အထွေထွေပစ္စည်း</option>
-                <option value="Delivery">🛵 Delivery</option>
-              </select>
+              <div style="display:flex; gap:4px; align-items:center;">
+                <select id="pMainCatSelect" style="margin:0; flex:1;"></select>
+                <button type="button" id="pAddMainCatBtn" class="btn btn-primary" style="padding:7px 9px; font-size:0.76rem;" title="ပင်မကဏ္ဍအသစ်ထည့်">➕</button>
+                <button type="button" id="pEditMainCatBtn" class="btn" style="padding:7px 9px; font-size:0.76rem; background:#FEF3C7;" title="ပင်မကဏ္ဍစာသားပြင်">✏️</button>
+              </div>
             </div>
             <div>
               <label style="margin-top:0;">၂။ ကဏ္ဍခွဲ (Sub-Category)</label>
@@ -516,9 +529,11 @@ if ('serviceWorker' in navigator) {
               </select>
             </div>
           </div>
-          <div style="margin-top:8px; display:flex; gap:6px;">
-            <input type="text" id="pNewSubCatInput" placeholder="ကဏ္ဍခွဲအသစ် ထည့်ရန် (ဥပမာ - ကိတ်မုန့်)" style="margin:0; flex:1; font-size:0.82rem; padding:6px 10px;" />
-            <button type="button" id="pAddSubCatBtn" class="btn btn-secondary" style="padding:6px 12px; font-size:0.8rem;">+ ကဏ္ဍခွဲထည့်</button>
+          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="text" id="pNewSubCatInput" placeholder="ကဏ္ဍခွဲအသစ် ထည့်ရန် (ဥပမာ - ကိတ်မုန့်)" style="margin:0; flex:1; min-width:140px; font-size:0.82rem; padding:6px 10px;" />
+            <button type="button" id="pAddSubCatBtn" class="btn btn-secondary" style="padding:6px 10px; font-size:0.78rem;">+ ကဏ္ဍခွဲထည့်</button>
+            <button type="button" id="pEditSubCatBtn" class="btn" style="padding:6px 9px; font-size:0.78rem; background:#FEF3C7;" title="ရွေးထားသော ကဏ္ဍခွဲစာသားပြင်">✏️ ပြင်</button>
+            <button type="button" id="pDelSubCatBtn" class="btn" style="padding:6px 9px; font-size:0.78rem; background:#FEE2E2; color:#DC2626;" title="ရွေးထားသော ကဏ္ဍခွဲဖျက်">🗑️</button>
           </div>
         </div>
         <div id="adminEcomCatChips" style="display:none;"></div>
@@ -639,6 +654,6 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=1796553792"></script>
+  <script type="module" src="/js/admin.js?v=1796717730"></script>
 </body>
 </html>

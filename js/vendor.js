@@ -616,8 +616,9 @@ function syncSubCatDropdown_vp(selectedMain, selectedSub = "") {
   const mainSel = document.getElementById("vpMainCatSelect");
   const subSel = document.getElementById("vpSubCatSelect");
   if (!mainSel || !subSel) return;
-  const mainVal = selectedMain || mainSel.value || "အစားအသောက်";
-  if (mainSel.value !== mainVal) mainSel.value = mainVal;
+  const keys = Object.keys(window.__ecomCategoryTree || {});
+  const mainVal = selectedMain && window.__ecomCategoryTree[selectedMain] ? selectedMain : (window.__ecomCategoryTree[mainSel.value] ? mainSel.value : keys[0] || "အစားအသောက်");
+  mainSel.innerHTML = keys.map((k) => `<option value="${k}" ${k === mainVal ? "selected" : ""}>${k}</option>`).join("");
   const subs = Array.isArray(window.__ecomCategoryTree[mainVal]) ? window.__ecomCategoryTree[mainVal] : [];
   subSel.innerHTML = `<option value="">-- ကဏ္ဍခွဲ မရွေးပါ (ပင်မကဏ္ဍအားလုံး) --</option>` +
     subs.map((s) => `<option value="${s}" ${s === selectedSub ? "selected" : ""}>${s}</option>`).join("");
@@ -687,7 +688,7 @@ function fillTwoTierCategory_vp(p = {}) {
   onValue(ref(db, "settings/ecom_category_tree"), (snap) => {
     const val = snap.val();
     if (val && typeof val === "object") {
-      window.__ecomCategoryTree = { ...window.__DEFAULT_CATEGORY_TREE, ...val };
+      window.__ecomCategoryTree = val;
     } else {
       set(ref(db, "settings/ecom_category_tree"), window.__DEFAULT_CATEGORY_TREE).catch(() => {});
     }
