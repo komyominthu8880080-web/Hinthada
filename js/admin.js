@@ -738,6 +738,99 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
   }
 
 
+  if (normCat === "cafe_drink") {
+    box.innerHTML = `
+      <div class="dyn-box">
+        <h3>☕ အစားအသောက်ဆိုင် အချက်အလက်များ</h3>
+        <div id="cafeTwoTierMount"></div>
+        <div class="dyn-row" style="margin-bottom:8px;">
+          <label class="chk-pill"><input type="checkbox" id="ext_cafe_delivery" ${existingExtra.has_delivery ? "checked" : ""} /> 🛵 Delivery</label>
+          <input type="text" id="ext_cafe_hours" placeholder="🕒 ဆိုင်ဖွင့်ချိန် - ပိတ်ချိန်" value="${esc(existingExtra.hours || "")}" />
+        </div>
+        <label><b>🍹 သောက်ကောင်းသည့် Drinks များနှင့် ဈေးနှုန်း</b></label>
+        <div id="cafeDrinksContainer"></div>
+        <button type="button" class="btn-mini" id="addCafeDrinkBtn" style="margin-bottom:8px;">➕ Drink ထပ်တိုးရန်</button>
+        <label style="display:block;"><b>🍰 စားကောင်းသည့် အစားအစာ / မုန့် နှင့် ဈေးနှုန်း</b></label>
+        <div id="cafeFoodsContainer"></div>
+        <button type="button" class="btn-mini" id="addCafeFoodBtn">➕ အစားအစာ / မုန့် ထပ်တိုးရန်</button>
+      </div>
+    `;
+    if (typeof window.mountDirectoryTwoTierPicker === "function") {
+      window.mountDirectoryTwoTierPicker({
+        mountId: "cafeTwoTierMount",
+        scopeKey: "cafe_drink",
+        placeholderSub: "ကဏ္ဍခွဲအသစ် ထည့်ရန် (ဥပမာ - Iced Latte / Bubble Tea)",
+        existingExtra
+      });
+    }
+    const addDrink = (d = {}) =>
+      addRepeaterRow("cafeDrinksContainer", `<div class="dyn-row"><input type="text" class="drink-name" placeholder="Coffee / Drink အမည်" value="${esc(d.name || "")}" /><input type="text" class="drink-price" placeholder="ဈေးနှုန်း (ကျပ်)" value="${esc(d.price || "")}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
+    const addFood = (f = {}) =>
+      addRepeaterRow("cafeFoodsContainer", `<div class="dyn-row"><input type="text" class="menu-name" placeholder="အစားအစာ / မုန့် အမည်" value="${esc(f.name || "")}" /><input type="text" class="menu-price" placeholder="ဈေးနှုန်း (ကျပ်)" value="${esc(f.price || "")}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
+    (existingExtra.drinks?.length ? existingExtra.drinks : [{}]).forEach(addDrink);
+    (existingExtra.foods?.length ? existingExtra.foods : [{}]).forEach(addFood);
+    document.getElementById("addCafeDrinkBtn").onclick = () => addDrink({});
+    document.getElementById("addCafeFoodBtn").onclick = () => addFood({});
+    return;
+  }
+
+  if (normCat === "hospital") {
+    box.innerHTML = `
+      <div class="dyn-box">
+        <h3>🏥 ဆေးရုံ / ဆေးခန်း အချက်အလက်များ</h3>
+        <div id="hospTwoTierMount"></div>
+        <div class="dyn-row" style="margin-bottom:8px;">
+          <input type="text" id="ext_hosp_hours" placeholder="🕒 ဖွင့်ချိန် - ပိတ်ချိန် (ဥပမာ - ၂၄ နာရီ / 8:00 AM - 8:00 PM)" value="${esc(existingExtra.hours || "")}" />
+          <input type="text" id="ext_hosp_booking" placeholder="📋 Booking / စမ်းသပ်ခ မှတ်ချက် (ဥပမာ - ဖုန်းကြိုဆက်နိုင်သည်)" value="${esc(existingExtra.booking_note || "")}" />
+        </div>
+        <div id="hospExtraContainer" style="margin-bottom:8px;"></div>
+        <button type="button" class="btn-mini" id="addHospExtraBtn" style="margin-bottom:10px;">➕ အခြားဝန်ဆောင်မှု / အချက်အလက် ထပ်တိုးရန်</button>
+        <div id="doctorsContainer"></div>
+        <button type="button" class="btn-mini" id="addDoctorBtn">➕ ဆရာဝန် / ဆရာမ အချိန်ဇယား ထပ်တိုးရန်</button>
+      </div>
+    `;
+    if (typeof window.mountDirectoryTwoTierPicker === "function") {
+      window.mountDirectoryTwoTierPicker({
+        mountId: "hospTwoTierMount",
+        scopeKey: "hospital",
+        placeholderSub: "ကဏ္ဍခွဲအသစ် ထည့်ရန် (ဥပမာ - အထူးကုပြင်ပလူနာ)",
+        existingExtra: {
+          ...existingExtra,
+          sub_types: Array.isArray(existingExtra.hosp_tags) ? existingExtra.hosp_tags : (existingExtra.sub_types || [])
+        }
+      });
+    }
+    const addHospExtra = (txt = "") =>
+      addRepeaterRow(
+        "hospExtraContainer",
+        `<div class="dyn-row"><input type="text" class="hosp-extra-item" placeholder="ဥပမာ - Ultrasound / ECG / မျက်စိစမ်းသပ်ခန်း ရှိသည်" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`
+      );
+    (existingExtra.extra_notes || []).forEach(addHospExtra);
+    document.getElementById("addHospExtraBtn").onclick = () => addHospExtra("");
+
+    const addDoc = (d = {}) =>
+      addRepeaterRow(
+        "doctorsContainer",
+        `
+        <div class="dyn-row">
+          <input type="text" class="doc-name" placeholder="ဆရာဝန် / ဆရာမ အမည် & အထူးကု *" value="${esc(d.name || "")}" />
+          <button type="button" class="btn-del-mini" data-remove-group>✕</button>
+        </div>
+        <div class="dyn-row">
+          <input type="text" class="doc-days" placeholder="📅 ပြသသည့်နေ့ (ဥပမာ - တနင်္လာ မှ သောကြာ)" value="${esc(d.days || "")}" />
+          <input type="text" class="doc-morning" placeholder="☀️ မနက်ပိုင်း ပြသချိန်" value="${esc(d.morning || "")}" />
+        </div>
+        <div class="dyn-row">
+          <input type="text" class="doc-evening" placeholder="🌙 ညနေပိုင်း ပြသချိန်" value="${esc(d.evening || "")}" />
+          <input type="text" class="doc-off" placeholder="🚫 ပိတ်ရက်" value="${esc(d.off_days || "")}" />
+        </div>
+      `
+      );
+    (existingExtra.doctors?.length ? existingExtra.doctors : [{}]).forEach(addDoc);
+    document.getElementById("addDoctorBtn").onclick = () => addDoc({});
+    return;
+  }
+
   if (normCat === "ambulance") {
     box.innerHTML = `
       <div class="dyn-box">
@@ -745,82 +838,6 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
         <input type="text" id="ext_amb_service" placeholder="ဝန်ဆောင်မှု (ဥပမာ - ၂၄ နာရီ အခမဲ့ လူနာတင်ယာဉ် / အောက်ဆီဂျင်)" value="${esc(existingExtra.service_info || "")}" />
       </div>
     `;
-    return;
-  }
-
-  if (normCat === "hospital") {
-    const mainVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
-    const subVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
-    const hosp_tags = [mainVal, subVal].filter(Boolean);
-    const extra_notes = [...document.querySelectorAll("#hospExtraContainer .hosp-extra-item")].map((i) => i.value.trim()).filter(Boolean);
-    const doctors = [...document.querySelectorAll("#doctorsContainer .dyn-group")]
-      .map((g) => ({
-        name: g.querySelector(".doc-name")?.value.trim() || "",
-        days: g.querySelector(".doc-days")?.value.trim() || "",
-        morning: g.querySelector(".doc-morning")?.value.trim() || "",
-        evening: g.querySelector(".doc-evening")?.value.trim() || "",
-        off_days: g.querySelector(".doc-off")?.value.trim() || ""
-      }))
-      .filter((d) => d.name || d.days || d.morning || d.evening);
-    return {
-      main_sub_category: mainVal,
-      sub_sub_category: subVal,
-      sub_types: hosp_tags,
-      hosp_tags,
-      hours: document.getElementById("ext_hosp_hours")?.value.trim() || "",
-      booking_note: document.getElementById("ext_hosp_booking")?.value.trim() || "",
-      emergency_24h: hosp_tags.some((t) => t.includes("၂၄") || t.includes("24") || t.includes("အရေးပေါ်")),
-      has_lab: hosp_tags.some((t) => t.includes("ဓာတ်ခွဲ") || t.includes("X-Ray")),
-      extra_notes,
-      doctors
-    };
-  }
-
-  if (normCat === "bus") {
-    box.innerHTML = `
-      <div class="dyn-box">
-        <h3>🚌 ကားဂိတ် ခရီးစဉ်နှင့် ဈေးနှုန်းများ</h3>
-        <div class="dyn-row" style="margin-bottom:8px;">
-          <label class="chk-pill"><input type="checkbox" id="ext_bus_parcel" ${existingExtra.has_parcel ? "checked" : ""} /> 📦 ပါဆယ်တင်ပို့ပေးသည်</label>
-        </div>
-        <div id="busExtraContainer" style="margin-bottom:8px;"></div>
-        <button type="button" class="btn-mini" id="addBusExtraBtn" style="margin-bottom:10px;">➕ အခြားဝန်ဆောင်မှု / အချက်အလက် ထပ်တိုးရန်</button>
-        <div id="busRoutesContainer"></div>
-        <button type="button" class="btn-mini" id="addBusRouteBtn">➕ ခရီးစဉ် / ကားလိုင်း ထပ်တိုးရန်</button>
-      </div>
-    `;
-    const addBusExtra = (txt = "") =>
-      addRepeaterRow(
-        "busExtraContainer",
-        `<div class="dyn-row"><input type="text" class="bus-extra-item" placeholder="ဥပမာ - အိမ်တိုင်ရာရောက် လာကြိုပေးသည် / Aircon ပါသည်" value="${esc(txt)}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`
-      );
-    (existingExtra.extra_notes || []).forEach(addBusExtra);
-    document.getElementById("addBusExtraBtn").onclick = () => addBusExtra("");
-
-    const addRoute = (r = {}) => {
-      const rType = r.bus_type !== undefined ? r.bus_type : (existingExtra.bus_type || "");
-      const rParcel = r.has_parcel !== undefined ? r.has_parcel : !!existingExtra.has_parcel;
-      addRepeaterRow(
-        "busRoutesContainer",
-        `
-        <div class="dyn-row">
-          <input type="text" class="br-route" placeholder="ခရီးစဉ် (ဥပမာ - ဟင်္သာတ ⇄ ရန်ကုန်)" value="${esc(r.route || "")}" />
-          <input type="text" class="br-price" placeholder="💰 လူ ၁ ဦး ဈေးနှုန်း" value="${esc(r.price || "")}" />
-          <button type="button" class="btn-del-mini" data-remove-group>✕</button>
-        </div>
-        <div class="dyn-row">
-          <input type="text" class="br-times" placeholder="🕒 ကားထွက်ချိန်များ" value="${esc(r.times || "")}" />
-          <input type="text" class="br-count" placeholder="🚐 တစ်နေ့ ထွက်သည့် အစီးရေ" value="${esc(r.daily_count || "")}" />
-        </div>
-        <div class="dyn-row">
-          <input type="text" class="br-type" placeholder="🚌 ကားအမျိုးအစား (VIP / Express)" value="${esc(rType)}" />
-          <label class="chk-pill"><input type="checkbox" class="br-parcel" ${rParcel ? "checked" : ""} /> 📦 ပါဆယ်တင်ပို့ပေးသည်</label>
-        </div>
-      `
-      );
-    };
-    (existingExtra.routes?.length ? existingExtra.routes : [{}]).forEach(addRoute);
-    document.getElementById("addBusRouteBtn").onclick = () => addRoute({});
     return;
   }
 
@@ -867,51 +884,6 @@ function renderDynamicCategoryForm(catId, existingExtra = {}) {
       addRepeaterRow("hotelRoomsContainer", `<div class="dyn-row"><input type="text" class="room-type" placeholder="အခန်းအမျိုးအစား (Standard / Deluxe / VIP)" value="${esc(rm.type || "")}" /><input type="text" class="room-price" placeholder="တစ်ည ဈေးနှုန်း" value="${esc(rm.price || "")}" /><button type="button" class="btn-del-mini" data-remove-group>✕</button></div>`);
     (existingExtra.rooms?.length ? existingExtra.rooms : [{}]).forEach(addRoom);
     document.getElementById("addHotelRoomBtn").onclick = () => addRoom({});
-    return;
-  }
-
-  if (normCat === "cafe_drink") {
-    const mainVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
-    const subVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
-    const sub_types = [mainVal, subVal].filter(Boolean);
-    const drinks = [...document.querySelectorAll("#cafeDrinksContainer .dyn-group")]
-      .map((g) => ({
-        name: g.querySelector(".drink-name")?.value.trim() || "",
-        price: g.querySelector(".drink-price")?.value.trim() || ""
-      }))
-      .filter((d) => d.name || d.price);
-    const foods = [...document.querySelectorAll("#cafeFoodsContainer .dyn-group")]
-      .map((g) => ({
-        name: g.querySelector(".menu-name")?.value.trim() || "",
-        price: g.querySelector(".menu-price")?.value.trim() || ""
-      }))
-      .filter((f) => f.name || f.price);
-    return {
-      main_sub_category: mainVal,
-      sub_sub_category: subVal,
-      sub_types,
-      has_delivery: !!document.getElementById("ext_cafe_delivery")?.checked,
-      hours: document.getElementById("ext_cafe_hours")?.value.trim() || "",
-      drinks,
-      foods
-    };
-  }
-
-  if (normCat === "owai") {
-    box.innerHTML = `
-      <div class="dyn-box">
-        <h3>🛺 အိုးဝေ အချက်အလက်များ</h3>
-        <div class="dyn-row" style="margin-bottom:8px;">
-          <input type="text" id="ext_owai_driver" placeholder="ယာဉ်မောင်း အမည်" value="${esc(existingExtra.driver_name || "")}" />
-          <input type="text" id="ext_owai_plate" placeholder="ယာဉ်နံပါတ်" value="${esc(existingExtra.vehicle_no || "")}" />
-        </div>
-        <div class="dyn-row">
-          <input type="text" id="ext_owai_area" placeholder="ပြေးဆွဲသည့် နယ်မြေ / ဂိတ်" value="${esc(existingExtra.service_area || "")}" />
-          <input type="text" id="ext_owai_rate" placeholder="💰 ခရီးစဉ် နှုန်းထား (ဥပမာ - ၁,၅၀၀ ကျပ် မှစ)" value="${esc(existingExtra.rate_info || "")}" />
-          <label class="chk-pill"><input type="checkbox" id="ext_owai_24h" ${existingExtra.available_24h ? "checked" : ""} /> 🌙 ညပိုင်း/၂၄နာရီ ခေါ်နိုင်</label>
-        </div>
-      </div>
-    `;
     return;
   }
 
@@ -1024,12 +996,37 @@ async function collectDynamicExtraData(catId) {
   }
 
 
-  if (normCat === "ambulance") {
-    return { service_info: document.getElementById("ext_amb_service")?.value.trim() || "" };
+  if (normCat === "cafe_drink") {
+    const mainVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const subVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
+    const sub_types = [mainVal, subVal].filter(Boolean);
+    const drinks = [...document.querySelectorAll("#cafeDrinksContainer .dyn-group")]
+      .map((g) => ({
+        name: g.querySelector(".drink-name")?.value.trim() || "",
+        price: g.querySelector(".drink-price")?.value.trim() || ""
+      }))
+      .filter((d) => d.name || d.price);
+    const foods = [...document.querySelectorAll("#cafeFoodsContainer .dyn-group")]
+      .map((g) => ({
+        name: g.querySelector(".menu-name")?.value.trim() || "",
+        price: g.querySelector(".menu-price")?.value.trim() || ""
+      }))
+      .filter((f) => f.name || f.price);
+    return {
+      main_sub_category: mainVal,
+      sub_sub_category: subVal,
+      sub_types,
+      has_delivery: !!document.getElementById("ext_cafe_delivery")?.checked,
+      hours: document.getElementById("ext_cafe_hours")?.value.trim() || "",
+      drinks,
+      foods
+    };
   }
 
   if (normCat === "hospital") {
-    const hosp_tags = [...document.querySelectorAll(".hosp-tag-chk:checked")].map((c) => c.value);
+    const mainVal = (document.getElementById("dirShopMainSelect")?.value || "").trim();
+    const subVal = (document.getElementById("dirShopSubSelect")?.value || "").trim();
+    const hosp_tags = [mainVal, subVal].filter(Boolean);
     const extra_notes = [...document.querySelectorAll("#hospExtraContainer .hosp-extra-item")].map((i) => i.value.trim()).filter(Boolean);
     const doctors = [...document.querySelectorAll("#doctorsContainer .dyn-group")]
       .map((g) => ({
@@ -1041,6 +1038,9 @@ async function collectDynamicExtraData(catId) {
       }))
       .filter((d) => d.name || d.days || d.morning || d.evening);
     return {
+      main_sub_category: mainVal,
+      sub_sub_category: subVal,
+      sub_types: hosp_tags,
       hosp_tags,
       hours: document.getElementById("ext_hosp_hours")?.value.trim() || "",
       booking_note: document.getElementById("ext_hosp_booking")?.value.trim() || "",
@@ -1049,6 +1049,10 @@ async function collectDynamicExtraData(catId) {
       extra_notes,
       doctors
     };
+  }
+
+  if (normCat === "ambulance") {
+    return { service_info: document.getElementById("ext_amb_service")?.value.trim() || "" };
   }
 
   if (normCat === "bus") {
@@ -1101,29 +1105,6 @@ async function collectDynamicExtraData(catId) {
       breakfast: !!document.getElementById("ext_hotel_bf")?.checked,
       ac: !!document.getElementById("ext_hotel_ac")?.checked,
       rooms
-    };
-  }
-
-  if (normCat === "cafe_drink") {
-    const sub_types = [...document.querySelectorAll(".cafe-sub-chk:checked")].map((c) => c.value);
-    const drinks = [...document.querySelectorAll("#cafeDrinksContainer .dyn-group")]
-      .map((g) => ({
-        name: g.querySelector(".drink-name")?.value.trim() || "",
-        price: g.querySelector(".drink-price")?.value.trim() || ""
-      }))
-      .filter((d) => d.name || d.price);
-    const foods = [...document.querySelectorAll("#cafeFoodsContainer .dyn-group")]
-      .map((g) => ({
-        name: g.querySelector(".menu-name")?.value.trim() || "",
-        price: g.querySelector(".menu-price")?.value.trim() || ""
-      }))
-      .filter((f) => f.name || f.price);
-    return {
-      sub_types,
-      has_delivery: !!document.getElementById("ext_cafe_delivery")?.checked,
-      hours: document.getElementById("ext_cafe_hours")?.value.trim() || "",
-      drinks,
-      foods
     };
   }
 
