@@ -608,15 +608,9 @@ function renderSmartFilterBar() {
         `<button type="button" class="sub-chip ${currentSubFilter === p.id ? "active" : ""}" data-sub="${p.id}">${p.label}</button>`
       );
     });
-  } else if (currentCategory === "cafe_drink") {
-    const subList = subCategoriesMap.cafe_drink || DEFAULT_SUBCATEGORIES.cafe_drink || [];
-    chips.push(`<button type="button" class="sub-chip ${currentSubFilter === "all" ? "active" : ""}" data-sub="all">အားလုံး</button>`);
-    subList.forEach((lbl) => {
-      chips.push(`<button type="button" class="sub-chip ${currentSubFilter === lbl ? "active" : ""}" data-sub="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`);
-    });
-  } else if (currentCategory === "shop_dir") {
-    const tree = window.__DIR_SHOP_TREE || {};
-    const mainList = Object.keys(tree).length ? Object.keys(tree) : (subCategoriesMap.shop_dir || DEFAULT_SUBCATEGORIES.shop_dir || []);
+  } else if (currentCategory === "shop_dir" || currentCategory === "cafe_drink" || currentCategory === "hospital") {
+    const tree = window.__DIR_TREES?.[currentCategory] || {};
+    const mainList = Object.keys(tree);
     chips.push(`<button type="button" class="sub-chip ${currentSubFilter === "all" ? "active" : ""}" data-sub="all">အားလုံး</button>`);
     mainList.forEach((lbl) => {
       chips.push(`<button type="button" class="sub-chip ${currentSubFilter === lbl ? "active" : ""}" data-sub="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>`);
@@ -722,16 +716,17 @@ function renderCards() {
           return false;
         }
 
-        if ((currentCategory === "cafe_drink" || currentCategory === "shop_dir") && currentSubFilter !== "all") {
+        if ((currentCategory === "cafe_drink" || currentCategory === "shop_dir" || currentCategory === "hospital") && currentSubFilter !== "all") {
           const ex = item.extra || {};
           const rawSubs = [
             ...(Array.isArray(ex.sub_types) ? ex.sub_types : []),
+            ...(Array.isArray(ex.hosp_tags) ? ex.hosp_tags : []),
             ex.main_sub_category || "",
             ex.sub_sub_category || ""
           ].filter(Boolean);
 
           // Expand target to include all sub-categories under the selected Main Category (if it's a main node in __DIR_SHOP_TREE)
-          const tree = window.__DIR_SHOP_TREE || {};
+          const tree = window.__DIR_TREES?.[currentCategory] || {};
           const relatedLabels = new Set([currentSubFilter]);
           if (Array.isArray(tree[currentSubFilter])) {
             tree[currentSubFilter].forEach((child) => relatedLabels.add(child));
@@ -2306,13 +2301,14 @@ window.renderDirShopChildPills = function() {
   if (!bar) return;
   let dirSubRow = document.getElementById("dirShopChildPillRow");
 
-  if (currentModule === "shop" || currentCategory !== "shop_dir" || currentSubFilter === "all") {
+  const supportedCats = new Set(["shop_dir", "cafe_drink", "hospital"]);
+  if (currentModule === "shop" || !supportedCats.has(currentCategory) || currentSubFilter === "all") {
     if (dirSubRow) dirSubRow.remove();
     window.__activeDirShopChild = "all";
     return;
   }
 
-  const tree = window.__DIR_SHOP_TREE || window.__DEFAULT_DIR_SHOP_TREE || {};
+  const tree = window.__DIR_TREES?.[currentCategory] || {};
   const cleanSelected = splitIconAndText(currentSubFilter).text.toLowerCase();
   let matchedSubs = Array.isArray(tree[currentSubFilter]) ? tree[currentSubFilter] : null;
   if (!matchedSubs) {
@@ -2324,10 +2320,9 @@ window.renderDirShopChildPills = function() {
     }
   }
 
-  // Also collect any sub_sub_category saved directly on listings under this Main Category
   const dynamicSubsFromListings = [];
   Object.values(allListings || {}).forEach((item) => {
-    if (!item || item.is_hidden || item.category !== "shop_dir") return;
+    if (!item || item.is_hidden || item.category !== currentCategory) return;
     const ex = item.extra || {};
     const mName = splitIconAndText(ex.main_sub_category || "").text.toLowerCase();
     if (mName === cleanSelected && ex.sub_sub_category) {
@@ -2472,31 +2467,54 @@ onValue(ref(db, "products"), (snap) => {
 });
 
 
-// Sync Directory Shop Two-Tier Tree into Buyer Storefront
-window.__DEFAULT_DIR_SHOP_TREE = {
-  "💄 အလှကုန်": ["နှုတ်ခမ်းနီ/မိတ်ကပ်", "အသားအရေထိန်းသိမ်းမှု", "ရေမွှေး"],
-  "🧴 လူသုံးကုန်": ["ဆပ်ပြာ/ခေါင်းလျှော်ရည်", "အိမ်သုံးပစ္စည်း"],
-  "📱 Phone": ["ဖုန်းအရောင်းဆိုင်", "ဖုန်းပြုပြင်ရေး", "ဖုန်းအပိုပစ္စည်း"],
-  "👗 အဝတ်အထည်": ["ပိုးထည်ချည်ထည်", "အမျိုးသမီးဝတ်", "အမျိုးသားဝတ်", "ကလေးဝတ်"],
-  "💊 ဆေးဆိုင်": ["အနောက်တိုင်းဆေး", "တိုင်းရင်းဆေး"],
-  "🎁 လက်ဆောင်/မုန့်": ["လက်ဆောင်ပစ္စည်း", "မုန့်မျိုးစုံ"]
+// Sync Directory Two-Tier Trees (Shops, Cafe, Hospital) into Buyer Storefront
+window.__DIR_TREES = {
+  shop_dir: {
+    "💄 အလှကုန်": ["နှုတ်ခမ်းနီ/မိတ်ကပ်", "အသားအရေထိန်းသိမ်းမှု", "ရေမွှေး"],
+    "�� လူသုံးကုန်": ["ဆပ်ပြာ/ခေါင်းလျှော်ရည်", "အိမ်သုံးပစ္စည်း"],
+    "📱 Phone": ["ဖုန်းအရောင်းဆိုင်", "ဖုန်းပြုပြင်ရေး", "ဖုန်းအပိုပစ္စည်း"],
+    "👗 အဝတ်အထည်": ["ပိုးထည်ချည်ထည်", "အမျိုးသမီးဝတ်", "အမျိုးသားဝတ်", "ကလေးဝတ်"],
+    "💊 ဆေးဆိုင်": ["အနောက်တိုင်းဆေး", "တိုင်းရင်းဆေး"],
+    "🎁 လက်ဆောင်/မုန့်": ["လက်ဆောင်ပစ္စည်း", "မုန့်မျိုးစုံ"]
+  },
+  cafe_drink: {
+    "☕ Coffee": ["Hot Coffee", "Iced Coffee", "Espresso / Latte"],
+    "🧋 Drink": ["Bubble Tea", "Fresh Juice", "Smoothie"],
+    "🍿 Snack": ["ကိတ်မုန့် / ပေါင်မုန့်", "အကြော်အလှော်", "အချိုပွဲ"]
+  },
+  hospital: {
+    "🚨 ၂၄ နာရီ အရေးပေါ်": ["အရေးပေါ်ကုသမှု", "လူနာတင်ယာဉ်ချိတ်ဆက်"],
+    "🩺 ပြင်ပလူနာ (OPD)": ["အထွေထွေရောဂါကု", "အထူးကုပြင်ပလူနာ", "ကလေးအထူးကု"],
+    "🧪 ဓာတ်ခွဲခန်း / X-Ray": ["သွေးစစ်ဓာတ်ခွဲခန်း", "X-Ray / Ultrasound"],
+    "🛏️ အတွင်းလူနာ (IPD)": ["အထူးခန်း", "သာမန်လူနာဆောင်"],
+    "💊 ၂၄ နာရီ ဆေးဆိုင်": ["ဆေးဝါးအစုံ"]
+  }
 };
-window.__DIR_SHOP_TREE = JSON.parse(JSON.stringify(window.__DEFAULT_DIR_SHOP_TREE));
+window.__DIR_SHOP_TREE = window.__DIR_TREES.shop_dir;
 
-onValue(ref(db, "settings/dir_shop_category_tree"), (snap) => {
-  const val = snap.val();
-  if (val && typeof val === "object") {
-    const cleanTree = {};
-    for (const [k, arr] of Object.entries(val)) {
-      const list = Array.isArray(arr) ? arr : (arr && typeof arr === "object" ? Object.values(arr) : []);
-      cleanTree[k] = list.map((x) => String(x || "").trim()).filter((x) => x && x !== "_empty");
+const APP_DIR_TREE_PATHS = {
+  shop_dir: "settings/dir_shop_category_tree",
+  cafe_drink: "settings/dir_cafe_category_tree",
+  hospital: "settings/dir_hospital_category_tree"
+};
+
+Object.entries(APP_DIR_TREE_PATHS).forEach(([catKey, fbPath]) => {
+  onValue(ref(db, fbPath), (snap) => {
+    const val = snap.val();
+    if (val && typeof val === "object") {
+      const cleanTree = {};
+      for (const [k, arr] of Object.entries(val)) {
+        const list = Array.isArray(arr) ? arr : (arr && typeof arr === "object" ? Object.values(arr) : []);
+        cleanTree[k] = list.map((x) => String(x || "").trim()).filter((x) => x && x !== "_empty");
+      }
+      if (Object.keys(cleanTree).length) {
+        window.__DIR_TREES[catKey] = cleanTree;
+        if (catKey === "shop_dir") window.__DIR_SHOP_TREE = cleanTree;
+      }
     }
-    if (Object.keys(cleanTree).length) {
-      window.__DIR_SHOP_TREE = cleanTree;
+    if (currentCategory === catKey) {
+      renderSmartFilterBar();
+      renderCards();
     }
-  }
-  if (currentCategory === "shop_dir") {
-    renderSmartFilterBar();
-    renderCards();
-  }
+  });
 });
