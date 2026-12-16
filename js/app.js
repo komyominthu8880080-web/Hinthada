@@ -1475,6 +1475,25 @@ function getDeliveryFee(city) {
   return Number(settings.flat_delivery_fee || 0);
 }
 
+
+// Check my order status (by phone)
+async function checkMyOrders(phone) {
+  if (!phone) return;
+  const snap = await get(ref(db, "orders"));
+  const all = snap.val() || {};
+  const mine = Object.entries(all).filter(([_id, o]) => o.phone === phone || o.guestId === guestId);
+  if (!mine.length) {
+    showToast("မှာယူထားသော အော်ဒါ မတွေ့ပါ");
+    return;
+  }
+  const lines = mine.map(([_id, o]) => {
+    const st = o.status || "pending";
+    const label = { pending: "🟡 အသစ်", collecting: "🛍️ စုစည်းနေ", delivered: "🟢 ပို့ပြီး", cancelled: "🔴 ပယ်ဖျက်" }[st] || st;
+    return `#${_id.slice(-6)} — ${label} — ${Number(o.grandTotal || o.total || 0).toLocaleString()} ကျပ်`;
+  }).join("\n");
+  alert("သင့် အော်ဒါများ:\n" + lines);
+}
+
 document.getElementById("checkoutForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!cart.length) {
