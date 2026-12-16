@@ -76,6 +76,46 @@ let showAllCategories = false;
 let searchQuery = "";
 let pendingUnlockId = null;
 
+// ==========================================
+// BACK BUTTON / MODAL HISTORY
+// ==========================================
+const modalStack = [];
+
+function pushModalState(modalId) {
+  if (modalStack[modalStack.length - 1] !== modalId) {
+    modalStack.push(modalId);
+    history.pushState({ modal: modalId }, "", "");
+  }
+}
+
+function closeTopModal() {
+  const top = modalStack.pop();
+  if (!top) return false;
+  const el = document.getElementById(top);
+  if (el) el.classList.remove("open");
+  if (top === "phoneChooserModal") {
+    const m = document.getElementById("phoneChooserModal");
+    if (m) m.remove();
+  }
+  return true;
+}
+
+window.addEventListener("popstate", () => {
+  if (modalStack.length) {
+    closeTopModal();
+  }
+});
+
+// Helper to open modal with history
+function openModalWithHistory(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) {
+    el.classList.add("open");
+    pushModalState(modalId);
+  }
+}
+
+
 // Guest ID
 let guestId = localStorage.getItem("htd_guest_id");
 if (!guestId) {
@@ -350,6 +390,9 @@ document.getElementById("sosOpenBtn")?.addEventListener("click", () => {
   }
 
   modal.classList.add("open");
+  pushModalState("sosModal");
+  pushModalState("sosModal");
+  pushModalState("detailModal");
 });
 
 document.getElementById("closeSosModal")?.addEventListener("click", () => {
@@ -1284,6 +1327,7 @@ function openFullDetailModal(id, item, isProduct = false) {
     `;
 
     modal.classList.add("open");
+  pushModalState("detailModal");
     document.getElementById("dmAddCartBtn").onclick = () => {
       addToCart(id);
       modal.classList.remove("open");
@@ -1353,6 +1397,7 @@ function openFullDetailModal(id, item, isProduct = false) {
   `;
 
   modal.classList.add("open");
+  pushModalState("detailModal");
   document.getElementById("dmRateBtn").onclick = () => {
     modal.classList.remove("open");
     openRatingModal(id, displayName);
@@ -1460,6 +1505,8 @@ document.getElementById("cartOpenBtn")?.addEventListener("click", () => {
   if (cCity && !cCity.value && selectedCity !== "all") cCity.value = selectedCity;
   renderCartModal();
   document.getElementById("cartModal")?.classList.add("open");
+  pushModalState("cartModal");
+  pushModalState("cartModal");
 });
 
 document.getElementById("closeCartModal")?.addEventListener("click", () => {
@@ -1570,6 +1617,7 @@ function openPhoneChooserModal(placeName, rawPhone) {
   modal.id = "phoneChooserModal";
   modal.style.cssText =
     "position:fixed; inset:0; background:rgba(0,0,0,0.62); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px;";
+  pushModalState("phoneChooserModal");
 
   const buttonsHtml = phones
     .map((num) => {
