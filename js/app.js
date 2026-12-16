@@ -77,14 +77,15 @@ let searchQuery = "";
 let pendingUnlockId = null;
 
 // ==========================================
-// BACK BUTTON / MODAL HISTORY
+// BACK BUTTON / MODAL HISTORY (Auto for all modals)
 // ==========================================
 const modalStack = [];
 
 function pushModalState(modalId) {
+  if (!modalId) return;
   if (modalStack[modalStack.length - 1] !== modalId) {
     modalStack.push(modalId);
-    history.pushState({ modal: modalId }, "", "");
+    try { history.pushState({ modal: modalId, ts: Date.now() }, "", ""); } catch(e) {}
   }
 }
 
@@ -92,10 +93,9 @@ function closeTopModal() {
   const top = modalStack.pop();
   if (!top) return false;
   const el = document.getElementById(top);
-  if (el) el.classList.remove("open");
-  if (top === "phoneChooserModal") {
-    const m = document.getElementById("phoneChooserModal");
-    if (m) m.remove();
+  if (el) {
+    if (el.classList.contains("open")) el.classList.remove("open");
+    else el.remove(); // for dynamically created modals
   }
   return true;
 }
@@ -106,14 +106,22 @@ window.addEventListener("popstate", () => {
   }
 });
 
-// Helper to open modal with history
-function openModalWithHistory(modalId) {
-  const el = document.getElementById(modalId);
-  if (el) {
-    el.classList.add("open");
-    pushModalState(modalId);
-  }
+// Auto-wrap: any element with class "modal" or id ending with Modal
+function trackModalOpen(el) {
+  if (!el || !el.id) return;
+  pushModalState(el.id);
 }
+
+// Monkey-patch common open patterns for future modals
+const _origAdd = Element.prototype.classList.add;
+Element.prototype.classList.add = function(...args) {
+  const result = _origAdd.apply(this, args);
+  if (args.includes("open") && this.id && (this.id.endsWith("Modal") || this.classList.contains("modal"))) {
+    trackModalOpen(this);
+  }
+  return result;
+};
+
 
 
 // Guest ID
@@ -1661,6 +1669,7 @@ function openRatingModal(placeId, placeName) {
 
   const modal = document.createElement("div");
   modal.id = "ratingModal";
+  pushModalState("ratingModal");
   modal.style.cssText =
     "position:fixed; inset:0; background:rgba(0,0,0,0.62); z-index:999; display:flex; align-items:center; justify-content:center; padding:16px;";
 
@@ -1819,6 +1828,7 @@ async function openUnlockFlow(itemId) {
   const msgEl = document.getElementById("voucherMsg");
   if (msgEl) msgEl.textContent = "";
   document.getElementById("voucherModal")?.classList.add("open");
+  pushModalState("voucherModal");
 }
 
 async function consumeVoucherCredit(code, itemId, silent = false) {
@@ -1863,6 +1873,7 @@ document.getElementById("activateVoucherBtn")?.addEventListener("click", () => {
 document.getElementById("voucherStatusBtn")?.addEventListener("click", () => {
   pendingUnlockId = null;
   document.getElementById("voucherModal")?.classList.add("open");
+  pushModalState("voucherModal");
 });
 document.getElementById("closeVoucherModal")?.addEventListener("click", () => {
   document.getElementById("voucherModal")?.classList.remove("open");
@@ -2109,6 +2120,7 @@ function openInstallGuideModal() {
 
   const modal = document.createElement("div");
   modal.id = "installGuideModal";
+  pushModalState("installGuideModal");
   modal.style.cssText =
     "position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px;";
 
