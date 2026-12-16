@@ -1466,6 +1466,15 @@ document.getElementById("closeCartModal")?.addEventListener("click", () => {
   document.getElementById("cartModal")?.classList.remove("open");
 });
 
+
+// City-based delivery fee (falls back to flat fee from settings)
+function getDeliveryFee(city) {
+  const fees = settings.city_delivery_fees || {};
+  const c = String(city || "").trim();
+  if (fees[c] !== undefined) return Number(fees[c]) || 0;
+  return Number(settings.flat_delivery_fee || 0);
+}
+
 document.getElementById("checkoutForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!cart.length) {
@@ -1485,6 +1494,8 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async (e) =>
   const total = cart.reduce((sum, it) => sum + it.price * it.qty, 0);
 
   try {
+    const deliveryFee = getDeliveryFee(city);
+    const grandTotal = total + deliveryFee;
     await push(ref(db, "orders"), {
       guestId,
       customerName,
@@ -1494,6 +1505,8 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async (e) =>
       paymentMethod,
       items: cart,
       total,
+      deliveryFee,
+      grandTotal,
       status: "pending",
       ts: Date.now()
     });
