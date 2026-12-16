@@ -68,3 +68,27 @@ self.addEventListener('fetch', (event) => {
       .catch(() => caches.match(event.request))
   );
 });
+
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: "window" }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.includes("/") && "focus" in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow("/");
+    })
+  );
+});
+
+self.addEventListener("push", (event) => {
+  const data = event.data ? event.data.json() : { title: "Hinthada", body: "အသိပေးချက် အသစ်ရှိပါသည်" };
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Hinthada Portal", {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/favicon.png"
+    })
+  );
+});
