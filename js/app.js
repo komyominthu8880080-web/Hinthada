@@ -106,21 +106,8 @@ window.addEventListener("popstate", () => {
   }
 });
 
-// Auto-wrap: any element with class "modal" or id ending with Modal
-function trackModalOpen(el) {
-  if (!el || !el.id) return;
-  pushModalState(el.id);
-}
+// Manual pushModalState calls are used for modals
 
-// Monkey-patch common open patterns for future modals
-const _origAdd = Element.prototype.classList.add;
-Element.prototype.classList.add = function(...args) {
-  const result = _origAdd.apply(this, args);
-  if (args.includes("open") && this.id && (this.id.endsWith("Modal") || this.classList.contains("modal"))) {
-    trackModalOpen(this);
-  }
-  return result;
-};
 
 
 
