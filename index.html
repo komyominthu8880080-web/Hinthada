@@ -2,8 +2,11 @@
 <html lang="my" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0F3D6E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hinthada" />
   <title>Hinthada & Myanmar Super Portal</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/favicon.png" />
@@ -12,7 +15,10 @@
   <link rel="stylesheet" href="/css/style.css?v=1796542630" />
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update()));
+  navigator.serviceWorker.register('/sw.js').then(reg => {
+    console.log('Service Worker registered', reg.scope);
+    reg.update();
+  }).catch(err => console.warn('SW registration failed', err));
 }
 </script>
 </head>
@@ -36,7 +42,7 @@ if ('serviceWorker' in navigator) {
         🚨 SOS
       </button>
 
-      <button type="button" id="themeToggleBtn" class="icon-pill-btn" title="နေ့/ည မြင်ကွင်းပြောင်းရန်">
+      <button type="button" id="themeToggleBtn" class="icon-pill-btn" title="ငွေ/ည မြင်ကွင်းပြောင်းရန်">
         🌙
       </button>
 
@@ -53,7 +59,7 @@ if ('serviceWorker' in navigator) {
   <!-- Announcement Banner & Free Ambulance Notice -->
   <div id="announcementBanner" class="announcement-banner"></div>
   <div id="freeAmbulanceNotice" class="free-amb-bar">
-    🚑 အရေးပေါ်ကာလ အထူးအစီအစဉ် — Ambulance ဖုန်းနံပါတ်များကို အခမဲ့ ကြည့်ရှုခေါ်ဆိုနိုင်ပါသည်
+    🚑 အရေးပေါ်ကာလ အထူးအစီအစဉ် — Ambulance ဖုန်းနာ့ပါတ်များကို အခမဲ့ ကြည့်ရှုခော်ဆိုနိုင်ပါသည်
   </div>
 
   <!-- Main Content -->
@@ -64,7 +70,7 @@ if ('serviceWorker' in navigator) {
       <input
         type="search"
         id="searchInput"
-        placeholder="ရှာဖွေရန်... (ဆေးခန်း၊ ကားဂိတ်၊ အိုးဝေ၊ ဟိုတယ်၊ ပစ္စည်း)"
+        placeholder="ရှာဖွေရန်... (ကေးခန်း၊ ကားဂိတ်၊ အိုးဝေ၊ ဟိုတယ်၊ ပစ္စည်း)"
         autocomplete="off"
       />
     </div>
@@ -75,7 +81,7 @@ if ('serviceWorker' in navigator) {
         <span class="app-install-ico">📱</span>
         <div>
           <div class="app-install-title">ဖုန်းထဲတွင် App အဖြစ် သုံးစွဲရန်</div>
-          <div class="app-install-sub">အင်တာနက်နှေးချိန်တွင်ပါ မြန်ဆန်စွာ ကြည့်ရှုနိုင်သည်</div>
+          <div class="app-install-sub">အင်တာနက်နွေးချိုင်တွင်ပါ မြန်ဆန်စွာ ကြည့်ရှုနိုင်သည်</div>
         </div>
       </div>
       <button type="button" id="installAppMainBtn" class="app-install-cta">📲 App သွင်းမယ်</button>
@@ -107,7 +113,7 @@ if ('serviceWorker' in navigator) {
   <div id="sosModal" class="modal-backdrop">
     <div class="modal-card">
       <button type="button" id="closeSosModal" class="modal-close-x">✕</button>
-      <h3 style="margin:0 0 6px; color:#DC2626; font-size:1.05rem;">🚨 အရေးပေါ် SOS ဖုန်းနံပါတ်များ</h3>
+      <h3 style="margin:0 0 6px; color:#DC2626; font-size:1.05rem;">🚨 အရေးပေါ် SOS ဖုန်းနာ့ပါတ်များ</h3>
       <p id="sosCitySubtitle" style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;"></p>
       <div id="sosListBody" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
@@ -146,7 +152,7 @@ if ('serviceWorker' in navigator) {
 
       <form id="checkoutForm" class="checkout-form">
         <input type="text" id="cName" class="form-input" placeholder="ဝယ်သူအမည် *" required />
-        <input type="tel" id="cPhone" class="form-input" placeholder="ဆက်သွယ်ရန် ဖုန်းနံပါတ် *" required />
+        <input type="tel" id="cPhone" class="form-input" placeholder="ဆက်သွယ်ရန် ဖုန်းနာ့ပါတ် *" required />
         <input type="text" id="cCity" class="form-input" placeholder="မြို့နာမည် (ဥပမာ - ဟင်္သာတ) *" required />
         <textarea id="cAddress" class="form-input" rows="2" placeholder="ပို့ဆောင်ရမည့် လိပ်စာအပြည့်အစုံ *" required></textarea>
         <select id="cPayment" class="form-input">
@@ -154,7 +160,7 @@ if ('serviceWorker' in navigator) {
           <option value="KBZPay">📱 KBZPay ဖြင့် ငွေလွှဲမည်</option>
           <option value="WavePay">📱 WavePay ဖြင့် ငွေလွှဲမည်</option>
         </select>
-        <button type="submit" id="submitOrderBtn" class="primary-full-btn">✅ အော်ဒါတင်မည်</button>
+        <button type="submit" id="submitOrderBtn" class="primary-full-btn">✅ အော်ဒာတင်မည်</button>
       </form>
     </div>
   </div>

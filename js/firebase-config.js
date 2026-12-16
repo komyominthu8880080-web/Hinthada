@@ -9,7 +9,8 @@ export const firebaseConfig = {
   measurementId: "G-664P4MVZV7"
 };
 
-// https://api.imgbb.com/ မှ ရရှိသော ImgBB API Key ထည့်ပါ
+// TODO: https://api.imgbb.com/ မှ ကိုယ်မို့ API Key ရှိပြီး ဒိုင်ပါ
+// ဖုန်းမရှိပါက ပုံ တင်ပါန်သေး သုံးတာပါ။
 export const IMGBB_API_KEY = "YOUR_IMGBB_API_KEY";
 
 // Admin ဆက်သွယ်ရန် ငွေလွှဲအချက်အလက် (Paywall ဖွင့်သည့်အခါ ပြရန်)

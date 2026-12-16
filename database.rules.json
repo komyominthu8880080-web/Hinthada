@@ -17,19 +17,19 @@
     },
     "orders": {
       ".read": "auth != null",
-      ".write": true
+      ".write": "auth != null || !data.exists()"
     },
     "vendor_orders": {
       ".read": "auth != null",
-      ".write": true
+      ".write": "auth != null || !data.exists()"
     },
     "ratings": {
       ".read": true,
-      ".write": true
+      ".write": "auth != null"
     },
     "chats": {
       ".read": true,
-      ".write": true
+      ".write": "auth != null"
     }
   }
 }
