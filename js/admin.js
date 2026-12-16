@@ -3198,3 +3198,17 @@ function bindSettingsTreeManager({ treeGetter, treeSetter, pathGetter, mainSelId
   ["shop_dir", "cafe_drink", "hospital"].forEach(ensureScopeSubscribed);
   renderDirTreeMgr();
 })();
+
+
+// Simple ImgBB image list (shows recent listing/product images)
+function renderRecentImages() {
+  const wrap = document.getElementById("recentImagesWrap");
+  if (!wrap) return;
+  const urls = new Set();
+  Object.values(allListings || {}).forEach(l => { if (l?.image_url) urls.add(l.image_url); });
+  Object.values(allProducts || {}).forEach(p => { if (p?.image_url) urls.add(p.image_url); });
+  const list = [...urls].slice(0, 20);
+  wrap.innerHTML = list.length
+    ? list.map(u => `<div style="display:inline-block; margin:4px;"><img src="${u}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;" /><br><small style="font-size:0.7rem;">${u.slice(-20)}</small></div>`).join("")
+    : "<p style='color:#64748B;'>ပုံ မရှိသေးပါ</p>";
+}
