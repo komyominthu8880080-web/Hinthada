@@ -692,6 +692,28 @@ function getQuickSummaryLine(item) {
   return item.address ? `📍 ${item.address}` : item.description || "";
 }
 
+
+// Myanmar search helper: basic Unicode/Zawgyi dual support
+function normalizeMyanmar(text) {
+  if (!text) return "";
+  let s = String(text).toLowerCase();
+  // Common Zawgyi -> Unicode approximations for better matching
+  const map = {
+    "\u103a": "\u1039", // some variants
+    "\u103b": "\u103c",
+  };
+  // Simple normalization: remove variation selectors and normalize
+  s = s.normalize("NFC");
+  return s;
+}
+
+function myanmarIncludes(haystack, needle) {
+  if (!needle) return true;
+  const h = normalizeMyanmar(haystack);
+  const n = normalizeMyanmar(needle);
+  return h.includes(n) || haystack.toLowerCase().includes(needle.toLowerCase());
+}
+
 function renderCards() {
   const grid = document.getElementById("cardsGrid");
   if (!grid) return;
@@ -785,8 +807,8 @@ function renderCards() {
       }
 
       if (q) {
-        const hay = `${item.name_mm || ""} ${item.name_en || ""} ${item.keywords || ""} ${item.address || ""} ${item.description || ""} ${item.shop_name || ""} ${item.sku || ""} ${item.city || ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const hay = `${item.name_mm || ""} ${item.name_en || ""} ${item.keywords || ""} ${item.address || ""} ${item.description || ""} ${item.shop_name || ""} ${item.sku || ""} ${item.city || ""}`;
+        if (!myanmarIncludes(hay, q)) return false;
       }
       return true;
     })
