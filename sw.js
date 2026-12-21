@@ -1,12 +1,12 @@
-const CACHE_NAME = 'htd-v2-' + Date.now();
+const CACHE_NAME = 'htd-v3';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/offline.html',
-  '/css/style.css',
-  '/js/app.js',
+  '/css/style.css?v=1796542630',
+  '/js/app.js?v=1796722079',
   '/manifest.json',
   '/favicon.png',
   '/icons/icon-192.png',
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() =>
-          caches.match(event.request).then((cached) => cached || caches.match(OFFLINE_URL))
+          caches.match(event.request, { ignoreSearch: true }).then((cached) => cached || caches.match(OFFLINE_URL))
         )
     );
     return;
@@ -65,30 +65,36 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
 
-
-self.addEventListener("notificationclick", (event) => {
+self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
-    clients.matchAll({ type: "window" }).then((clientList) => {
+    clients.matchAll({ type: 'window' }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes("/") && "focus" in client) return client.focus();
+        if (client.url.includes('/') && 'focus' in client) return client.focus();
       }
-      if (clients.openWindow) return clients.openWindow("/");
+      if (clients.openWindow) return clients.openWindow('/');
     })
   );
 });
 
-self.addEventListener("push", (event) => {
-  const data = event.data ? event.data.json() : { title: "Hinthada", body: "အသိပေးချက် အသစ်ရှိပါသည်" };
+self.addEventListener('push', (event) => {
+  let data = { title: 'Hinthada', body: 'အသိပေးချက် အသစ်ရှိပါသည်' };
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch (_e) {
+      data = { title: 'Hinthada Portal', body: event.data.text() };
+    }
+  }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Hinthada Portal", {
-      body: data.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/favicon.png"
+    self.registration.showNotification(data.title || 'Hinthada Portal', {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/favicon.png'
     })
   );
 });
