@@ -17,19 +17,33 @@
     },
     "orders": {
       ".read": "auth != null",
-      ".write": "auth != null || !data.exists()"
+      "$orderId": {
+        ".write": "auth != null || (!data.exists() && newData.exists())"
+      }
     },
     "vendor_orders": {
       ".read": "auth != null",
-      ".write": "auth != null || !data.exists()"
+      "$orderId": {
+        ".write": "auth != null || (!data.exists() && newData.exists())"
+      }
     },
     "ratings": {
       ".read": true,
-      ".write": "auth != null"
+      "$placeId": {
+        ".write": "auth != null || !data.exists()",
+        "$ratingId": {
+          ".write": "auth != null || !data.exists()"
+        }
+      }
     },
     "chats": {
       ".read": true,
-      ".write": "auth != null"
+      "$chatId": {
+        ".write": "auth != null || !data.exists()",
+        "$msgId": {
+          ".write": "auth != null || !data.exists()"
+        }
+      }
     }
   }
 }
