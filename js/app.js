@@ -100,7 +100,22 @@ function closeTopModal() {
   return true;
 }
 
+let _ignoreNextPop = false;
+function popModalState(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) el.classList.remove("open");
+  const idx = modalStack.lastIndexOf(modalId);
+  if (idx !== -1) {
+    modalStack.splice(idx, 1);
+    if (history.state && history.state.modal === modalId) {
+      _ignoreNextPop = true;
+      history.back();
+    }
+  }
+}
+
 window.addEventListener("popstate", () => {
+  if (_ignoreNextPop) { _ignoreNextPop = false; return; }
   if (modalStack.length) {
     closeTopModal();
   }
@@ -391,7 +406,7 @@ document.getElementById("sosOpenBtn")?.addEventListener("click", () => {
 });
 
 document.getElementById("closeSosModal")?.addEventListener("click", () => {
-  document.getElementById("sosModal")?.classList.remove("open");
+  popModalState("sosModal");
 });
 
 // ==========================================
@@ -734,15 +749,17 @@ function getQuickSummaryLine(item) {
 // Myanmar search helper: basic Unicode/Zawgyi dual support
 function normalizeMyanmar(text) {
   if (!text) return "";
-  let s = String(text).toLowerCase();
-  // Common Zawgyi -> Unicode approximations for better matching
-  const map = {
-    "\u103a": "\u1039", // some variants
-    "\u103b": "\u103c",
-  };
-  // Simple normalization: remove variation selectors and normalize
-  s = s.normalize("NFC");
-  return s;
+  let s = String(text)
+    .toLowerCase()
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .normalize("NFC");
+  const map = [
+    [/\u103a/g, "\u1039"],
+    [/\u103b/g, "\u103c"],
+    [/\u1064/g, "\u1004\u103a\u1039"],
+  ];
+  for (const [re, rep] of map) s = s.replace(re, rep);
+  return s.trim();
 }
 
 function myanmarIncludes(haystack, needle) {
@@ -1410,7 +1427,7 @@ function openFullDetailModal(id, item, isProduct = false) {
 }
 
 document.getElementById("closeDetailModal")?.addEventListener("click", () => {
-  document.getElementById("detailModal")?.classList.remove("open");
+  popModalState("detailModal");
 });
 
 // ==========================================
@@ -1505,7 +1522,7 @@ document.getElementById("cartOpenBtn")?.addEventListener("click", () => {
 });
 
 document.getElementById("closeCartModal")?.addEventListener("click", () => {
-  document.getElementById("cartModal")?.classList.remove("open");
+  popModalState("cartModal");
 });
 
 
@@ -1584,7 +1601,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async (e) =>
     cart = [];
     saveCart();
     document.getElementById("checkoutForm").reset();
-    document.getElementById("cartModal")?.classList.remove("open");
+    popModalState("cartModal");
     showToast("✅ အော်ဒါတင်ပြီးပါပြီ! Admin မှ ဆက်သွယ်ပေးပါမည်။");
   } catch (_) {
     showToast("အော်ဒါတင်ရာတွင် အမှားဖြစ်နေပါသည်။");
@@ -1847,7 +1864,7 @@ async function consumeVoucherCredit(code, itemId, silent = false) {
     localStorage.setItem("htd_active_pass", JSON.stringify({ code: clean, expiresAt, unlimitedTime: true }));
   }
   if (itemId) addUnlockedItem(itemId);
-  document.getElementById("voucherModal")?.classList.remove("open");
+  popModalState("voucherModal");
   showToast("အောင်မြင်စွာ ဖွင့်လိုက်ပါပြီ!");
   renderCards();
   return true;
@@ -1863,7 +1880,7 @@ document.getElementById("voucherStatusBtn")?.addEventListener("click", () => {
   pushModalState("voucherModal");
 });
 document.getElementById("closeVoucherModal")?.addEventListener("click", () => {
-  document.getElementById("voucherModal")?.classList.remove("open");
+  popModalState("voucherModal");
 });
 
 function switchModule(mod, cat = "all") {
