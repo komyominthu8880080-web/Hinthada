@@ -1,35 +1,12 @@
 {
   "rules": {
-    "listings": {
-      ".read": true,
-      ".write": "auth != null"
-    },
-    "categories": {
-      ".read": true,
-      ".write": "auth != null"
-    },
-    "vouchers": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$code": {
-        ".read": true,
-        ".validate": "newData.hasChildren(['max_views', 'duration_hours', 'used_views', 'activated_at'])",
-        "used_views": {
-          ".write": "auth != null || (data.parent().exists() && newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1))",
-          ".validate": "newData.isNumber() && newData.val() >= 0"
-        },
-        "activated_at": {
-          ".write": "auth != null || (data.parent().exists() && newData.isNumber() && (!data.exists() || data.val() === 0 || newData.val() === data.val()))",
-          ".validate": "newData.isNumber() && newData.val() >= 0"
-        }
-      }
-    },
-    "settings": {
-      ".read": true,
-      ".write": "auth != null"
-    },
+    ".read": true,
+    "listings": { ".write": "auth != null" },
+    "categories": { ".write": "auth != null" },
+    "vouchers": { ".read": "auth != null", ".write": "auth != null" },
+    "settings": { ".write": "auth != null" },
     "vendors": {
-      ".read": "auth != null",
+      ".read": true,
       ".write": "auth != null"
     },
     "products": {
@@ -41,49 +18,30 @@
     "orders": {
       ".read": "auth != null",
       "$orderId": {
-        ".write": "auth != null || (!data.exists() && newData.exists() && newData.child('status').val() === 'pending')",
-        ".validate": "!newData.exists() || (newData.child('customerName').isString() && newData.child('customerName').val().length > 0 && newData.child('customerName').val().length <= 120 && newData.child('phone').isString() && newData.child('phone').val().length > 0 && newData.child('phone').val().length <= 40 && newData.child('address').isString() && newData.child('address').val().length > 0 && newData.child('address').val().length <= 400 && newData.child('items').exists() && newData.child('status').isString() && newData.child('ts').isNumber() && (!newData.child('city').exists() || (newData.child('city').isString() && newData.child('city').val().length <= 80)) && (!newData.child('paymentMethod').exists() || newData.child('paymentMethod').isString()) && (!newData.child('guestId').exists() || newData.child('guestId').isString()) && (!newData.child('total').exists() || newData.child('total').isNumber()) && (!newData.child('deliveryFee').exists() || newData.child('deliveryFee').isNumber()) && (!newData.child('grandTotal').exists() || newData.child('grandTotal').isNumber()) && (data.exists() || (newData.child('status').val() === 'pending' && newData.hasChildren(['guestId', 'customerName', 'phone', 'city', 'address', 'paymentMethod', 'items', 'total', 'deliveryFee', 'grandTotal', 'status', 'ts']))))"
+        ".write": "auth != null || (!data.exists() && newData.exists())"
       }
     },
     "vendor_orders": {
       ".read": "auth != null",
-      ".write": "auth != null"
+      "$orderId": {
+        ".write": "auth != null || (!data.exists() && newData.exists())"
+      }
     },
     "ratings": {
       ".read": true,
       "$placeId": {
-        ".write": "auth != null",
+        ".write": "auth != null || !data.exists()",
         "$ratingId": {
-          ".write": "auth != null || (!data.exists() && newData.exists())",
-          ".validate": "!newData.exists() || (newData.hasChildren(['stars', 'name', 'phone', 'address', 'comment', 'proofUrl', 'ts']) && newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5 && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 120 && newData.child('phone').isString() && newData.child('phone').val().length > 0 && newData.child('phone').val().length <= 40 && newData.child('address').isString() && newData.child('address').val().length > 0 && newData.child('address').val().length <= 240 && newData.child('comment').isString() && newData.child('comment').val().length > 0 && newData.child('comment').val().length <= 1000 && newData.child('proofUrl').isString() && newData.child('proofUrl').val().length > 0 && newData.child('proofUrl').val().length <= 500 && newData.child('ts').isNumber() && (!newData.child('placeName').exists() || newData.child('placeName').isString()))"
+          ".write": "auth != null || !data.exists()"
         }
       }
     },
     "chats": {
-      ".read": "auth != null",
-      "_topics": {
-        ".read": true,
-        "$threadId": {
-          ".write": "auth != null || (!data.exists() && newData.isString() && newData.val().beginsWith('guest_'))",
-          ".validate": "newData.isString() && newData.val().beginsWith('guest_')"
-        }
-      },
+      ".read": true,
       "$chatId": {
-        ".read": true,
-        ".write": "auth != null",
-        "lastUpdated": {
-          ".write": "auth != null || newData.isNumber()",
-          ".validate": "newData.isNumber()"
-        },
-        "topicId": {
-          ".write": "auth != null || newData.isNumber()",
-          ".validate": "newData.isNumber()"
-        },
-        "messages": {
-          "$msgId": {
-            ".write": "auth != null || (!data.exists() && newData.exists())",
-            ".validate": "!newData.exists() || (newData.hasChildren(['sender', 'text', 'ts']) && (newData.child('sender').val() === 'user' || newData.child('sender').val() === 'admin') && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 2000 && newData.child('ts').isNumber())"
-          }
+        ".write": "auth != null || !data.exists()",
+        "$msgId": {
+          ".write": "auth != null || !data.exists()"
         }
       }
     }
