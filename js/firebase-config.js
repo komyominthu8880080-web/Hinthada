@@ -9,10 +9,8 @@ export const firebaseConfig = {
   measurementId: "G-664P4MVZV7"
 };
 
-// ImgBB key is still a placeholder. The owner must set a real key here
-// or save one in Firebase at settings/imgbb_api_key from the Admin dashboard.
-// Do not commit a live key unless the owner chooses to.
-export const IMGBB_API_KEY = "YOUR_IMGBB_API_KEY";
+// Used by Admin image uploads. Public client key by design for this static site.
+export const IMGBB_API_KEY = "f4d2569cd9db23f8af694dc61ae612a6";
 
 // Fallback paywall payment details. The public site prefers Firebase
 // settings/payment (kpay, wave, priceText, adminPhone) when those strings
@@ -21,6 +19,6 @@ export const IMGBB_API_KEY = "YOUR_IMGBB_API_KEY";
 export const PAYMENT_INFO = {
   kpay: "09-966549514 (Admin Name)",
   wave: "09-966549514 (Admin Name)",
-  priceText: "၁,၀၀၀ ကျပ် (မေးခွန်း ၃ ခု သို့မဟုတ် ၂ ရက်စာ)",
+  priceText: "၁,၀၀၀ ကျပ် (မေးခွန်း ၃ ခု သိုမဟုတ် ၂ ရက်စာ)",
   adminPhone: "09-966549514"
 };
