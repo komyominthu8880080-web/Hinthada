@@ -2180,14 +2180,21 @@ document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
   localStorage.setItem("htd_chat_times", JSON.stringify(recent));
   input.value = "";
 
-  await push(ref(db, `chats/${guestId}/messages`), { sender: "user", text, ts: Date.now() });
-  await update(ref(db, `chats/${guestId}`), { lastUpdated: Date.now() });
+  try {
+    await push(ref(db, `chats/${guestId}/messages`), { sender: "user", text, ts: Date.now() });
+    await update(ref(db, `chats/${guestId}`), { lastUpdated: Date.now() });
+  } catch (err) {
+    console.error("Chat save failed:", err);
+    showToast("Website မှာ စာမပေါ်သေးပါ။ Telegram သို့ ပို့နေပါသည်။");
+  }
 
   fetch("/api/telegram", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ guestId, text })
-  }).catch(() => {});
+  }).catch(() => {
+    showToast("Telegram ပို့မရပါ။");
+  });
 });
 
 function urlBase64ToUint8Array(base64String) {

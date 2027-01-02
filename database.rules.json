@@ -40,6 +40,13 @@
       ".read": true,
       "$chatId": {
         ".write": "auth != null || !data.exists()",
+        "messages": {
+          "$msgId": {
+            ".write": "auth != null || !data.exists()"
+          }
+        },
+        "lastUpdated": { ".write": true },
+        "topicId": { ".write": true },
         "$msgId": {
           ".write": "auth != null || !data.exists()"
         }
