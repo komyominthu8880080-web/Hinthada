@@ -1,9 +1,20 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue, get, push, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { firebaseConfig, PAYMENT_INFO, IMGBB_API_KEY } from "./firebase-config.js";
+import { firebaseConfig, PAYMENT_INFO, IMGBB_API_KEY, APP_CHECK_SITE_KEY, VAPID_PUBLIC_KEY } from "./firebase-config.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
+import { initLang } from "./i18n.js";
+import { installErrorLogging } from "./log.js";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+installErrorLogging();
+initLang();
+if (APP_CHECK_SITE_KEY) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY),
+    isTokenAutoRefreshEnabled: true
+  });
+}
 
 // ==========================================
 // DEFAULT CITIES & CATEGORIES
@@ -1553,23 +1564,74 @@ function getDeliveryFee(city) {
 }
 
 
-// Check my order status (by phone)
-async function checkMyOrders(phone) {
-  if (!phone) return;
-  const snap = await get(ref(db, "orders"));
-  const all = snap.val() || {};
-  const mine = Object.entries(all).filter(([_id, o]) => o.phone === phone || o.guestId === guestId);
-  if (!mine.length) {
-    showToast("မှာယူထားသော အော်ဒါ မတွေ့ပါ");
+function savedOrders() {
+  try {
+    return JSON.parse(localStorage.getItem("htd_orders") || "[]");
+  } catch (_) {
+    return [];
+  }
+}
+
+function rememberOrder(entry) {
+  const list = savedOrders().filter((o) => o.id !== entry.id);
+  list.unshift(entry);
+  localStorage.setItem("htd_orders", JSON.stringify(list.slice(0, 20)));
+}
+
+const STATUS_LABEL = {
+  pending: "🟡 အသစ်",
+  collecting: "🛍️ စုစည်းနေ",
+  delivered: "🟢 ပို့ပြီး",
+  cancelled: "🔴 ပယ်ဖျက်"
+};
+
+async function checkMyOrders() {
+  const box = document.getElementById("orderTrackResult");
+  const phone = document.getElementById("cPhone")?.value.trim();
+  const local = savedOrders();
+  if (!local.length && !phone) {
+    showToast("ဖုန်းနံပါတ် ထည့်ပါ၊ သို့မဟုတ် အော်ဒါ အရင်တင်ပါ။");
     return;
   }
-  const lines = mine.map(([_id, o]) => {
-    const st = o.status || "pending";
-    const label = { pending: "🟡 အသစ်", collecting: "🛍️ စုစည်းနေ", delivered: "🟢 ပို့ပြီး", cancelled: "🔴 ပယ်ဖျက်" }[st] || st;
-    return `#${_id.slice(-6)} — ${label} — ${Number(o.grandTotal || o.total || 0).toLocaleString()} ကျပ်`;
-  }).join("\n");
-  alert("သင့် အော်ဒါများ:\n" + lines);
+  const lines = [];
+  for (const item of local) {
+    let status = item.status || "pending";
+    let total = item.total || 0;
+    try {
+      const snap = await get(ref(db, `orders/${item.id}`));
+      const live = snap.val();
+      if (live) {
+        status = live.status || status;
+        total = live.grandTotal || live.total || total;
+      }
+    } catch (_) {}
+    lines.push(`#${String(item.id).slice(-6).toUpperCase()} — ${STATUS_LABEL[status] || status} — ${Number(total).toLocaleString()} ကျပ်`);
+  }
+  if (!lines.length && phone) {
+    try {
+      const snap = await get(ref(db, "orders"));
+      const all = snap.val() || {};
+      Object.entries(all).forEach(([id, o]) => {
+        if (o.phone === phone || o.guestId === guestId) {
+          lines.push(`#${id.slice(-6).toUpperCase()} — ${STATUS_LABEL[o.status] || o.status || "pending"} — ${Number(o.grandTotal || o.total || 0).toLocaleString()} ကျပ်`);
+        }
+      });
+    } catch (_) {}
+  }
+  if (!lines.length) {
+    showToast("မှာယူထားသော အော်ဒါ မတွေ့ပါ");
+    if (box) box.textContent = "";
+    return;
+  }
+  if (box) box.innerHTML = lines.map((line) => `<div>${escapeHtml(line)}</div>`).join("");
+  else alert(lines.join("\n"));
 }
+
+document.getElementById("trackOrderBtn")?.addEventListener("click", () => {
+  const cartModal = document.getElementById("cartModal");
+  cartModal?.classList.add("open");
+  checkMyOrders();
+});
 
 document.getElementById("checkoutForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1579,6 +1641,11 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async (e) =>
   }
 
   const btn = document.getElementById("submitOrderBtn");
+  const lastOrderAt = Number(localStorage.getItem("htd_last_order") || 0);
+  if (Date.now() - lastOrderAt < 45000) {
+    showToast("အော်ဒါတင်ပြီးပါပြီ။ စက္ကန့် ၄၅ စောင့်ပြီးမှ ထပ်တင်ပါ။");
+    return;
+  }
   btn.disabled = true;
   btn.textContent = "အော်ဒါတင်နေပါသည်...";
 
@@ -1592,7 +1659,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async (e) =>
   try {
     const deliveryFee = getDeliveryFee(city);
     const grandTotal = total + deliveryFee;
-    await push(ref(db, "orders"), {
+    const orderRef = await push(ref(db, "orders"), {
       guestId,
       customerName,
       phone,
@@ -1606,6 +1673,8 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async (e) =>
       status: "pending",
       ts: Date.now()
     });
+    localStorage.setItem("htd_last_order", String(Date.now()));
+    rememberOrder({ id: orderRef.key, phone, total: grandTotal, status: "pending", ts: Date.now() });
 
     const summaryLines = cart.map((i) => `• ${i.name} x${i.qty} (${(i.price * i.qty).toLocaleString()} ကျပ်)`).join("\n");
     const tgText = `🛒 အော်ဒါအသစ်ဝင်ပါသည်!\n👤 ဝယ်သူ: ${customerName}\n📞 ဖုန်း: ${phone}\n🏙️ မြို့: ${city}\n📍 လိပ်စာ: ${address}\n💳 ငွေချေမှု: ${paymentMethod}\n${summaryLines}\n💰 စုစုပေါင်း: ${total.toLocaleString()} ကျပ်`;
@@ -1620,7 +1689,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", async (e) =>
     saveCart();
     document.getElementById("checkoutForm").reset();
     popModalState("cartModal");
-    showToast("✅ အော်ဒါတင်ပြီးပါပြီ! Admin မှ ဆက်သွယ်ပေးပါမည်။");
+    showToast(`✅ အော်ဒါတင်ပြီးပါပြီ။ နံပါတ် #${String(orderRef.key).slice(-6).toUpperCase()}`);
   } catch (_) {
     showToast("အော်ဒါတင်ရာတွင် အမှားဖြစ်နေပါသည်။");
   } finally {
@@ -1915,9 +1984,14 @@ function switchModule(mod, cat = "all") {
 document.querySelectorAll(".nav-item").forEach((btn) => {
   btn.onclick = () => switchModule(btn.dataset.module);
 });
+let searchTimer = null;
 document.getElementById("searchInput")?.addEventListener("input", (e) => {
-  searchQuery = e.target.value;
-  renderCards();
+  const value = e.target.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchQuery = value;
+    renderCards();
+  }, 250);
 });
 
 // Luxury Harmonic Notification Chime (Web Audio API - Loud, Warm & Crystal Clear)
@@ -2078,6 +2152,12 @@ onValue(ref(db, `chats/${guestId}/messages`), (snap) => {
     if (hasNewAdminArrival) {
       playLuxuryNotificationSound();
       showToast(`💬 Admin ထံမှ စာအသစ် (${unreadCount || 1}) စောင် ရောက်နေပါသည်`);
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const body = "Admin ထံမှ စာအသစ် ရောက်ပါသည်";
+        navigator.serviceWorker?.ready
+          .then((reg) => reg.showNotification("Hinthada", { body, icon: "/icons/icon-192.png" }))
+          .catch(() => { try { new Notification("Hinthada", { body }); } catch (_) {} });
+      }
     }
   }
 });
@@ -2087,6 +2167,17 @@ document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
   const input = document.getElementById("chatInput");
   const text = input?.value.trim();
   if (!text) return;
+  const now = Date.now();
+  const recent = (() => {
+    try { return JSON.parse(localStorage.getItem("htd_chat_times") || "[]"); }
+    catch (_) { return []; }
+  })().filter((ts) => now - ts < 60000);
+  if (recent.length >= 8) {
+    showToast("စာပို့တာ ခဏစောင့်ပါ။ တစ်မိနစ်အတွင်း အကြိမ်ရေ ပြည့်သွားပါပြီ။");
+    return;
+  }
+  recent.push(now);
+  localStorage.setItem("htd_chat_times", JSON.stringify(recent));
   input.value = "";
 
   await push(ref(db, `chats/${guestId}/messages`), { sender: "user", text, ts: Date.now() });
@@ -2099,9 +2190,39 @@ document.getElementById("chatForm")?.addEventListener("submit", async (e) => {
   }).catch(() => {});
 });
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+  return output;
+}
+
+async function enableWebPush() {
+  if (!VAPID_PUBLIC_KEY || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  if (Notification.permission !== "granted") return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+    await fetch("/api/push-subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sub)
+    });
+  } catch (_) {}
+}
+
 // Init
 updateCartBadge();
 renderCitySelector();
+enableWebPush();
 renderCategoryGrid();
 renderSmartFilterBar();
 renderRecentStrip();

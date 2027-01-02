@@ -8,11 +8,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hinthada" />
   <title>Hinthada & Myanmar Super Portal</title>
+  <meta name="description" content="ဟင်္သာတမြို့တွင်း လမ်းညွှန်၊ ဈေးဝယ်၊ သတင်း၊ အလုပ်အကိုင်နှင့် ခရီးသွားလမ်းညွှန်။" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Hinthada Portal" />
+  <meta property="og:title" content="Hinthada & Myanmar Super Portal" />
+  <meta property="og:description" content="ဟင်္သာတမြို့တွင်း လမ်းညွှန်၊ ဈေးဝယ်၊ သတင်း၊ အလုပ်အကိုင်နှင့် ခရီးသွားလမ်းညွှန်။" />
+  <meta property="og:url" content="https://hinthada.pages.dev/" />
+  <meta property="og:image" content="https://hinthada.pages.dev/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=1796542630" />
+  <link rel="stylesheet" href="/css/style.css?v=1796730500" />
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').then(reg => {
@@ -32,24 +40,26 @@ if ('serviceWorker' in navigator) {
       <img src="/assets/logo.png" alt="Logo" class="brand-logo" />
       <div class="brand-text">
         <div class="brand-title">Hinthada Portal</div>
-        <div class="brand-sub">Super App & E-commerce</div>
+        <div class="brand-sub" data-i18n="brandSub">Super App & E-commerce</div>
       </div>
     </div>
 
     <div class="top-actions">
-      <select id="citySelector" class="city-select" aria-label="မြို့ရွေးချယ်ရန်">
+      <select id="citySelector" class="city-select" data-i18n-aria="cityLabel" aria-label="မြို့ရွေးချယ်ရန်">
         <option value="ဟင်္သာတ">🏙️ ဟင်္သာတ</option>
       </select>
 
-      <button type="button" id="sosOpenBtn" class="icon-pill-btn sos-btn" title="အရေးပေါ် SOS">
+      <button type="button" id="langToggleBtn" class="icon-pill-btn" title="မြန်မာ / English">EN</button>
+
+      <button type="button" id="sosOpenBtn" class="icon-pill-btn sos-btn" data-i18n="sos" data-i18n-title="sosTitle" title="အရေးပေါ် SOS">
         🚨 SOS
       </button>
 
-      <button type="button" id="themeToggleBtn" class="icon-pill-btn" title="နေ့/ည မြင်ကွင်းပြောင်းရန်">
+      <button type="button" id="themeToggleBtn" class="icon-pill-btn" data-i18n-title="themeTitle" title="နေ့/ည မြင်ကွင်းပြောင်းရန်">
         🌙
       </button>
 
-      <button type="button" id="cartOpenBtn" class="icon-pill-btn" title="ဈေးဝယ်ခြင်း">
+      <button type="button" id="cartOpenBtn" class="icon-pill-btn" data-i18n-title="cartTitle" title="ဈေးဝယ်ခြင်း">
         🛒 <span id="cartBadgeCount">0</span>
       </button>
 
@@ -61,7 +71,7 @@ if ('serviceWorker' in navigator) {
 
   <!-- Announcement Banner & Free Ambulance Notice -->
   <div id="announcementBanner" class="announcement-banner"></div>
-  <div id="freeAmbulanceNotice" class="free-amb-bar">
+  <div id="freeAmbulanceNotice" class="free-amb-bar" data-i18n="ambulance">
     🚑 အရေးပေါ်ကာလ အထူးအစီအစဉ် — Ambulance ဖုန်းနံပါတ်များကို အခမဲ့ ကြည့်ရှုခေါ်ဆိုနိုင်ပါသည်
   </div>
 
@@ -74,6 +84,7 @@ if ('serviceWorker' in navigator) {
         type="search"
         id="searchInput"
         placeholder="ရှာဖွေရန်... (ဆေးခန်း၊ ကားဂိတ်၊ အိုးဝေ၊ ဟိုတယ်၊ ပစ္စည်း)"
+        data-i18n-placeholder="search"
         autocomplete="off"
       />
     </div>
@@ -83,18 +94,18 @@ if ('serviceWorker' in navigator) {
       <div class="app-install-info">
         <span class="app-install-ico">📱</span>
         <div>
-          <div class="app-install-title">ဖုန်းထဲတွင် App အဖြစ် သုံးစွဲရန်</div>
-          <div class="app-install-sub">အင်တာနက်နှေးချိန်တွင်ပါ မြန်ဆန်စွာ ကြည့်ရှုနိုင်သည်</div>
+          <div class="app-install-title" data-i18n="installTitle">ဖုန်းထဲတွင် App အဖြစ် သုံးစွဲရန်</div>
+          <div class="app-install-sub" data-i18n="installSub">အင်တာနက်နှေးချိန်တွင်ပါ မြန်ဆန်စွာ ကြည့်ရှုနိုင်သည်</div>
         </div>
       </div>
-      <button type="button" id="installAppMainBtn" class="app-install-cta">📲 App သွင်းမယ်</button>
+      <button type="button" id="installAppMainBtn" class="app-install-cta" data-i18n="installBtn">📲 App သွင်းမယ်</button>
     </div>
 
     <!-- KBZPay Style 4x2 Quick Category Grid Card -->
     <section class="cat-grid-card">
       <div class="cat-grid-head">
-        <span id="activeCatHeading">✨ ကဏ္ဍများ ရွေးချယ်ရန်</span>
-        <button type="button" id="toggleAllCatsBtn" class="see-all-btn">📂 အားလုံးကြည့်ရန် ▾</button>
+        <span id="activeCatHeading" data-i18n="cats">✨ ကဏ္ဍများ ရွေးချယ်ရန်</span>
+        <button type="button" id="toggleAllCatsBtn" class="see-all-btn" data-i18n="seeAll">📂 အားလုံးကြည့်ရန် ▾</button>
       </div>
       <div id="categoryGrid" class="cat-icon-grid"></div>
     </section>
@@ -104,7 +115,7 @@ if ('serviceWorker' in navigator) {
 
     <!-- Recently Viewed Strip -->
     <div id="recentViewedWrap" class="recent-strip-wrap" style="display:none;">
-      <div class="recent-title">🕒 မကြာသေးမီက ကြည့်ခဲ့သည်များ</div>
+      <div class="recent-title" data-i18n="recent">🕒 မကြာသေးမီက ကြည့်ခဲ့သည်များ</div>
       <div id="recentViewedTrack" class="recent-track"></div>
     </div>
 
@@ -146,25 +157,27 @@ if ('serviceWorker' in navigator) {
   <div id="cartModal" class="modal-backdrop">
     <div class="modal-card">
       <button type="button" id="closeCartModal" class="modal-close-x">✕</button>
-      <h3 style="margin:0 0 10px; color:var(--primary);">🛒 ဈေးဝယ်ခြင်းနှင့် မှာယူရန်</h3>
+      <h3 style="margin:0 0 10px; color:var(--primary);" data-i18n="cartHead">🛒 ဈေးဝယ်ခြင်းနှင့် မှာယူရန်</h3>
       <div id="cartItemsList" class="cart-list"></div>
       <div class="cart-summary">
-        <span>စုစုပေါင်း ကျသင့်ငွေ:</span>
+        <span data-i18n="cartTotal">စုစုပေါင်း ကျသင့်ငွေ:</span>
         <b id="cartTotalAmount">0 ကျပ်</b>
       </div>
 
       <form id="checkoutForm" class="checkout-form">
-        <input type="text" id="cName" class="form-input" placeholder="ဝယ်သူအမည် *" required />
-        <input type="tel" id="cPhone" class="form-input" placeholder="ဆက်သွယ်ရန် ဖုန်းနံပါတ် *" required />
-        <input type="text" id="cCity" class="form-input" placeholder="မြို့နာမည် (ဥပမာ - ဟင်္သာတ) *" required />
-        <textarea id="cAddress" class="form-input" rows="2" placeholder="ပို့ဆောင်ရမည့် လိပ်စာအပြည့်အစုံ *" required></textarea>
+        <input type="text" id="cName" class="form-input" placeholder="ဝယ်သူအမည် *" data-i18n-placeholder="namePh" required />
+        <input type="tel" id="cPhone" class="form-input" placeholder="ဆက်သွယ်ရန် ဖုန်းနံပါတ် *" data-i18n-placeholder="phonePh" required />
+        <input type="text" id="cCity" class="form-input" placeholder="မြို့နာမည် (ဥပမာ - ဟင်္သာတ) *" data-i18n-placeholder="cityPh" required />
+        <textarea id="cAddress" class="form-input" rows="2" placeholder="ပို့ဆောင်ရမည့် လိပ်စာအပြည့်အစုံ *" data-i18n-placeholder="addrPh" required></textarea>
         <select id="cPayment" class="form-input">
           <option value="COD (အိမ်ရောက်ငွေချေ)">💵 COD (အိမ်ရောက်ငွေချေ)</option>
           <option value="KBZPay">📱 KBZPay ဖြင့် ငွေလွှဲမည်</option>
           <option value="WavePay">📱 WavePay ဖြင့် ငွေလွှဲမည်</option>
         </select>
-        <button type="submit" id="submitOrderBtn" class="primary-full-btn">✅ အော်ဒါတင်မည်</button>
+        <button type="submit" id="submitOrderBtn" class="primary-full-btn" data-i18n="orderBtn">✅ အော်ဒါတင်မည်</button>
       </form>
+      <button type="button" id="trackOrderBtn" class="primary-full-btn" data-i18n="trackBtn" style="margin-top:8px; background:#0F3D6E;">📦 အော်ဒါအခြေအနေ ကြည့်မည်</button>
+      <div id="orderTrackResult" style="margin-top:8px; font-size:0.86rem;"></div>
     </div>
   </div>
 
@@ -172,15 +185,15 @@ if ('serviceWorker' in navigator) {
   <button type="button" id="chatFab" class="chat-fab" title="Admin နှင့် စကားပြောရန်">💬<span id="chatUnreadBadge" class="chat-unread-badge">0</span></button>
   <div id="chatBox" class="chat-box">
     <div class="chat-head">
-      <span>💬 Admin Live Chat</span>
+      <span data-i18n="chatTitle">💬 Admin Live Chat</span>
       <button type="button" id="closeChatBtn" style="background:none; border:none; color:#fff; font-size:1.1rem; cursor:pointer;">✕</button>
     </div>
     <div id="chatMessages" class="chat-messages">
-      <div class="msg admin">မင်္ဂလာပါ 🙏 ဟင်္သာတ Portal Admin ပါ။ သိလိုတာရှိရင် မေးမြန်းနိုင်ပါတယ်။</div>
+      <div class="msg admin" data-i18n="chatHello">မင်္ဂလာပါ 🙏 ဟင်္သာတ Portal Admin ပါ။ သိလိုတာရှိရင် မေးမြန်းနိုင်ပါတယ်။</div>
     </div>
     <form id="chatForm" class="chat-form">
-      <input type="text" id="chatInput" placeholder="စာရိုက်ပါ..." autocomplete="off" />
-      <button type="submit">ပို့</button>
+      <input type="text" id="chatInput" placeholder="စာရိုက်ပါ..." data-i18n-placeholder="chatPh" autocomplete="off" />
+      <button type="submit" data-i18n="chatSend">ပို့</button>
     </form>
   </div>
 
@@ -191,22 +204,22 @@ if ('serviceWorker' in navigator) {
   <nav class="bottom-nav">
     <button type="button" class="nav-item active" data-module="directory">
       <span class="nav-ico">📍</span>
-      <span>လမ်းညွှန်</span>
+      <span data-i18n="navDir">လမ်းညွှန်</span>
     </button>
     <button type="button" class="nav-item" data-module="shop">
       <span class="nav-ico">🛒</span>
-      <span>ဈေးဝယ်</span>
+      <span data-i18n="navShop">ဈေးဝယ်</span>
     </button>
     <button type="button" class="nav-item" data-module="community">
       <span class="nav-ico">📰</span>
-      <span>သတင်း/အလုပ်</span>
+      <span data-i18n="navNews">သတင်း/အလုပ်</span>
     </button>
     <button type="button" class="nav-item" data-module="guide">
       <span class="nav-ico">🏛️</span>
-      <span>ခရီးသွား</span>
+      <span data-i18n="navGuide">ခရီးသွား</span>
     </button>
   </nav>
 
-  <script type="module" src="/js/app.js?v=1796722079"></script>
+  <script type="module" src="/js/app.js?v=1796730500"></script>
 </body>
 </html>

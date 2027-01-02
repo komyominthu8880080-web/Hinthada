@@ -30,6 +30,10 @@ if ('serviceWorker' in navigator) {
       <input type="email" id="adminEmail" required placeholder="admin@hinthada.com" />
       <label>Password</label>
       <input type="password" id="adminPass" required />
+      <div id="totpRow" style="display:none;">
+        <label>2FA ကုဒ်</label>
+        <input type="text" id="adminTotp" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
+      </div>
       <button type="submit" class="btn btn-primary" style="width:100%;">Login ဝင်မည်</button>
       <p id="loginErr" style="color:var(--danger); font-size:0.84rem; margin-top:8px;"></p>
     </form>
@@ -63,6 +67,9 @@ if ('serviceWorker' in navigator) {
         <h2>
           <span>📍 လိပ်စာ / သတင်း စာရင်းများ (<span id="adminListingsCount">0</span>)</span>
           <button type="button" id="openNewListingBtn" class="btn btn-primary" style="padding:6px 11px; font-size:0.8rem;">➕ အသစ်ထည့်</button>
+          <label class="btn" style="background:#E2E8F0; font-size:0.78rem; padding:6px 10px; margin:0; cursor:pointer;">
+            📥 CSV <input type="file" id="importListingsCsvInput" accept=".csv,text/csv" style="display:none;" />
+          </label>
         </h2>
         <div class="search-toolbar">
           <input type="text" id="adminListingSearch" placeholder="🔍 နာမည်၊ ဖုန်း၊ လိပ်စာ ရိုက်ရှာရန်..." style="flex:2; min-width:170px;" />
@@ -168,6 +175,7 @@ if ('serviceWorker' in navigator) {
     <section id="tab-orders" class="panel">
       <div class="card">
         <h2>📦 ဝယ်သူများ မှာယူထားသော စာရင်းများ (Orders)</h2>
+        <div id="orderDailyStats" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;"></div>
         <div id="adminOrdersList">ဖတ်နေသည်...</div>
       </div>
     </section>
@@ -262,6 +270,28 @@ if ('serviceWorker' in navigator) {
           <input type="text" id="paymentPriceTextInput" placeholder="၁,၀၀၀ ကျပ် ..." />
           <button type="submit" class="btn btn-primary">ငွေလွှဲအချက်အလက် သိမ်းမည်</button>
         </form>
+      </div>
+
+      <div class="card">
+        <h2>🛡️ လုံခြုံရေး၊ ဘာသာပြန်နှင့် အရန်သိမ်း</h2>
+        <p style="font-size:0.8rem; color:#475569;">2FA ဖွင့်ရင် နောက်တစ်ခါ ဝင်တဲ့အခါ Authenticator app က ကုဒ် ၆ လုံး လိုပါမယ်။ Secret ကို password နဲ့ လျှို့ဝှက်သိမ်းထားပါတယ်။</p>
+        <form id="enable2faForm" style="display:flex; gap:8px; flex-wrap:wrap; align-items:end;">
+          <div style="flex:1; min-width:180px;">
+            <label>လက်ရှိ Password</label>
+            <input type="password" id="totpPassword" style="margin:0;" required />
+          </div>
+          <div style="flex:1; min-width:140px;">
+            <label>Authenticator ကုဒ်</label>
+            <input type="text" id="totpConfirm" inputmode="numeric" placeholder="ပထမဆုံး ဖွင့်ရင် ဗလာထား" style="margin:0;" />
+          </div>
+          <button type="submit" class="btn btn-primary">2FA ဖွင့်မည်</button>
+          <button type="button" id="disable2faBtn" class="btn" style="background:#E2E8F0;">2FA ပိတ်မည်</button>
+        </form>
+        <p id="totpSetupText" style="font-size:0.82rem; word-break:break-all;"></p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" id="downloadBackupBtn" class="btn btn-primary">⬇️ Database အရန်သိမ်းမည်</button>
+          <button type="button" id="connectWebhookBtn" class="btn" style="background:#E2E8F0;">Telegram Webhook ချိတ်မည်</button>
+        </div>
       </div>
 
       <!-- 5E. Access Codes -->
@@ -659,6 +689,6 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=1796722079"></script>
+  <script type="module" src="/js/admin.js?v=1796730500"></script>
 </body>
 </html>

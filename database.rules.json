@@ -44,6 +44,11 @@
           ".write": "auth != null || !data.exists()"
         }
       }
+    },
+    "push_subs": {
+      "$id": {
+        ".write": "!data.exists() || auth != null"
+      }
     }
   }
 }

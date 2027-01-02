@@ -1,7 +1,15 @@
 // Cloudflare Pages Function: POST /api/telegram
 // User တစ်ဦးချင်းစီအတွက် Telegram Topic တစ်ခုစီ အလိုအလျောက် ခွဲဆောက်ပေးမည်
+import { tooMany } from "../_rate.js";
+
 export async function onRequestPost(context) {
   const { request, env } = context;
+  if (tooMany(request, 12, 60000)) {
+    return new Response(JSON.stringify({ ok: false, error: "rate_limited" }), {
+      status: 429,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
   const { guestId, text } = await request.json();
 
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {

@@ -1,11 +1,21 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, onValue, push, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { firebaseConfig, IMGBB_API_KEY } from "./firebase-config.js";
+import { getDatabase, ref, onValue, push, set, update, remove, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { firebaseConfig, IMGBB_API_KEY, APP_CHECK_SITE_KEY } from "./firebase-config.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
+import { installErrorLogging } from "./log.js";
+import { createTotpSecret, totpUri, verifyTotp, encryptTotpSecret, decryptTotpSecret } from "./totp.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
+installErrorLogging();
+if (APP_CHECK_SITE_KEY) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY),
+    isTokenAutoRefreshEnabled: true
+  });
+}
 
 // ==========================================
 // AUTH & NAVIGATION (STICKY BOTTOM NAV + DRAWERS)
@@ -20,14 +30,86 @@ onAuthStateChanged(auth, (user) => {
 
 document.getElementById("loginForm").onsubmit = async (e) => {
   e.preventDefault();
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPass").value;
+  const code = document.getElementById("adminTotp")?.value.trim();
+  const errEl = document.getElementById("loginErr");
   try {
-    await signInWithEmailAndPassword(auth, document.getElementById("adminEmail").value, document.getElementById("adminPass").value);
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const rec = (await get(ref(db, "settings/admin_totp"))).val();
+    if (rec?.data) {
+      const secret = await decryptTotpSecret(rec, password);
+      const valid = await verifyTotp(secret, code);
+      if (!valid) {
+        await signOut(auth);
+        const row = document.getElementById("totpRow");
+        if (row) row.style.display = "block";
+        errEl.textContent = "2FA ကုဒ် ၆ လုံး ထည့်ပါ။ Password မှန်ပေမဲ့ ကုဒ်မမှန်သေးပါ။";
+        return;
+      }
+      sessionStorage.setItem("htd_2fa", cred.user.uid);
+    }
+    errEl.textContent = "";
   } catch (err) {
     console.error("Login Error:", err);
-    document.getElementById("loginErr").textContent = `ဝင်မရပါ (${err.code || "error"}): ${err.message}`;
+    errEl.textContent = `ဝင်မရပါ (${err.code || "error"}): ${err.message}`;
   }
 };
-document.getElementById("logoutBtn").onclick = () => signOut(auth);
+document.getElementById("logoutBtn").onclick = () => {
+  sessionStorage.removeItem("htd_2fa");
+  signOut(auth);
+};
+
+document.getElementById("enable2faForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!auth.currentUser) return alert("Admin အရင်ဝင်ပါ။");
+  const password = document.getElementById("totpPassword").value;
+  const typed = document.getElementById("totpConfirm").value.trim();
+  const box = document.getElementById("totpSetupText");
+  let secret = sessionStorage.getItem("htd_totp_setup") || "";
+  if (!secret) {
+    secret = createTotpSecret();
+    sessionStorage.setItem("htd_totp_setup", secret);
+    const uri = totpUri(secret, auth.currentUser.email);
+    box.textContent = `Authenticator app ထဲ ဒီ secret ကို ထည့်ပါ၊ ပြီးရင် ကုဒ် ၆ လုံးနဲ့ ထပ်နှိပ်ပါ။\n${secret}\n${uri}`;
+    return;
+  }
+  if (!(await verifyTotp(secret, typed))) {
+    alert("ကုဒ် မမှန်သေးပါ။ Authenticator ထဲက ကုဒ်အသစ်ကို ထည့်ပါ။");
+    return;
+  }
+  const packed = await encryptTotpSecret(secret, password);
+  await set(ref(db, "settings/admin_totp"), packed);
+  sessionStorage.removeItem("htd_totp_setup");
+  sessionStorage.setItem("htd_2fa", auth.currentUser.uid);
+  box.textContent = "2FA ဖွင့်ပြီးပါပြီ။ နောက်တစ်ခါ ဝင်ရင် ကုဒ် ၆ လုံး လိုပါမယ်။";
+});
+
+document.getElementById("disable2faBtn")?.addEventListener("click", async () => {
+  if (!auth.currentUser) return;
+  if (!confirm("2FA ပိတ်မှာ သေချာပါသလား?")) return;
+  await remove(ref(db, "settings/admin_totp"));
+  sessionStorage.removeItem("htd_totp_setup");
+  document.getElementById("totpSetupText").textContent = "2FA ပိတ်ပြီးပါပြီ။";
+});
+
+document.getElementById("downloadBackupBtn")?.addEventListener("click", async () => {
+  if (!auth.currentUser) return alert("Admin အရင်ဝင်ပါ။");
+  const paths = ["listings", "products", "orders", "vendor_orders", "vendors", "categories", "settings", "chats", "ratings"];
+  const out = { exportedAt: new Date().toISOString() };
+  for (const path of paths) out[path] = (await get(ref(db, path))).val() || {};
+  const blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `hinthada-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+});
+
+document.getElementById("connectWebhookBtn")?.addEventListener("click", async () => {
+  const res = await fetch("/api/setup-webhook", { method: "POST" });
+  const data = await res.json().catch(() => ({}));
+  alert(data.ok ? `Webhook ချိတ်ပြီးပါပြီ။\n${data.url}` : `မအောင်မြင်ပါ: ${data.error || data.description || res.status}`);
+});
 
 function switchAdminTab(tabId) {
   activeTabId = tabId;
@@ -1472,6 +1554,34 @@ document.getElementById("listingForm").onsubmit = async (e) => {
   }
 };
 
+document.getElementById("importListingsCsvInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  let count = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const cols = lines[i].split(",").map((c) => c.replace(/^"|"$/g, "").trim());
+    if (i === 0 && /name/i.test(cols[0])) continue;
+    const name = cols[0];
+    if (!name) continue;
+    await push(ref(db, "listings"), {
+      name_mm: name,
+      phone: cols[1] || "",
+      category: cols[2] || "shop_dir",
+      city: cols[3] || "ဟင်္သာတ",
+      address: cols[4] || "",
+      description: cols[5] || "",
+      module: "directory",
+      is_hidden: false,
+      created_at: Date.now()
+    });
+    count++;
+  }
+  e.target.value = "";
+  alert(`လိပ်စာ ${count} ခု တင်သွင်းပြီးပါပြီ။ ကော်လံ: name, phone, category, city, address, description`);
+});
+
 // ==========================================
 // 2. TOLIMOLI-GRADE E-COMMERCE, VENDORS, APPROVALS & ANALYTICS
 // ==========================================
@@ -2037,6 +2147,20 @@ onValue(ref(db, "orders"), (snap) => {
   if (badge) {
     badge.textContent = pendingCount;
     badge.classList.toggle("show", pendingCount > 0);
+  }
+
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const today = entries.filter(([, o]) => Number(o.ts || 0) >= dayStart.getTime() && o.status !== "cancelled");
+  const todaySales = today.reduce((sum, [, o]) => sum + Number(o.grandTotal || o.total || 0), 0);
+  const delivered = entries.filter(([, o]) => o.status === "delivered").length;
+  const statsBox = document.getElementById("orderDailyStats");
+  if (statsBox) {
+    statsBox.innerHTML = [
+      ["ဒီနေ့ အော်ဒါ", today.length],
+      ["ဒီနေ့ ရောင်းရငွေ", `${todaySales.toLocaleString()} ကျပ်`],
+      ["ပို့ပြီးစုစုပေါင်း", delivered]
+    ].map(([label, value]) => `<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:8px 12px;"><div style="font-size:0.75rem; color:#64748B;">${label}</div><b>${value}</b></div>`).join("");
   }
 
   renderAnalyticsAndCustomers();

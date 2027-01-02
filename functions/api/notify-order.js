@@ -1,3 +1,5 @@
+import { tooMany } from "../_rate.js";
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const headers = {
@@ -5,11 +7,15 @@ export async function onRequestPost(context) {
     "Access-Control-Allow-Origin": "*"
   };
 
+  if (tooMany(request, 6, 60000)) {
+    return new Response(JSON.stringify({ ok: false, reason: "rate_limited" }), { status: 429, headers });
+  }
+
   try {
     const body = await request.json();
     const { orderId, order, vendorNotifications } = body || {};
-    const botToken = env.TELEGRAM_BOT_TOKEN || body.botToken || "";
-    const adminChatId = env.ORDER_CHAT_ID || env.CHAT_GROUP_ID || body.adminChatId || "";
+    const botToken = env.TELEGRAM_BOT_TOKEN || "";
+    const adminChatId = env.ORDER_CHAT_ID || env.CHAT_GROUP_ID || "";
 
     if (!botToken) {
       return new Response(JSON.stringify({ ok: false, reason: "Missing TELEGRAM_BOT_TOKEN" }), { status: 200, headers });

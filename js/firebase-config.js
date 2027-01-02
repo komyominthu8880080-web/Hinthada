@@ -12,13 +12,19 @@ export const firebaseConfig = {
 // Used by Admin image uploads. Public client key by design for this static site.
 export const IMGBB_API_KEY = "2be6c8760bf15165a5387fa8545fafbb";
 
+// Optional. Paste a reCAPTCHA v3 site key after enabling App Check in Firebase.
+// Left blank so the site keeps working until that key exists.
+export const APP_CHECK_SITE_KEY = "";
+
+// Public Web Push key. The private key stays in Cloudflare as VAPID_PRIVATE_KEY.
+export const VAPID_PUBLIC_KEY = "BPuNRqr7SVwLAjuktj_0HFXHYFaLbECIPRwpi6Xfqzb0mQvnCojrnOqN-Nebp0XOfXxZeNg4YlcwqKHOOnYsYPY";
+
 // Fallback paywall payment details. The public site prefers Firebase
 // settings/payment (kpay, wave, priceText, adminPhone) when those strings
 // are non-empty, so Admin can change the phone number without a code edit.
-// These hardcoded values stay in place so checkout/paywall never goes blank.
 export const PAYMENT_INFO = {
   kpay: "09-966549514 (Admin Name)",
   wave: "09-966549514 (Admin Name)",
-  priceText: "၁,၀၀၀ ကျပ် (မေးခွန်း ၃ ခု သိုမဟုတ် ၂ ရက်စာ)",
+  priceText: "၁,၀၀၀ ကျပ် (မေးခွန်း ၃ ခု သို့မဟုတ် ၂ ရက်စာ)",
   adminPhone: "09-966549514"
 };
