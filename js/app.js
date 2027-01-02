@@ -313,19 +313,36 @@ window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
 });
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+// Service Worker is registered once in index.html so notification permission
+// and reg.update() stay in one place. Do not register it again here.
+
+function getPaymentInfo() {
+  const fromSettings = settings.payment && typeof settings.payment === "object" ? settings.payment : {};
+  const pick = (key) => {
+    const value = typeof fromSettings[key] === "string" ? fromSettings[key].trim() : "";
+    return value || PAYMENT_INFO[key];
+  };
+  return {
+    kpay: pick("kpay"),
+    wave: pick("wave"),
+    priceText: pick("priceText"),
+    adminPhone: pick("adminPhone")
+  };
 }
 
-const paymentBox = document.getElementById("paymentInfoBox");
-if (paymentBox) {
+function renderPaymentInfo() {
+  const paymentBox = document.getElementById("paymentInfoBox");
+  if (!paymentBox) return;
+  const info = getPaymentInfo();
   paymentBox.innerHTML = `
-    <b>ဝန်ဆောင်ခ:</b> ${escapeHtml(PAYMENT_INFO.priceText)}<br>
-    <b>KBZPay:</b> ${escapeHtml(PAYMENT_INFO.kpay)}<br>
-    <b>WavePay:</b> ${escapeHtml(PAYMENT_INFO.wave)}<br>
+    <b>ဝန်ဆောင်ခ:</b> ${escapeHtml(info.priceText)}<br>
+    <b>KBZPay:</b> ${escapeHtml(info.kpay)}<br>
+    <b>WavePay:</b> ${escapeHtml(info.wave)}<br>
     <small>ငွေလွှဲပြီးပါက အောက်ညာဘက် Chat မှတစ်ဆင့် ပြေစာပို့ပြီး Code တောင်းယူပါ။</small>
   `;
 }
+
+renderPaymentInfo();
 
 // ==========================================
 // CITY SELECTOR & EMERGENCY SOS MODAL
@@ -443,6 +460,7 @@ onValue(ref(db, "settings"), (snap) => {
   renderFreeAmbulanceNotice();
   const vBtn = document.getElementById("voucherStatusBtn");
   if (vBtn) vBtn.style.display = settings.paywall?.enabled ? "inline-block" : "none";
+  renderPaymentInfo();
   renderCategoryGrid();
   renderCards();
 });

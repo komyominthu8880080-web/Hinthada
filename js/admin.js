@@ -2211,6 +2211,27 @@ onValue(ref(db, "settings"), (snap) => {
     ambEl.textContent = "ပိတ်ထားသည်";
     ambEl.className = "status-pill status-off";
   }
+
+  const payment = currentSettings.payment || {};
+  const kpayInp = document.getElementById("paymentKpayInput");
+  const waveInp = document.getElementById("paymentWaveInput");
+  const adminPhoneInp = document.getElementById("paymentAdminPhoneInput");
+  const priceTextInp = document.getElementById("paymentPriceTextInput");
+  if (kpayInp && document.activeElement !== kpayInp) kpayInp.value = payment.kpay || "";
+  if (waveInp && document.activeElement !== waveInp) waveInp.value = payment.wave || "";
+  if (adminPhoneInp && document.activeElement !== adminPhoneInp) adminPhoneInp.value = payment.adminPhone || "";
+  if (priceTextInp && document.activeElement !== priceTextInp) priceTextInp.value = payment.priceText || "";
+});
+
+document.getElementById("paymentSettingsForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await set(ref(db, "settings/payment"), {
+    kpay: (document.getElementById("paymentKpayInput")?.value || "").trim(),
+    wave: (document.getElementById("paymentWaveInput")?.value || "").trim(),
+    adminPhone: (document.getElementById("paymentAdminPhoneInput")?.value || "").trim(),
+    priceText: (document.getElementById("paymentPriceTextInput")?.value || "").trim()
+  });
+  alert("ငွေလွှဲအချက်အလက် သိမ်းပြီးပါပြီ!");
 });
 
 document.getElementById("bannerForm").onsubmit = async (e) => {

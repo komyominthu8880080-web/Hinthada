@@ -248,6 +248,20 @@ if ('serviceWorker' in navigator) {
           <button id="enableAmb7DaysBtn" class="btn btn-danger">🚑 Ambulance ၇ ရက် အခမဲ့</button>
           <button id="disableAmbFreeBtn" class="btn" style="background:#CBD5E1;">ပိတ်မည်</button>
         </div>
+        <hr style="border:none; border-top:1px solid #E2E8F0; margin:12px 0;" />
+        <h3 style="margin:0 0 8px; font-size:0.95rem;">💳 Paywall ငွေလွှဲအချက်အလက်</h3>
+        <p style="font-size:0.8rem; color:#475569; margin-top:0;">ဤနေရာတွင် သိမ်းပါက Website Paywall တွင် ပြသမည့် ဖုန်းနံပါတ်နှင့် ဈေးနှုန်းကို ပြောင်းနိုင်ပါသည်။ ဗလာထားပါက js/firebase-config.js ထဲက မူလတန်ဖိုးကို ဆက်သုံးပါမည်။</p>
+        <form id="paymentSettingsForm">
+          <label>KBZPay</label>
+          <input type="text" id="paymentKpayInput" placeholder="09-xxxxxxxxx (Admin Name)" />
+          <label>WavePay</label>
+          <input type="text" id="paymentWaveInput" placeholder="09-xxxxxxxxx (Admin Name)" />
+          <label>Admin ဖုန်း</label>
+          <input type="text" id="paymentAdminPhoneInput" placeholder="09-xxxxxxxxx" />
+          <label>ဝန်ဆောင်ခ စာသား</label>
+          <input type="text" id="paymentPriceTextInput" placeholder="၁,၀၀၀ ကျပ် ..." />
+          <button type="submit" class="btn btn-primary">ငွေလွှဲအချက်အလက် သိမ်းမည်</button>
+        </form>
       </div>
 
       <!-- 5E. Access Codes -->

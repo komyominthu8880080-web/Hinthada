@@ -9,11 +9,15 @@ export const firebaseConfig = {
   measurementId: "G-664P4MVZV7"
 };
 
-// TODO: https://api.imgbb.com/ မှ ကိုယ်မို့ API Key ရှိပြီး ဒိုင်ပါ
-// ဖုန်းမရှိပါက ပုံ တင်ပါန်သေး သုံးတာပါ။
+// ImgBB key is still a placeholder. The owner must set a real key here
+// or save one in Firebase at settings/imgbb_api_key from the Admin dashboard.
+// Do not commit a live key unless the owner chooses to.
 export const IMGBB_API_KEY = "YOUR_IMGBB_API_KEY";
 
-// Admin ဆက်သွယ်ရန် ငွေလွှဲအချက်အလက် (Paywall ဖွင့်သည့်အခါ ပြရန်)
+// Fallback paywall payment details. The public site prefers Firebase
+// settings/payment (kpay, wave, priceText, adminPhone) when those strings
+// are non-empty, so Admin can change the phone number without a code edit.
+// These hardcoded values stay in place so checkout/paywall never goes blank.
 export const PAYMENT_INFO = {
   kpay: "09-966549514 (Admin Name)",
   wave: "09-966549514 (Admin Name)",
