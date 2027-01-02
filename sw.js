@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htd-v4';
+const CACHE_NAME = 'htd-v5';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_URLS = [
@@ -6,7 +6,7 @@ const PRECACHE_URLS = [
   '/index.html',
   '/offline.html',
   '/css/style.css?v=1796730500',
-  '/js/app.js?v=1796730500',
+  '/js/app.js?v=1796730600',
   '/manifest.json',
   '/favicon.png',
   '/icons/icon-192.png',
@@ -73,10 +73,11 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
     clients.matchAll({ type: 'window' }).then((clientList) => {
+      const target = event.notification.data?.url || '/';
       for (const client of clientList) {
-        if (client.url.includes('/') && 'focus' in client) return client.focus();
+        if (client.url.includes(target) && 'focus' in client) return client.focus();
       }
-      if (clients.openWindow) return clients.openWindow('/');
+      if (clients.openWindow) return clients.openWindow(target);
     })
   );
 });
@@ -94,7 +95,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(data.title || 'Hinthada Portal', {
       body: data.body || '',
       icon: '/icons/icon-192.png',
-      badge: '/favicon.png'
+      badge: '/favicon.png',
+      data: { url: data.url || '/' }
     })
   );
 });

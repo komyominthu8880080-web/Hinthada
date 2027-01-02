@@ -1,4 +1,5 @@
 // Cloudflare Pages Function: POST /api/telegram-webhook
+import { notifySubscribers } from "../web-push.js";
 export async function onRequestPost(context) {
   const { request, env } = context;
   const update = await request.json();
@@ -63,6 +64,13 @@ export async function onRequestPost(context) {
           message_thread_id: msg.message_thread_id,
           text: `⚠️ Firebase Error (${fbRes.status}): ${errText}`
         })
+      });
+    } else {
+      await notifySubscribers(env, {
+        guestId,
+        title: "Hinthada Admin",
+        body: String(msg.text || "").slice(0, 140),
+        url: "/"
       });
     }
   } else if (msg.message_thread_id && env.TELEGRAM_BOT_TOKEN) {

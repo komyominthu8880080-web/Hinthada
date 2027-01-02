@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, onValue, push, set, update, remove, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { firebaseConfig, IMGBB_API_KEY, APP_CHECK_SITE_KEY } from "./firebase-config.js";
+import { firebaseConfig, IMGBB_API_KEY, APP_CHECK_SITE_KEY, VAPID_PUBLIC_KEY } from "./firebase-config.js";
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { installErrorLogging } from "./log.js";
 import { createTotpSecret, totpUri, verifyTotp, encryptTotpSecret, decryptTotpSecret } from "./totp.js";
@@ -26,7 +26,40 @@ onAuthStateChanged(auth, (user) => {
   document.getElementById("loginBox").style.display = user ? "none" : "block";
   document.getElementById("dashboard").style.display = user ? "block" : "none";
   document.getElementById("logoutBtn").style.display = user ? "inline-block" : "none";
+  if (user) enableAdminPush();
 });
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+  return output;
+}
+
+async function enableAdminPush() {
+  if (!VAPID_PUBLIC_KEY || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  try {
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    const permission = Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
+    if (permission !== "granted") return;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+    await fetch("/api/push-subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...sub.toJSON(), role: "admin" })
+    });
+  } catch (_) {}
+}
 
 document.getElementById("loginForm").onsubmit = async (e) => {
   e.preventDefault();

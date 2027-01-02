@@ -19,6 +19,8 @@ export async function onRequestPost(context) {
     body: JSON.stringify({
       endpoint: sub.endpoint,
       keys: sub.keys || {},
+      guestId: typeof sub.guestId === "string" ? sub.guestId.slice(0, 40) : "",
+      role: sub.role === "admin" ? "admin" : "guest",
       ts: Date.now()
     })
   });

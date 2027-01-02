@@ -1,4 +1,5 @@
 import { tooMany } from "../_rate.js";
+import { notifySubscribers } from "../web-push.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -51,6 +52,12 @@ export async function onRequestPost(context) {
     ].join("\n");
 
     await sendTg(adminChatId, adminMsg);
+    await notifySubscribers(env, {
+      role: "admin",
+      title: "အော်ဒါအသစ်",
+      body: `${order?.customerName || "ဝယ်သူ"} — ${Number(order?.total || 0).toLocaleString()} ကျပ်`,
+      url: "/admin"
+    });
 
     if (Array.isArray(vendorNotifications)) {
       for (const vn of vendorNotifications) {

@@ -1,6 +1,7 @@
 // Cloudflare Pages Function: POST /api/telegram
 // User တစ်ဦးချင်းစီအတွက် Telegram Topic တစ်ခုစီ အလိုအလျောက် ခွဲဆောက်ပေးမည်
 import { tooMany } from "../_rate.js";
+import { notifySubscribers } from "../web-push.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -10,7 +11,7 @@ export async function onRequestPost(context) {
       headers: { "Content-Type": "application/json" }
     });
   }
-  const { guestId, text } = await request.json();
+  const { guestId, text, notifyAdmins } = await request.json();
 
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
     return new Response(JSON.stringify({ ok: false, error: "Telegram env not set" }), { status: 500 });
@@ -90,6 +91,16 @@ export async function onRequestPost(context) {
   if (!data.ok && topicId) {
     topicId = await createTopicForGuest();
     data = await sendToTg(topicId);
+  }
+
+  if (notifyAdmins !== false) {
+    const order = String(text || "").includes("အော်ဒါ");
+    await notifySubscribers(env, {
+      role: "admin",
+      title: order ? "အော်ဒါအသစ်" : "Chat အသစ်",
+      body: String(text || "").slice(0, 140),
+      url: "/admin"
+    });
   }
 
   return new Response(JSON.stringify({ ok: data.ok, topicId }), {
