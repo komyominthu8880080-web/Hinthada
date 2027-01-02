@@ -10,7 +10,7 @@ export const firebaseConfig = {
 };
 
 // Used by Admin image uploads. Public client key by design for this static site.
-export const IMGBB_API_KEY = "f4d2569cd9db23f8af694dc61ae612a6";
+export const IMGBB_API_KEY = "2be6c8760bf15165a5387fa8545fafbb";
 
 // Fallback paywall payment details. The public site prefers Firebase
 // settings/payment (kpay, wave, priceText, adminPhone) when those strings
