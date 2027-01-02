@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htd-v6';
+const CACHE_NAME = 'htd-v7';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_URLS = [
@@ -6,7 +6,7 @@ const PRECACHE_URLS = [
   '/index.html',
   '/offline.html',
   '/css/style.css?v=1796730500',
-  '/js/app.js?v=1796730700',
+  '/js/app.js?v=1796730800',
   '/manifest.json',
   '/favicon.png',
   '/icons/icon-192.png',

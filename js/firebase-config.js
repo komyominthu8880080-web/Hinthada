@@ -14,7 +14,7 @@ export const IMGBB_API_KEY = "2be6c8760bf15165a5387fa8545fafbb";
 
 // Optional. Paste a reCAPTCHA v3 site key after enabling App Check in Firebase.
 // Left blank so the site keeps working until that key exists.
-export const APP_CHECK_SITE_KEY = "6LdbLFcuAAAAANBV_WGN9_BRvQaAG_hu2JQaoQi4";
+export const APP_CHECK_SITE_KEY = "6LeDKlcuAAAAAOZGdHcHlH4I-7ZpbfnqlOOJx2p1";
 
 // Public Web Push key. The private key stays in Cloudflare as VAPID_PRIVATE_KEY.
 export const VAPID_PUBLIC_KEY = "BPuNRqr7SVwLAjuktj_0HFXHYFaLbECIPRwpi6Xfqzb0mQvnCojrnOqN-Nebp0XOfXxZeNg4YlcwqKHOOnYsYPY";
